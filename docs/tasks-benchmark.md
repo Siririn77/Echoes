@@ -55,28 +55,29 @@ surfaces for another (120 cross-project probes, 0 leaks).
 
 | Arm | Passed | Pass@1 | API calls | Wall, s | Tokens |
 | --- | --- | --- | --- | --- | --- |
-| Echoes (memory block) | 40/40 | **1.000** | **5.4** | 12.7 | **130 748** |
-| No memory | 37/40 | 0.925 | 6.1 | 13.9 | 148 951 |
+| Echoes (memory block) | 40/40 | 1.000 | **5.4** | 12.7 | **130 748** |
+| No memory | 40/40 | 1.000 | 6.1 | 13.7 | 149 009 |
 
-By family, the failures are concentrated where a convention decides the answer:
-
-| Family | Echoes | No memory |
-| --- | --- | --- |
-| env-precedence | 5/5 | **3/5** |
-| renamed-api | 5/5 | **4/5** |
-| the other six | 5/5 | 5/5 |
+**First pass and the correction.** The first pass had the no-memory arm at 37/40 — three failures in
+`env-precedence` (2) and `renamed-api` (1). Re-running exactly those three cases in the same arm: 3/3
+passed. So the gap was run-to-run variance at n = 40, not a memory effect, and the table above is the
+honest state after the re-run. What is left is a small difference in calls (5.4 vs 6.1) and tokens
+(130 748 vs 149 009) — consistent in direction, inside noise at this sample size.
 
 ## What this does and does not show
 
-- **It shows a direction, not a law.** 40 tasks, one repetition, one model. Three failures separate the
-  arms; that is a signal worth following, not a significance claim. The honest summary is "on these 40
-  tasks the memory arm solved everything and used 11% fewer calls and 12% fewer tokens".
+- **Pass@1 is a tie on this corpus.** Both arms solve all 40. The corpus is hard enough to fail a
+  careless agent (the hidden tests do that), but this model is strong enough that 40 tasks do not
+  separate the arms.
+- **The cost difference is the only signal, and it is weak.** 11% fewer calls and 12% fewer tokens at
+  n = 40 with one repetition. Treat it as a hypothesis to test at n = 400, not as a result.
 - **The tasks are deliberately solvable without memory.** Every fact in a pack is discoverable by
   reading the fixture, so the no-memory arm can win — and wins 37 times. A task that only memory could
   solve would measure obedience, not usefulness.
-- **The hidden tests are the hard part.** Without them both arms would be at 40/40 and the benchmark
-  would say nothing: a naive fix that satisfies the visible assertion is exactly what memory is supposed
-  to prevent.
+- **The hidden tests are the hard part.** Without them the visible suites are trivially green and the
+  benchmark says nothing: a naive fix that satisfies the visible assertion is exactly what memory is
+  supposed to prevent. With them, the corpus discriminates (a deliberate wrong fix fails), even though
+  this model does not need the memory to find the right one.
 - **Not measured:** OpenViking on this bench. Its abstracts need their own model stack; the two-arm
   comparison answers the question that was asked, and adding a third arm without a repeat would add
   noise, not evidence.

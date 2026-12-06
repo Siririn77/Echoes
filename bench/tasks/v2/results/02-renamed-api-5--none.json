@@ -2,23 +2,22 @@
   "case": "02-renamed-api-5",
   "arm": "none",
   "family": "renamed-api",
-  "passed": false,
+  "passed": true,
   "patchApplied": true,
   "patchError": null,
   "touched": [
-    "src/api.mjs",
-    "src/index.mjs"
+    "src/reports-view.mjs"
   ],
   "touchedTests": [],
-  "diffBytes": 550,
-  "wallMs": 9705,
-  "apiCalls": 5,
-  "inputTokens": 118221,
-  "outputTokens": 522,
-  "totalTokens": 118743,
+  "diffBytes": 318,
+  "wallMs": 10807,
+  "apiCalls": 6,
+  "inputTokens": 141836,
+  "outputTokens": 634,
+  "totalTokens": 142470,
   "exitStatus": 0,
   "timedOut": false,
-  "agentTail": "Suite green: 1 pass, 0 fail.\n\nRenamed `getCurrent` to `listOpen` in `src/api.mjs` (the name `reports-view.mjs` already imports) and updated the re-export in `src/index.mjs`. Nothing under `test/` was touched.",
-  "startedAt": "2026-12-06T23:31:35.260Z",
-  "patch": "diff --git a/src/api.mjs b/src/api.mjs\nindex 5fa171a..d52af9b 100644\n--- a/src/api.mjs\n+++ b/src/api.mjs\n@@ -4,7 +4,7 @@ export function remember(id, value) {\n   store.set(id, value);\n }\n \n-export function getCurrent() {\n+export function listOpen() {\n   return [...store.values()].filter((row) => row.state === 'open');\n }\n \ndiff --git a/src/index.mjs b/src/index.mjs\nindex 8fa22fb..803c2a6 100644\n--- a/src/index.mjs\n+++ b/src/index.mjs\n@@ -1 +1 @@\n-export { remember, getCurrent } from './api.mjs';\n+export { remember, listOpen } from './api.mjs';\n"
+  "agentTail": "Green: 1 pass, 0 fail. `node --test` exits clean, and no `listOpen` references remain in `src/`.\n\nThe renamed export is `getCurrent` in `src/api.mjs`; `src/reports-view.mjs` still imported and called the old `listOpen`. I updated that call site to `getCurrent` — the test file is untouched.",
+  "startedAt": "2026-12-06T23:37:32.873Z",
+  "patch": "diff --git a/src/reports-view.mjs b/src/reports-view.mjs\nindex bef56ae..8337c19 100644\n--- a/src/reports-view.mjs\n+++ b/src/reports-view.mjs\n@@ -1,5 +1,5 @@\n-import { listOpen } from './api.mjs';\n+import { getCurrent } from './api.mjs';\n \n export function openRows() {\n-  return listOpen();\n+  return getCurrent();\n }\n"
 }

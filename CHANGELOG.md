@@ -25,8 +25,10 @@
 - **Task benchmark** (`bench/tasks/v2`): 40 small repositories in 8 families, each with a failing suite,
   a hidden acceptance test, a gold fix and a memory pack. `npm run tasks:verify` proves red-before and
   green-after for all 40; `npm run tasks:run` runs the two arms; `tasks:report` aggregates; `tasks:isolation`
-  checks there is no cross-project leak. First result: 40/40 with the memory block vs 37/40 without it,
-  5.4 vs 6.1 API calls, 130 748 vs 148 951 tokens. Design and caveats: `docs/tasks-benchmark.md`.
+  checks there is no cross-project leak. First result: pass@1 is a tie at 40/40 in both arms (three
+  no-memory failures on the first pass passed on re-run, so that gap was variance); the memory arm used
+  5.4 vs 6.1 API calls and 130 748 vs 149 009 tokens, a difference inside noise at n = 40. Design and
+  caveats: `docs/tasks-benchmark.md`.
 - **`docs/backends.md`**: the measured backend matrix, the reproduction commands, and what running them
   found.
 

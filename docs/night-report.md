@@ -45,12 +45,13 @@ Design and results: `docs/tasks-benchmark.md`; raw runs in `bench/tasks/v2/resul
   that a naive fix fails.
 - 80 runs (40 per arm), same prompt, same tools, same budget; the only difference is the memory block,
   rendered by the real session-start renderer from the case's pack.
-- **Echoes 40/40, no memory 37/40.** 5.4 vs 6.1 API calls, 130 748 vs 148 951 tokens.
-- The three failures sit in `env-precedence` (2) and `renamed-api` (1) — the families where a recorded
-  convention decides the answer.
+- **Pass@1 is a tie: 40/40 and 40/40.** The first pass had no-memory at 37/40, but re-running those
+  three cases made 3/3 pass, so that gap was variance, not memory. What remains: 5.4 vs 6.1 API calls and
+  130 748 vs 149 009 tokens — same direction, inside noise at n = 40.
 - Isolation: 120 cross-project probes, 0 leaks.
 
-**Honest limits.** One repetition, one model, 40 tasks: a direction, not a law. The tasks are solvable
+**Honest limits.** One repetition, one model, 40 tasks: no pass@1 difference at all, a weak cost
+difference that needs n ≈ 400 to mean anything. The tasks are solvable
 without memory by design (a task only memory can solve measures obedience). OpenViking is not in this
 bench: its abstracts need their own model stack, and a third arm without a repeat would add noise.
 

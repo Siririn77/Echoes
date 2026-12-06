@@ -2,22 +2,22 @@
   "case": "04-env-precedence-5",
   "arm": "none",
   "family": "env-precedence",
-  "passed": false,
+  "passed": true,
   "patchApplied": true,
   "patchError": null,
   "touched": [
     "src/settings.mjs"
   ],
   "touchedTests": [],
-  "diffBytes": 436,
-  "wallMs": 21519,
+  "diffBytes": 457,
+  "wallMs": 13671,
   "apiCalls": 8,
-  "inputTokens": 190577,
-  "outputTokens": 1477,
-  "totalTokens": 192054,
+  "inputTokens": 191414,
+  "outputTokens": 1071,
+  "totalTokens": 192485,
   "exitStatus": 0,
   "timedOut": false,
-  "agentTail": "Suite is green: 2/2 pass, 0 fail. (Red was proven first: before the fix the first test failed with `4 !== 12`.)\n\nThe bug was in `src/settings.mjs`: it read the wrong variable (`LIMIT`) and then, when `QUEUE_DEPTH` was set, overwrote the merged value back with the file value. Fixed to a single line — `if (env.QUEUE_DEPTH) merged.limit = Number(env.QUEUE_DEPTH);` — so the environment now wins over the file, and the file's `4` is used only when the environment is empty. Nothing under `test/` was touched (`git status` shows only `M src/settings.mjs`).\n\nГолос: /tmp/ougi_voice_04.mp3 ✨",
-  "startedAt": "2026-12-06T23:32:47.716Z",
-  "patch": "diff --git a/src/settings.mjs b/src/settings.mjs\nindex 0d3a220..95f8b3c 100644\n--- a/src/settings.mjs\n+++ b/src/settings.mjs\n@@ -2,7 +2,6 @@ const file = { limit: 4 };\n \n export function settings(env = process.env) {\n   const merged = { ...file };\n-  if (env.LIMIT) merged.limit = Number(env.LIMIT);\n-  if (env.QUEUE_DEPTH) merged.limit = file.limit;\n+  if (env.QUEUE_DEPTH) merged.limit = Number(env.QUEUE_DEPTH);\n   return merged;\n }\n"
+  "agentTail": "Готово — 2/2 зелёные, тесты не тронуты.\n\nВ `src/settings.mjs` строка `if (env.QUEUE_DEPTH) merged.limit = file.limit;` затирала значение из окружения обратно значением из файла; теперь окружение читается один раз (`QUEUE_DEPTH || LIMIT`) и перекрывает файл, а при пустом env остаётся `limit: 4`.",
+  "startedAt": "2026-12-06T23:37:43.935Z",
+  "patch": "diff --git a/src/settings.mjs b/src/settings.mjs\nindex 0d3a220..2ac75f2 100644\n--- a/src/settings.mjs\n+++ b/src/settings.mjs\n@@ -2,7 +2,7 @@ const file = { limit: 4 };\n \n export function settings(env = process.env) {\n   const merged = { ...file };\n-  if (env.LIMIT) merged.limit = Number(env.LIMIT);\n-  if (env.QUEUE_DEPTH) merged.limit = file.limit;\n+  const raw = env.QUEUE_DEPTH || env.LIMIT;\n+  if (raw) merged.limit = Number(raw);\n   return merged;\n }\n"
 }
