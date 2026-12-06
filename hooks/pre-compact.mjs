@@ -13,8 +13,8 @@ try {
   const payload = raw.trim() ? JSON.parse(raw) : {};
   if (payload.transcript_path) {
     const cwd = payload.cwd || process.cwd();
-    const db = openDatabase();
-    recordEpisode(db, {
+    const db = await openDatabase();
+    await recordEpisode(db, {
       sessionId: payload.session_id || payload.sessionId || null,
       turnId: payload.turn_id || null,
       projectId: projectIdFromCwd(cwd),
@@ -22,7 +22,7 @@ try {
       transcriptPath: payload.transcript_path,
       status: 'checkpoint',
     });
-    db.close();
+    await db.close();
   }
 } catch (error) {
   console.error(`[kimi-memory] pre-compact hook failed: ${error.message}`);

@@ -15,7 +15,7 @@ function replyError(id, code, message) {
   send({ jsonrpc: '2.0', id, error: { code, message } });
 }
 
-function handle(message) {
+async function handle(message) {
   const { id, method, params } = message;
 
   if (method === 'initialize') {
@@ -24,7 +24,7 @@ function handle(message) {
     reply(id, {
       protocolVersion,
       capabilities: { tools: { listChanged: false } },
-      serverInfo: { name: 'kimi-memory', version: '0.1.0' },
+      serverInfo: { name: 'kimi-memory', version: '0.4.0' },
     });
     return;
   }
@@ -42,7 +42,7 @@ function handle(message) {
   if (method === 'tools/call') {
     const name = params?.name;
     try {
-      const value = callTool(name, params?.arguments || {});
+      const value = await callTool(name, params?.arguments || {});
       reply(id, { content: [{ type: 'text', text: JSON.stringify(value, null, 2) }] });
     } catch (error) {
       reply(id, {
@@ -60,9 +60,7 @@ function handle(message) {
   }
 }
 
-const input = readline.createInterface({ input: process.stdin, crlfDelay: Infinity });
-
-input.on('line', (line) => {
+async function handleLine(line) {
   const text = line.trim();
   if (!text) return;
   let message;
@@ -73,7 +71,7 @@ input.on('line', (line) => {
     return;
   }
   try {
-    handle(message);
+    await handle(message);
   } catch (error) {
     if (message?.id !== undefined && message?.id !== null) {
       replyError(message.id, -32603, error.message);
@@ -81,16 +79,29 @@ input.on('line', (line) => {
       console.error(`[kimi-memory] ${error.message}`);
     }
   }
+}
+
+const input = readline.createInterface({ input: process.stdin, crlfDelay: Infinity });
+let queue = Promise.resolve();
+
+input.on('line', (line) => {
+  queue = queue.then(() => handleLine(line)).catch((error) => {
+    console.error(`[kimi-memory] ${error.message}`);
+  });
 });
 
 input.on('close', () => {
-  closeDatabase();
-  process.exit(0);
+  queue.finally(async () => {
+    await closeDatabase();
+    process.exit(0);
+  });
 });
 
 for (const signal of ['SIGINT', 'SIGTERM']) {
   process.on(signal, () => {
-    closeDatabase();
-    process.exit(0);
+    queue.finally(async () => {
+      await closeDatabase();
+      process.exit(0);
+    });
   });
 }

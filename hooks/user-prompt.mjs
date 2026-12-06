@@ -29,16 +29,16 @@ try {
       : projectIdentity(cwd);
     const sessionId = payload.session_id || payload.sessionId || marker?.sessionId || null;
 
-    const db = openDatabase();
+    const db = await openDatabase();
     const config = loadConfig();
-    const { context } = buildPromptContext(db, {
+    const { context } = await buildPromptContext(db, {
       sessionId,
       projectId: project.projectId,
       projectName: project.name,
       prompt,
       config,
     });
-    db.close();
+    await db.close();
 
     if (context) {
       process.stdout.write(`${JSON.stringify({ hookSpecificOutput: { additionalContext: context } })}\n`);

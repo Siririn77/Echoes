@@ -10,9 +10,9 @@ async function readStdin() {
 
 try {
   await readStdin();
-  const db = openDatabase();
-  runMaintenance(db, { config: loadConfig(), full: true });
-  db.close();
+  const db = await openDatabase();
+  await runMaintenance(db, { config: loadConfig(), full: true });
+  await db.close();
 } catch (error) {
   console.error(`[kimi-memory] session-end hook failed: ${error.message}`);
 }

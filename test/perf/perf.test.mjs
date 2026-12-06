@@ -9,10 +9,10 @@ const { DEFAULT_CONFIG } = await import('../../lib/config.mjs');
 const { buildSessionStartContext } = await import('../../lib/inject.mjs');
 const { searchMemories } = await import('../../lib/search.mjs');
 
-const db = openDatabase(':memory:');
+const db = await openDatabase(':memory:');
 const now = new Date().toISOString();
 
-db.exec('BEGIN');
+await db.exec('BEGIN');
 const insert = db.prepare(`INSERT INTO memories(
     id, scope, project_id, session_id, kind, title, body, importance, confidence,
     status, pinned, tags, meta, content_hash, created_at, updated_at, trust,
@@ -21,7 +21,7 @@ const insert = db.prepare(`INSERT INTO memories(
 
 for (let index = 0; index < 10000; index += 1) {
   const id = `M:${index.toString(16).padStart(12, '0')}`;
-  insert.run(
+  await insert.run(
     id,
     `Fact ${index}`,
     `Body of fact ${index} mentioning topic ${index % 100}.`,
@@ -31,7 +31,7 @@ for (let index = 0; index < 10000; index += 1) {
     now,
   );
 }
-insert.run(
+await insert.run(
   'M:ffffffffffff',
   '部署配置',
   '部署使用 Docker Compose，配置文件在 /srv/app。',
@@ -40,19 +40,19 @@ insert.run(
   now,
   now,
 );
-db.exec('COMMIT');
+await db.exec('COMMIT');
 
-test('Chinese search stays fast on 10k memories', () => {
+test('Chinese search stays fast on 10k memories', async () => {
   const started = performance.now();
-  const results = searchMemories(db, { query: '部署', ngramScanLimit: 2000 });
+  const results = await searchMemories(db, { query: '部署', ngramScanLimit: 2000 });
   const elapsed = performance.now() - started;
   assert.ok(results.some((result) => result.memory.id === 'M:ffffffffffff'));
   assert.ok(elapsed < 500, `Chinese search took ${elapsed.toFixed(1)}ms`);
 });
 
-test('session-start rendering stays fast on 10k memories', () => {
+test('session-start rendering stays fast on 10k memories', async () => {
   const started = performance.now();
-  const result = buildSessionStartContext(db, {
+  const result = await buildSessionStartContext(db, {
     sessionId: 'perf',
     projectId: 'perf',
     config: DEFAULT_CONFIG,
@@ -62,12 +62,12 @@ test('session-start rendering stays fast on 10k memories', () => {
   assert.ok(elapsed < 500, `session-start took ${elapsed.toFixed(1)}ms`);
 });
 
-test('Latin search stays fast on 10k memories', () => {
+test('Latin search stays fast on 10k memories', async () => {
   const started = performance.now();
-  const results = searchMemories(db, { query: 'topic 42', ngramScanLimit: 2000 });
+  const results = await searchMemories(db, { query: 'topic 42', ngramScanLimit: 2000 });
   const elapsed = performance.now() - started;
   assert.ok(results.length > 0);
   assert.ok(elapsed < 500, `Latin search took ${elapsed.toFixed(1)}ms`);
 });
 
-test.after(() => db.close());
+test.after(async () => db.close());

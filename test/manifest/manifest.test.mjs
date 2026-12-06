@@ -62,13 +62,14 @@ test('declares commands and skill directories', () => {
   assert.equal(manifest.commands, './commands/');
   assert.equal(manifest.skills, './skills/');
   const commandFiles = fs.readdirSync(path.join(repoRoot, 'commands')).filter((name) => name.endsWith('.md'));
-  assert.equal(commandFiles.length, 5);
+  assert.equal(commandFiles.length, 6);
   for (const name of commandFiles) {
     const content = fs.readFileSync(path.join(repoRoot, 'commands', name), 'utf8');
     assert.ok(content.startsWith('---'));
     assert.match(content, /description:/);
   }
   assert.ok(fs.existsSync(path.join(repoRoot, 'skills/memory/SKILL.md')));
+  assert.ok(fs.existsSync(path.join(repoRoot, 'skills/setup/SKILL.md')));
 });
 
 test('memory_expand and audit tools are exposed', async () => {
@@ -78,7 +79,7 @@ test('memory_expand and audit tools are exposed', async () => {
   assert.equal(expand.inputSchema.properties.limit.maximum, 10000);
   assert.ok(!expand.inputSchema.properties.ids.maxItems);
 
-  for (const name of ['memory_injections', 'memory_consolidate', 'memory_project']) {
+  for (const name of ['memory_injections', 'memory_consolidate', 'memory_project', 'memory_storage']) {
     assert.ok(TOOLS.some((entry) => entry.name === name), `missing ${name}`);
   }
   const add = TOOLS.find((entry) => entry.name === 'memory_add');
@@ -86,10 +87,11 @@ test('memory_expand and audit tools are exposed', async () => {
   assert.ok(add.inputSchema.properties.ttl_days);
 });
 
-test('package metadata targets modern Node with no dependencies', () => {
+test('package metadata targets modern Node and declares database drivers', () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(repoRoot, 'package.json'), 'utf8'));
   assert.equal(pkg.type, 'module');
   assert.equal(pkg.private, true);
   assert.ok(pkg.engines.node.includes('22'));
-  assert.equal(pkg.dependencies, undefined);
+  assert.ok(pkg.dependencies.pg, 'pg driver is missing');
+  assert.ok(pkg.dependencies.mysql2, 'mysql2 driver is missing');
 });

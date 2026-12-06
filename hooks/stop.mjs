@@ -53,8 +53,8 @@ try {
   const turnId = payload.turn_id || null;
   const userPrompt = lastUserPrompt(transcriptPath);
 
-  const db = openDatabase();
-  recordEpisode(db, {
+  const db = await openDatabase();
+  await recordEpisode(db, {
     sessionId,
     turnId,
     projectId,
@@ -69,7 +69,7 @@ try {
   if (config.autoCapture && userPrompt) {
     const candidates = extractCandidates(userPrompt, { max: config.autoCaptureMaxPerTurn });
     for (const candidate of candidates) {
-      const similar = findSimilarMemories(db, {
+      const similar = await findSimilarMemories(db, {
         text: candidate.body,
         projectId,
         sessionId,
@@ -77,7 +77,7 @@ try {
         max: 1,
       });
       if (similar.length > 0) continue;
-      addMemory(db, {
+      await addMemory(db, {
         body: candidate.body,
         title: candidate.title,
         kind: candidate.kind,
@@ -93,7 +93,7 @@ try {
       });
     }
   }
-  db.close();
+  await db.close();
 } catch (error) {
   console.error(`[kimi-memory] stop hook failed: ${error.message}`);
 }

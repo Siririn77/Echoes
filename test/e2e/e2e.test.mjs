@@ -17,21 +17,21 @@ const projectId = projectIdFromCwd(projectDir);
 fs.mkdirSync(path.join(home, 'memory'), { recursive: true });
 fs.writeFileSync(
   path.join(home, 'memory', 'config.json'),
-  JSON.stringify({ secondaryLimit: 10, promptTopK: 3, autoCapture: false }),
+  JSON.stringify({ secondaryLimit: 10, promptTopK: 3, autoCapture: false, storage: { driver: 'sqlite' } }),
 );
 
-const db = openDatabase();
-const main = addMemory(db, {
+const db = await openDatabase();
+const main = (await addMemory(db, {
   body: 'The user prefers pnpm and asks to avoid npm.',
   title: 'Package manager: pnpm',
   kind: 'preference',
   scope: 'global',
   importance: 0.95,
   pinned: true,
-}).memory;
+})).memory;
 
 for (let index = 0; index < 5; index += 1) {
-  addMemory(db, {
+  await addMemory(db, {
     body: `Routine project fact ${index}.`,
     title: `Routine fact ${index}`,
     scope: 'project',
@@ -40,29 +40,29 @@ for (let index = 0; index < 5; index += 1) {
   });
 }
 
-const terraform = addMemory(db, {
+const terraform = (await addMemory(db, {
   body: 'Terraform state lives in the acme-tf S3 bucket.',
   title: 'Terraform state',
   scope: 'project',
   projectId,
   importance: 0.6,
-}).memory;
+})).memory;
 
-const chinese = addMemory(db, {
+const chinese = (await addMemory(db, {
   body: '部署使用 Docker Compose，配置文件在 /srv/app。',
   title: '部署配置',
   scope: 'project',
   projectId,
   importance: 0.6,
-}).memory;
+})).memory;
 
-const globalPreference = addMemory(db, {
+const globalPreference = (await addMemory(db, {
   body: 'The user prefers dark mode in terminals.',
   title: 'Dark mode',
   scope: 'global',
   importance: 0.5,
-}).memory;
-db.close();
+})).memory;
+await db.close();
 
 function hook(name, payload) {
   return runNode(path.join(repoRoot, 'hooks', name), {
@@ -116,7 +116,7 @@ test('Chinese prompt injection finds the Chinese memory', () => {
   assert.ok(!context.includes(chinese.body));
 });
 
-test('stop hook records an episode with the user prompt', () => {
+test('stop hook records an episode with the user prompt', async () => {
   const transcript = path.join(tempDir(), 'transcript.jsonl');
   fs.writeFileSync(transcript, [
     JSON.stringify({ role: 'user', content: 'Please remember we use Redis db 2.' }),
@@ -132,14 +132,14 @@ test('stop hook records an episode with the user prompt', () => {
   });
   assert.equal(result.status, 0, result.stderr);
 
-  const check = openDatabase();
-  const episode = check.prepare("SELECT * FROM episodes WHERE session_id = 'e2e' ORDER BY created_at DESC LIMIT 1").get();
+  const check = await openDatabase();
+  const episode = await check.prepare("SELECT * FROM episodes WHERE session_id = 'e2e' ORDER BY created_at DESC LIMIT 1").get();
   assert.ok(episode);
   assert.match(episode.user_prompt, /Redis db 2/);
-  check.close();
+  await check.close();
 });
 
-test('pre-compact and session-end hooks fail open', () => {
+test('pre-compact and session-end hooks fail open', async () => {
   const transcript = path.join(tempDir(), 'transcript2.jsonl');
   fs.writeFileSync(transcript, JSON.stringify({ role: 'user', content: 'hello' }));
 
@@ -152,10 +152,10 @@ test('pre-compact and session-end hooks fail open', () => {
   });
   assert.equal(end.status, 0, end.stderr);
 
-  const check = openDatabase();
-  assert.ok(check.prepare("SELECT COUNT(*) AS n FROM episodes WHERE status = 'checkpoint'").get().n >= 1);
-  assert.ok(check.prepare('SELECT COUNT(*) AS n FROM injections').get().n >= 2);
-  check.close();
+  const check = await openDatabase();
+  assert.ok((await check.prepare("SELECT COUNT(*) AS n FROM episodes WHERE status = 'checkpoint'").get()).n >= 1);
+  assert.ok((await check.prepare('SELECT COUNT(*) AS n FROM injections').get()).n >= 2);
+  await check.close();
 });
 
 test('cli export contains the seeded memories', () => {

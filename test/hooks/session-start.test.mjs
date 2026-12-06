@@ -8,28 +8,34 @@ const home = tempDir();
 const projectDir = tempDir('kimi-memory-project-');
 process.env.KIMI_CODE_HOME = home;
 
+fs.mkdirSync(path.join(home, 'memory'), { recursive: true });
+fs.writeFileSync(
+  path.join(home, 'memory', 'config.json'),
+  JSON.stringify({ storage: { driver: 'sqlite' } }),
+);
+
 const { openDatabase } = await import('../../lib/db.mjs');
 const { addMemory } = await import('../../lib/store.mjs');
 const { projectIdFromCwd } = await import('../../lib/paths.mjs');
 
 const projectId = projectIdFromCwd(projectDir);
-const db = openDatabase();
-const main = addMemory(db, {
+const db = await openDatabase();
+const main = (await addMemory(db, {
   body: 'The user prefers pnpm and asks to avoid npm.',
   title: 'Package manager: pnpm',
   kind: 'preference',
   scope: 'global',
   importance: 0.95,
   pinned: true,
-}).memory;
-const secondary = addMemory(db, {
+})).memory;
+const secondary = (await addMemory(db, {
   body: 'Deployment uses Docker Compose in /srv/app.',
   title: 'Deploy: Docker Compose',
   scope: 'project',
   projectId,
   importance: 0.5,
-}).memory;
-db.close();
+})).memory;
+await db.close();
 
 test('session-start emits main full text and secondary id lines', () => {
   const result = runNode(path.join(repoRoot, 'hooks/session-start.mjs'), {
@@ -43,6 +49,7 @@ test('session-start emits main full text and secondary id lines', () => {
   assert.ok(context.includes(secondary.body) === false);
   assert.ok(context.includes(`${secondary.id} — ${secondary.title}`));
   assert.ok(context.indexOf('<main_memories>') < context.indexOf('<secondary_memories'));
+  assert.ok(!context.includes('<memory_setup_required>'));
 });
 
 test('session-start writes the active project marker', () => {
@@ -51,8 +58,29 @@ test('session-start writes the active project marker', () => {
   assert.equal(marker.cwd, projectDir);
 });
 
-test('session-start emits nothing for an empty database', () => {
+test('session-start asks the agent to configure storage on a fresh install', () => {
+  const freshHome = tempDir();
+  const result = runNode(path.join(repoRoot, 'hooks/session-start.mjs'), {
+    env: { KIMI_CODE_HOME: freshHome },
+    input: JSON.stringify({ session_id: 's3', cwd: projectDir, source: 'startup' }),
+  });
+  assert.equal(result.status, 0);
+  const context = JSON.parse(result.stdout.trim()).hookSpecificOutput.additionalContext;
+  assert.ok(context.includes('<memory_setup_required>'));
+  assert.ok(context.includes('SQLite'));
+  assert.ok(context.includes('PostgreSQL'));
+  assert.ok(context.includes('MySQL'));
+  assert.ok(context.includes('MariaDB'));
+  assert.ok(context.includes('setup'));
+});
+
+test('session-start emits nothing for an empty configured database', () => {
   const emptyHome = tempDir();
+  fs.mkdirSync(path.join(emptyHome, 'memory'), { recursive: true });
+  fs.writeFileSync(
+    path.join(emptyHome, 'memory', 'config.json'),
+    JSON.stringify({ storage: { driver: 'sqlite' } }),
+  );
   const result = runNode(path.join(repoRoot, 'hooks/session-start.mjs'), {
     env: { KIMI_CODE_HOME: emptyHome },
     input: JSON.stringify({ session_id: 's2', cwd: projectDir, source: 'startup' }),

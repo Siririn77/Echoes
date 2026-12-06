@@ -1,4 +1,4 @@
-import { openDatabase } from '../lib/db.mjs';
+import { openDatabase, resolveStorageSpec, maskTarget } from '../lib/db/index.mjs';
 import { projectIdentity, readActiveProject } from '../lib/paths.mjs';
 import {
   addMemory,
@@ -15,19 +15,26 @@ import { searchMemories, findNearDuplicates } from '../lib/search.mjs';
 import { listEpisodes, markEpisodesDistilled } from '../lib/episodes.mjs';
 import { MEMORY_KINDS, MEMORY_STATUSES, LINK_RELATIONS } from '../lib/scope.mjs';
 
-let db = null;
+let dbPromise = null;
 
 function database() {
-  if (!db) db = openDatabase();
-  return db;
+  if (!dbPromise) {
+    dbPromise = openDatabase().catch((error) => {
+      dbPromise = null;
+      throw error;
+    });
+  }
+  return dbPromise;
 }
 
-export function closeDatabase() {
-  if (db) {
+export async function closeDatabase() {
+  if (dbPromise) {
+    const pending = dbPromise;
+    dbPromise = null;
     try {
-      db.close();
+      const connection = await pending;
+      await connection.close();
     } catch {}
-    db = null;
   }
 }
 
@@ -73,9 +80,10 @@ function contextArgs(args, context) {
   };
 }
 
-function memoryAdd(args) {
+async function memoryAdd(args) {
   const context = resolveContext(args);
-  const result = addMemory(database(), {
+  const db = await database();
+  const result = await addMemory(db, {
     body: args.content,
     title: args.title,
     kind: args.kind,
@@ -92,7 +100,7 @@ function memoryAdd(args) {
   let superseded = [];
   let warnings = result.warnings || [];
   if (Array.isArray(args.supersedes) && args.supersedes.length > 0) {
-    const updated = updateMemory(database(), result.memory.id, {}, { supersedes: args.supersedes });
+    const updated = await updateMemory(db, result.memory.id, {}, { supersedes: args.supersedes });
     superseded = updated.superseded;
     warnings = [...warnings, ...(updated.warnings || [])];
   }
@@ -105,21 +113,21 @@ function memoryAdd(args) {
   };
 }
 
-function memoryUpdate(args) {
+async function memoryUpdate(args) {
   const { id, supersedes, cwd, ...patch } = args;
   if (!id) throw new Error('id is required');
-  const { memory, superseded, warnings } = updateMemory(database(), id, patch, { supersedes: supersedes || [] });
+  const { memory, superseded, warnings } = await updateMemory(await database(), id, patch, { supersedes: supersedes || [] });
   return { memory, superseded, warnings };
 }
 
-function memoryDelete(args) {
+async function memoryDelete(args) {
   if (!args.id) throw new Error('id is required');
-  return deleteMemory(database(), args.id, { hard: Boolean(args.hard) });
+  return deleteMemory(await database(), args.id, { hard: Boolean(args.hard) });
 }
 
-function memorySearch(args) {
+async function memorySearch(args) {
   const context = resolveContext(args);
-  const results = searchMemories(database(), {
+  const results = await searchMemories(await database(), {
     query: args.query,
     projectId: context.projectId,
     sessionId: context.sessionId,
@@ -147,21 +155,21 @@ function memorySearch(args) {
   };
 }
 
-function memoryGet(args) {
-  const db = database();
+async function memoryGet(args) {
+  const db = await database();
   const ids = Array.isArray(args.ids) ? args.ids : [];
-  const memories = getMemories(db, ids);
-  markExpanded(db, memories.map((memory) => memory.id));
+  const memories = await getMemories(db, ids);
+  await markExpanded(db, memories.map((memory) => memory.id));
   return { memories };
 }
 
-function memoryExpand(args) {
-  const db = database();
+async function memoryExpand(args) {
+  const db = await database();
   const ids = Array.isArray(args.ids) ? args.ids.map(String) : [];
 
   if (ids.length > 0) {
-    const memories = getMemories(db, ids);
-    markExpanded(db, memories.map((memory) => memory.id));
+    const memories = await getMemories(db, ids);
+    await markExpanded(db, memories.map((memory) => memory.id));
     const found = new Set(memories.map((memory) => memory.id));
     const missing = ids.filter((id) => !found.has(id));
     return { count: memories.length, missing, memories };
@@ -179,8 +187,8 @@ function memoryExpand(args) {
     offset,
   };
   if (args.scope) filter.scope = args.scope;
-  const memories = listMemories(db, filter);
-  markExpanded(db, memories.map((memory) => memory.id));
+  const memories = await listMemories(db, filter);
+  await markExpanded(db, memories.map((memory) => memory.id));
   return {
     count: memories.length,
     offset,
@@ -189,7 +197,7 @@ function memoryExpand(args) {
   };
 }
 
-function memoryList(args) {
+async function memoryList(args) {
   const context = resolveContext(args);
   const filter = {
     projectId: context.projectId,
@@ -201,25 +209,25 @@ function memoryList(args) {
   };
   if (args.scope) filter.scope = args.scope;
   if (args.key) filter.key = args.key;
-  const memories = listMemories(database(), filter);
+  const memories = await listMemories(await database(), filter);
   return { count: memories.length, memories };
 }
 
-function memoryLink(args) {
+async function memoryLink(args) {
   if (!args.from_id || !args.to_id) throw new Error('from_id and to_id are required');
-  return linkMemories(database(), args.from_id, args.to_id, args.relation || 'relates_to');
+  return linkMemories(await database(), args.from_id, args.to_id, args.relation || 'relates_to');
 }
 
-function memoryStatsTool() {
-  return memoryStats(database());
+async function memoryStatsTool() {
+  return memoryStats(await database());
 }
 
-function memoryProject() {
+async function memoryProject() {
   const context = resolveContext({});
-  const db = database();
+  const db = await database();
   const scope = `project:${context.projectId}`;
-  const projectMemories = Number(db.prepare("SELECT COUNT(*) AS n FROM memories WHERE scope = ? AND status = 'active'").get(scope).n);
-  const globalMemories = Number(db.prepare("SELECT COUNT(*) AS n FROM memories WHERE scope = 'global' AND status = 'active'").get().n);
+  const projectMemories = Number((await db.prepare("SELECT COUNT(*) AS n FROM memories WHERE scope = ? AND status = 'active'").get(scope)).n);
+  const globalMemories = Number((await db.prepare("SELECT COUNT(*) AS n FROM memories WHERE scope = 'global' AND status = 'active'").get()).n);
   const marker = readActiveProject();
   return {
     projectId: context.projectId,
@@ -235,23 +243,23 @@ function memoryProject() {
   };
 }
 
-function memoryEpisodes(args) {
-  const episodes = listEpisodes(database(), {
+async function memoryEpisodes(args) {
+  const episodes = await listEpisodes(await database(), {
     status: args.status || 'raw',
     limit: args.limit ?? 10,
   });
   return { count: episodes.length, episodes };
 }
 
-function memoryDistilled(args) {
+async function memoryDistilled(args) {
   const ids = Array.isArray(args.ids) ? args.ids : [];
-  return { marked: markEpisodesDistilled(database(), ids) };
+  return { marked: await markEpisodesDistilled(await database(), ids) };
 }
 
-function memoryExport(args) {
+async function memoryExport(args) {
   const limit = Math.min(10000, Math.max(1, Number(args.limit) || 5000));
-  const rows = database().prepare("SELECT * FROM memories WHERE status != 'deleted' ORDER BY created_at LIMIT ?")
-    .all(limit)
+  const rows = (await (await database()).prepare("SELECT * FROM memories WHERE status != 'deleted' ORDER BY created_at LIMIT ?")
+    .all(limit))
     .map(rowToMemory);
   return {
     count: rows.length,
@@ -268,7 +276,7 @@ function safeParse(value) {
   }
 }
 
-function memoryInjections(args) {
+async function memoryInjections(args) {
   const where = [];
   const params = [];
   if (args.session_id) {
@@ -280,9 +288,9 @@ function memoryInjections(args) {
     params.push(args.reason);
   }
   const limit = Math.min(200, Math.max(1, Number(args.limit) || 20));
-  const rows = database().prepare(`SELECT * FROM injections
+  const rows = (await (await database()).prepare(`SELECT * FROM injections
     ${where.length ? `WHERE ${where.join(' AND ')}` : ''}
-    ORDER BY seq DESC LIMIT ?`).all(...params, limit)
+    ORDER BY seq DESC LIMIT ?`).all(...params, limit))
     .map((row) => ({
       seq: row.seq,
       sessionId: row.session_id,
@@ -301,27 +309,55 @@ function chooseKeeper(left, right) {
   return Date.parse(left.updatedAt) >= Date.parse(right.updatedAt) ? left : right;
 }
 
-function memoryConsolidate(args) {
+async function memoryConsolidate(args) {
   const threshold = Math.min(0.99, Math.max(0.5, Number(args.threshold) || 0.85));
-  const pairs = findNearDuplicates(database(), {
+  const db = await database();
+  const pairs = await findNearDuplicates(db, {
     threshold,
     scanLimit: Math.min(1000, Math.max(2, Number(args.scan_limit) || 500)),
     max: Math.min(100, Math.max(1, Number(args.limit) || 50)),
   });
   if (!args.apply) return { dryRun: true, pairs };
 
-  const db = database();
   const now = new Date().toISOString();
   const applied = [];
   for (const pair of pairs) {
-    const rows = getMemories(db, [pair.a.id, pair.b.id]);
+    const rows = await getMemories(db, [pair.a.id, pair.b.id]);
     if (rows.length < 2 || rows.some((row) => row.status !== 'active')) continue;
     const keeper = chooseKeeper(rows[0], rows[1]);
     const drop = keeper.id === rows[0].id ? rows[1] : rows[0];
-    updateMemory(db, drop.id, { status: 'superseded', validTo: now }, { actor: 'consolidate' });
+    await updateMemory(db, drop.id, { status: 'superseded', validTo: now }, { actor: 'consolidate' });
     applied.push({ keep: keeper.id, superseded: drop.id, similarity: pair.similarity });
   }
   return { dryRun: false, applied, pairs };
+}
+
+async function memoryStorage() {
+  let base = { configured: false, driver: 'unknown', dialect: null, target: null, source: 'unknown' };
+  try {
+    const spec = resolveStorageSpec();
+    base = {
+      configured: spec.configured,
+      driver: spec.driver,
+      dialect: spec.dialect,
+      target: maskTarget(spec.target),
+      source: spec.source,
+    };
+    const db = await database();
+    const info = await db.info();
+    const memories = Number((await db.get('SELECT COUNT(*) AS n FROM memories'))?.n ?? 0);
+    const episodes = Number((await db.get('SELECT COUNT(*) AS n FROM episodes'))?.n ?? 0);
+    return {
+      ...base,
+      healthy: true,
+      info: { ...info, target: maskTarget(info.target) },
+      memories,
+      episodes,
+    };
+  } catch (error) {
+    dbPromise = null;
+    return { ...base, healthy: false, error: error.message };
+  }
 }
 
 const HANDLERS = {
@@ -340,9 +376,10 @@ const HANDLERS = {
   memory_export: memoryExport,
   memory_injections: memoryInjections,
   memory_consolidate: memoryConsolidate,
+  memory_storage: memoryStorage,
 };
 
-export function callTool(name, args = {}) {
+export async function callTool(name, args = {}) {
   const handler = HANDLERS[name];
   if (!handler) throw new Error(`unknown tool: ${name}`);
   return handler(args || {});
@@ -497,6 +534,11 @@ export const TOOLS = [
   {
     name: 'memory_project',
     description: 'Report the detected project: ID, name, root, remote, and how many project-scoped and global memories exist. Use it when deciding where a memory belongs.',
+    inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+  },
+  {
+    name: 'memory_storage',
+    description: 'Report the active storage backend (SQLite, PostgreSQL, MySQL or MariaDB), its target, connection health and row counts. Use it when the user asks where memories are stored or after changing database settings.',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
   },
   {

@@ -1,4 +1,5 @@
-import { openDatabase } from '../lib/db.mjs';
+import { fileURLToPath } from 'node:url';
+import { openDatabase, storageStatus } from '../lib/db.mjs';
 import { loadConfig } from '../lib/config.mjs';
 import { projectIdentity, writeActiveProject } from '../lib/paths.mjs';
 import { buildSessionStartContext } from '../lib/inject.mjs';
@@ -7,6 +8,25 @@ async function readStdin() {
   let data = '';
   for await (const chunk of process.stdin) data += chunk;
   return data;
+}
+
+function setupNotice() {
+  const script = fileURLToPath(new URL('../bin/memoryctl.mjs', import.meta.url));
+  return [
+    '<memory_setup_required>',
+    'Kimi Memory has no storage backend configured yet. Ask the user which database to use before saving anything:',
+    '  1) SQLite — local file, no server (default)',
+    '  2) PostgreSQL — remote server',
+    '  3) MySQL — remote server',
+    '  4) MariaDB — remote server',
+    'Then run the setup wizard in a terminal:',
+    `  node "${script}" setup`,
+    'Non-interactive form (after the user answers):',
+    `  node "${script}" setup --driver sqlite --json`,
+    `  node "${script}" setup --driver postgres --url postgres://user:pass@host:5432/db --json`,
+    'Do not choose for the user and do not invent credentials. SQLite keeps working in the meantime.',
+    '</memory_setup_required>',
+  ].join('\n');
 }
 
 try {
@@ -18,26 +38,44 @@ try {
 
   writeActiveProject({ ...project, sessionId });
 
-  const db = openDatabase();
-  const config = loadConfig();
-  const built = buildSessionStartContext(db, {
-    sessionId,
-    projectId: project.projectId,
-    projectName: project.name,
-    projectRoot: project.root,
-    cwd,
-    config,
-  });
-  let context = built.context;
+  const notices = [];
+  const status = storageStatus();
+  if (!status.configured) notices.push(setupNotice());
 
-  if (config.distillNudgeThreshold > 0) {
-    const raw = Number(db.prepare("SELECT COUNT(*) AS n FROM episodes WHERE status = 'raw'").get().n);
-    if (raw >= config.distillNudgeThreshold) {
-      const nudge = `kimi-memory: ${raw} undistilled episodes are waiting; run /kimi-memory:distill when convenient.`;
-      context = context ? `${context}\n\n${nudge}` : nudge;
+  let context = null;
+  try {
+    const db = await openDatabase();
+    const config = loadConfig();
+    const built = await buildSessionStartContext(db, {
+      sessionId,
+      projectId: project.projectId,
+      projectName: project.name,
+      projectRoot: project.root,
+      cwd,
+      config,
+    });
+    context = built.context;
+
+    if (config.distillNudgeThreshold > 0) {
+      const rawCount = Number((await db.prepare("SELECT COUNT(*) AS n FROM episodes WHERE status = 'raw'").get()).n);
+      if (rawCount >= config.distillNudgeThreshold) {
+        const nudge = `kimi-memory: ${rawCount} undistilled episodes are waiting; run /kimi-memory:distill when convenient.`;
+        context = context ? `${context}\n\n${nudge}` : nudge;
+      }
     }
+    await db.close();
+  } catch (error) {
+    notices.push([
+      '<memory_storage_error>',
+      `Memory storage is unavailable: ${error.message}`,
+      'Tell the user which backend failed and suggest running the setup wizard. Continue without memory.',
+      '</memory_storage_error>',
+    ].join('\n'));
   }
-  db.close();
+
+  if (notices.length > 0) {
+    context = [...notices, context].filter(Boolean).join('\n\n');
+  }
 
   if (context) {
     process.stdout.write(`${JSON.stringify({ hookSpecificOutput: { additionalContext: context } })}\n`);

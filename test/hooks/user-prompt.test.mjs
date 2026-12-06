@@ -12,15 +12,15 @@ const { addMemory } = await import('../../lib/store.mjs');
 const { projectIdFromCwd } = await import('../../lib/paths.mjs');
 
 const projectId = projectIdFromCwd(projectDir);
-const db = openDatabase();
-const redis = addMemory(db, {
+const db = await openDatabase();
+const redis = (await addMemory(db, {
   body: 'Redis caching uses database 2.',
   title: 'Redis cache db',
   scope: 'project',
   projectId,
   importance: 0.6,
-}).memory;
-db.close();
+})).memory;
+await db.close();
 
 test('relevant prompt injects an id and description line only', () => {
   const result = runNode(path.join(repoRoot, 'hooks/user-prompt.mjs'), {

@@ -10,9 +10,9 @@ process.env.KIMI_CODE_HOME = home;
 
 const results = [];
 
-function check(name, fn) {
+async function check(name, fn) {
   try {
-    fn();
+    await fn();
     results.push({ name, ok: true });
   } catch (error) {
     results.push({ name, ok: false, message: error.message });
@@ -24,14 +24,13 @@ function assert(condition, message) {
 }
 
 function runNode(script, { args = [], input = '', env = {}, cwd = root } = {}) {
-  const result = spawnSync(process.execPath, [script, ...args], {
+  return spawnSync(process.execPath, [script, ...args], {
     input,
     encoding: 'utf8',
     cwd,
     env: { ...process.env, ...env },
-    timeout: 30000,
+    timeout: 60000,
   });
-  return result;
 }
 
 const { openDatabase } = await import('../lib/db.mjs');
@@ -39,35 +38,35 @@ const { addMemory } = await import('../lib/store.mjs');
 const { projectIdFromCwd } = await import('../lib/paths.mjs');
 
 const projectId = projectIdFromCwd(project);
-const db = openDatabase();
-const main = addMemory(db, {
+const db = await openDatabase();
+const main = (await addMemory(db, {
   body: 'The user prefers pnpm and asks to avoid npm.',
   title: 'Package manager: pnpm',
   kind: 'preference',
   scope: 'global',
   importance: 0.95,
   pinned: true,
-}).memory;
+})).memory;
 const secondary = [];
 for (let index = 0; index < 3; index += 1) {
-  secondary.push(addMemory(db, {
+  secondary.push((await addMemory(db, {
     body: `Secondary fact ${index}.`,
     title: `Secondary fact ${index}`,
     scope: 'project',
     projectId,
     importance: 0.4,
-  }).memory);
+  })).memory);
 }
-const chinese = addMemory(db, {
+const chinese = (await addMemory(db, {
   body: '部署使用 Docker Compose，配置文件在 /srv/app。',
   title: '部署配置',
   scope: 'project',
   projectId,
   importance: 0.6,
-}).memory;
-db.close();
+})).memory;
+await db.close();
 
-check('manifest parses and references existing files', () => {
+await check('manifest parses and references existing files', () => {
   const manifest = JSON.parse(fs.readFileSync(path.join(root, 'kimi.plugin.json'), 'utf8'));
   assert(manifest.name === 'kimi-memory', 'unexpected plugin name');
   assert(manifest.interface.locales === './locales/', 'missing locales declaration');
@@ -84,7 +83,18 @@ check('manifest parses and references existing files', () => {
   assert(fs.existsSync(path.join(root, server)), `missing ${server}`);
 });
 
-check('session-start hook emits main text and secondary id lines', () => {
+await check('setup status reports the active backend', () => {
+  const result = runNode(path.join(root, 'bin/memoryctl.mjs'), {
+    args: ['setup', '--status', '--json'],
+    env: { KIMI_CODE_HOME: home },
+  });
+  assert(result.status === 0, result.stderr);
+  const status = JSON.parse(result.stdout);
+  assert(status.driver === 'sqlite', `unexpected driver ${status.driver}`);
+  assert(typeof status.target === 'string', 'missing target');
+});
+
+await check('session-start hook emits main text and secondary id lines', () => {
   const result = runNode(path.join(root, 'hooks/session-start.mjs'), {
     env: { KIMI_CODE_HOME: home },
     input: JSON.stringify({ session_id: 'verify', cwd: project, source: 'startup' }),
@@ -101,7 +111,7 @@ check('session-start hook emits main text and secondary id lines', () => {
   assert(context.includes(`${chinese.id} — ${chinese.title}`), 'missing Chinese memory');
 });
 
-check('Chinese prompt injection finds the memory', () => {
+await check('Chinese prompt injection finds the memory', () => {
   const result = runNode(path.join(root, 'hooks/user-prompt.mjs'), {
     env: { KIMI_CODE_HOME: home },
     input: JSON.stringify({ session_id: 'verify-cn', cwd: project, prompt: '部署配置文件在哪里？' }),
@@ -111,23 +121,24 @@ check('Chinese prompt injection finds the memory', () => {
   assert(context.includes('部署配置'), 'Chinese memory not found');
 });
 
-check('user-prompt hook injects relevant id lines', () => {
+await check('user-prompt hook injects relevant id lines', () => {
   const result = runNode(path.join(root, 'hooks/user-prompt.mjs'), {
     env: { KIMI_CODE_HOME: home },
     input: JSON.stringify({ session_id: 'verify', cwd: project, prompt: 'what is secondary fact number 1?' }),
   });
   assert(result.status === 0, result.stderr);
   const context = JSON.parse(result.stdout.trim()).hookSpecificOutput.additionalContext;
-  assert(context.includes(`M:`) && context.includes('Secondary fact'), 'no relevant line');
+  assert(context.includes('M:') && context.includes('Secondary fact'), 'no relevant line');
   assert(!context.includes('<main_memories>'), 'main section should not repeat');
 });
 
-check('MCP server handshake and tools work', () => {
+await check('MCP server handshake and tools work', () => {
   const messages = [
     { jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2024-11-05' } },
     { jsonrpc: '2.0', id: 2, method: 'tools/list', params: {} },
     { jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'memory_add', arguments: { content: 'MCP smoke fact.', title: 'MCP smoke', scope: 'project', cwd: project } } },
     { jsonrpc: '2.0', id: 4, method: 'tools/call', params: { name: 'memory_search', arguments: { query: 'MCP smoke', cwd: project } } },
+    { jsonrpc: '2.0', id: 5, method: 'tools/call', params: { name: 'memory_storage', arguments: {} } },
   ];
   const result = runNode(path.join(root, 'server/mcp.mjs'), {
     env: { KIMI_CODE_HOME: home },
@@ -142,9 +153,11 @@ check('MCP server handshake and tools work', () => {
   assert(added.memory.id.startsWith('M:'), 'add failed');
   const found = JSON.parse(byId.get(4).result.content[0].text);
   assert(found.results.length >= 1, 'search failed');
+  const storage = JSON.parse(byId.get(5).result.content[0].text);
+  assert(storage.driver === 'sqlite' && storage.healthy === true, 'storage probe failed');
 });
 
-check('CLI stats reads the same database', () => {
+await check('CLI stats reads the same database', () => {
   const result = runNode(path.join(root, 'bin/memoryctl.mjs'), {
     args: ['stats', '--json'],
     env: { KIMI_CODE_HOME: home },
@@ -152,6 +165,7 @@ check('CLI stats reads the same database', () => {
   assert(result.status === 0, result.stderr);
   const stats = JSON.parse(result.stdout);
   assert(stats.total >= 6, `unexpected total ${stats.total}`);
+  assert(stats.driver === 'sqlite', 'driver missing from stats');
 });
 
 let failures = 0;

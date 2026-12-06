@@ -1,10 +1,11 @@
 {
   "displayName": "Kimi Memory",
   "shortDescription": "Persistent multilingual memory",
-  "longDescription": "Store durable preferences, decisions and project facts in a local SQLite database. Main memories are injected automatically at session start, secondary memories are listed by ID and description, and the agent can add, edit, expand or delete entries with dedicated tools. Hybrid search handles Russian inflection, Chinese substrings and mixed-language text; typed slots prevent conflicting facts.",
+  "longDescription": "Store durable preferences, decisions and project facts in SQLite, PostgreSQL, MySQL or MariaDB. A setup wizard asks which database to use at install time, tests the connection and can copy existing local memories. Main memories are injected automatically at session start, secondary memories are listed by ID and description, and the agent can add, edit, expand or delete entries with dedicated tools. Project detection keeps repository facts separate from global user preferences. Hybrid search handles Russian inflection, Chinese substrings and mixed-language text.",
   "tryPrompts": [
     "Remember that we use pnpm in this repository",
     "What do you remember about this project?",
+    "Which database is my memory stored in?",
     "部署使用什么配置？",
     "Forget the old deployment notes"
   ]

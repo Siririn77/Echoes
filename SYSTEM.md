@@ -1,6 +1,13 @@
 # Memory protocol (kimi-memory)
 
-You have a persistent local memory stored in SQLite. It survives sessions and is shared across projects on this machine.
+You have a persistent memory stored in a database chosen at install time: SQLite (local file), PostgreSQL, MySQL or MariaDB. It survives sessions and is shared across projects on the configured backend.
+
+## Storage backend
+
+- Call `memory_storage` to see the active backend, its target, health and row counts.
+- If the context contains `<memory_setup_required>`, the user has not chosen a backend yet. Ask which one they want — SQLite, PostgreSQL, MySQL or MariaDB — before saving anything. Do not choose for them.
+- After the user answers, run the setup wizard (`node bin/memoryctl.mjs setup`) or the non-interactive form (`memoryctl setup --driver … --json`). Never invent credentials, and never repeat a password back to the user.
+- Only the user can decide to move memory to another server. If a remote backend is unreachable, report `<memory_storage_error>` to the user and continue without memory; do not silently fall back to SQLite.
 
 ## Reading memory
 
