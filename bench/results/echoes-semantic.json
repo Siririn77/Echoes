@@ -6,17 +6,17 @@
     "memories": 84,
     "queries": 72
   },
-  "seedMs": 2644.8,
+  "seedMs": 3107.6,
   "overall": {
     "queries": 72,
-    "recallAt1": 0.889,
+    "recallAt1": 0.806,
     "recallAt5": 1,
-    "mrr": 0.984,
+    "mrr": 0.862,
     "precisionAt5": 0.233,
-    "duplicatePairs": 12,
-    "duplicateRate": 0.167,
-    "staleHits": 12,
-    "staleRate": 1,
+    "duplicatePairs": 14,
+    "duplicateRate": 0.194,
+    "staleHits": 10,
+    "staleRate": 0.833,
     "groupRecallAt5": 1
   },
   "byCategory": {
@@ -70,9 +70,9 @@
     },
     "duplicate": {
       "queries": 12,
-      "recallAt1": 0.5,
+      "recallAt1": 0,
       "recallAt5": 1,
-      "mrr": 1,
+      "mrr": 0.257,
       "precisionAt5": 0.4,
       "duplicatePairs": 12,
       "duplicateRate": 1,
@@ -84,18 +84,18 @@
       "queries": 12,
       "recallAt1": 0.833,
       "recallAt5": 1,
-      "mrr": 0.903,
+      "mrr": 0.917,
       "precisionAt5": 0.2,
-      "duplicatePairs": 0,
-      "duplicateRate": 0,
-      "staleHits": 12,
-      "staleRate": 1,
+      "duplicatePairs": 2,
+      "duplicateRate": 0.167,
+      "staleHits": 10,
+      "staleRate": 0.833,
       "groupRecallAt5": 1
     }
   },
   "latencyMs": {
-    "mean": 36.5,
-    "p95": 71.9
+    "mean": 37.5,
+    "p95": 74.4
   },
-  "averageResultChars": 208.7
+  "averageResultChars": 209.5
 }

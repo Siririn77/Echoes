@@ -9,6 +9,7 @@ import {
   cosineSimilarity,
   embedMemory,
   embedText,
+  loadVectors,
   semanticStats,
 } from '../../lib/embeddings.mjs';
 
@@ -173,5 +174,112 @@ test('backfill embeds active memories and reports coverage', async () => {
   } finally {
     await db.close();
     remote.server.close();
+  }
+});
+
+test('loadVectors batches large id lists', async () => {
+  const db = await openDatabase(':memory:');
+  try {
+    const now = new Date().toISOString();
+    const insertMemory = `INSERT INTO memories(
+        id, scope, project_id, session_id, kind, title, body, importance, confidence,
+        status, pinned, tags, meta, content_hash, created_at, updated_at, trust,
+        suspicious, injected_count, expanded_count
+      ) VALUES (?, 'global', NULL, NULL, 'fact', ?, ?, 0.5, 0.8, 'active', 0, '[]', '{}', ?, ?, ?, 'agent', 0, 0, 0)`;
+    await db.transaction(async (tx) => {
+      for (let index = 0; index < 900; index += 1) {
+        const id = `M:${index.toString(16).padStart(12, '0')}`;
+        await tx.run(insertMemory, [id, `Fact ${index}`, `Body ${index}`, `h-${index}`, now, now]);
+        await tx.run(
+          'INSERT INTO embeddings(memory_id, model, dim, vector, content_hash, updated_at) VALUES (?, ?, ?, ?, ?, ?)',
+          [id, 'batch-test', 2, '[1,0]', `h-${index}`, now],
+        );
+      }
+    });
+    const ids = Array.from({ length: 900 }, (_, index) => `M:${index.toString(16).padStart(12, '0')}`);
+    const vectors = await loadVectors(db, ids, 'batch-test');
+    assert.equal(vectors.size, 900);
+  } finally {
+    await db.close();
+  }
+});
+
+test('chunkText splits long bodies on sentence boundaries with a one-sentence overlap', async () => {
+  const { chunkText, CHUNK_MAX_CHARS } = await import('../../lib/embeddings.mjs');
+  const body = 'The service keeps its runbook in the operations repository. '.repeat(60);
+  const chunks = chunkText(body);
+  assert.ok(chunks.length > 5);
+  assert.equal(chunks[0].start, 0);
+  assert.equal(chunks[chunks.length - 1].end, body.length);
+  for (const chunk of chunks) assert.ok(chunk.end - chunk.start <= CHUNK_MAX_CHARS);
+  for (let index = 1; index < chunks.length; index += 1) {
+    assert.ok(chunks[index].start <= chunks[index - 1].end);
+    assert.ok(chunks[index].start > chunks[index - 1].start);
+  }
+  assert.deepEqual(chunkText('short body'), []);
+  const unbroken = chunkText('x'.repeat(900));
+  assert.equal(unbroken.length, Math.ceil(900 / CHUNK_MAX_CHARS));
+  assert.equal(unbroken[unbroken.length - 1].end, 900);
+});
+
+test('embedMemory stores chunk vectors only for long bodies and reuses them on re-embed', async () => {
+  const { chunkText, loadChunkVectors } = await import('../../lib/embeddings.mjs');
+  const fake = await listen(async (request, response) => {
+    await readBody(request);
+    response.writeHead(200, { 'content-type': 'application/json' });
+    response.end(JSON.stringify({ data: [{ embedding: [1, 0, 0] }] }));
+  });
+  const db = await openDatabase(':memory:');
+  const config = { enabled: true, provider: 'openai', url: fake.url, model: 'chunk-test' };
+  try {
+    const long = await addMemory(db, { body: 'The service keeps its runbook in the operations repository. '.repeat(30), title: 'handbook', scope: 'global' });
+    const short = await addMemory(db, { body: 'Short note.', title: 'note', scope: 'global' });
+    assert.ok(await embedMemory(db, long.memory, config));
+    assert.ok(await embedMemory(db, short.memory, config));
+    const expected = chunkText(long.memory.body).length;
+    const rows = await db.prepare("SELECT COUNT(*) AS n FROM embedding_chunks WHERE memory_id = ? AND model = 'chunk-test'").get(long.memory.id);
+    assert.equal(rows.n, expected);
+    const shortRows = await db.prepare("SELECT COUNT(*) AS n FROM embedding_chunks WHERE memory_id = ?").get(short.memory.id);
+    assert.equal(shortRows.n, 0);
+    assert.equal(await embedMemory(db, long.memory, config), null);
+    const again = await db.prepare("SELECT COUNT(*) AS n FROM embedding_chunks WHERE memory_id = ?").get(long.memory.id);
+    assert.equal(again.n, expected);
+    const chunks = await loadChunkVectors(db, [long.memory.id, short.memory.id], 'chunk-test');
+    assert.equal(chunks.get(long.memory.id).length, expected);
+    assert.equal(chunks.has(short.memory.id), false);
+  } finally {
+    await db.close();
+    fake.server.close();
+  }
+});
+
+test('search finds a fact buried in a long body and returns its chunk as the snippet', async () => {
+  const filler = 'The service keeps its runbook in the operations repository. Dashboards are owned by the platform team. ';
+  const needle = 'The search migration timeout is 40 seconds. ';
+  const body = `${filler.repeat(6)}${needle}${filler.repeat(6)}`;
+  const fake = await listen(async (request, response) => {
+    const payload = JSON.parse(await readBody(request));
+    const input = Array.isArray(payload.input) ? payload.input[0] : payload.input;
+    const hit = input.includes('40 seconds') || input.includes('What is the search migration timeout');
+    const diluted = input.length > 1000;
+    response.writeHead(200, { 'content-type': 'application/json' });
+    response.end(JSON.stringify({ data: [{ embedding: diluted ? [0, 1, 0] : hit ? [1, 0, 0] : [0, 1, 0] }] }));
+  });
+  const db = await openDatabase(':memory:');
+  const config = { enabled: true, provider: 'openai', url: fake.url, model: 'needle-test', minSimilarity: 0.5, scanLimit: 100 };
+  try {
+    const buried = await addMemory(db, { body, title: 'search operations handbook', scope: 'global' });
+    await addMemory(db, { body: 'The search migration timeout was revised last quarter; the current value is recorded in the handbook.', title: 'search migration note', scope: 'global' });
+    for (const row of await db.prepare('SELECT * FROM memories').all()) {
+      await embedMemory(db, row, config);
+    }
+    const results = await searchMemories(db, { query: 'What is the search migration timeout?', embeddings: config, limit: 3 });
+    const top = results.find((entry) => entry.memory.id === buried.memory.id);
+    assert.ok(top, 'buried memory is retrieved');
+    assert.ok(top.snippet.includes('40 seconds'));
+    assert.equal(results[0].memory.id, buried.memory.id);
+  } finally {
+    await db.close();
+    fake.server.close();
   }
 });

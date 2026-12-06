@@ -1,0 +1,88 @@
+{
+  "generatedAt": "2026-12-06T17:31:32.352Z",
+  "model": "bench-synthetic",
+  "dim": 64,
+  "results": [
+    {
+      "size": 1000,
+      "dbBytes": 3203072,
+      "rssMb": 159.7,
+      "lexical": {
+        "p50": 12.8,
+        "p95": 15.9
+      },
+      "hybridCapped": {
+        "p50": 36.9,
+        "p95": 37.3,
+        "recallAt5": 1
+      },
+      "hybridFull": {
+        "p50": 36.7,
+        "p95": 37,
+        "recallAt5": 1
+      },
+      "cjk": {
+        "p50": 7.7,
+        "p95": 7.7
+      },
+      "sessionStart": {
+        "p50": 8.5,
+        "p95": 10.4
+      }
+    },
+    {
+      "size": 10000,
+      "dbBytes": 28594176,
+      "rssMb": 324.6,
+      "lexical": {
+        "p50": 30.6,
+        "p95": 30.7
+      },
+      "hybridCapped": {
+        "p50": 206.2,
+        "p95": 211.1,
+        "recallAt5": 0.55
+      },
+      "hybridFull": {
+        "p50": 268.2,
+        "p95": 271.1,
+        "recallAt5": 1
+      },
+      "cjk": {
+        "p50": 17.9,
+        "p95": 19.2
+      },
+      "sessionStart": {
+        "p50": 16.4,
+        "p95": 20.3
+      }
+    },
+    {
+      "size": 100000,
+      "dbBytes": 281108480,
+      "rssMb": 1218.9,
+      "lexical": {
+        "p50": 238.6,
+        "p95": 240.8
+      },
+      "hybridCapped": {
+        "p50": 1470.3,
+        "p95": 1473.4,
+        "recallAt5": 0
+      },
+      "hybridFull": {
+        "p50": 2861.2,
+        "p95": 2925.7,
+        "recallAt5": 1
+      },
+      "cjk": {
+        "p50": 35.1,
+        "p95": 35.3
+      },
+      "sessionStart": {
+        "p50": 34.4,
+        "p95": 35.3
+      }
+    }
+  ]
+}

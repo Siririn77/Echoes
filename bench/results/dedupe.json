@@ -1,0 +1,158 @@
+{
+  "generatedAt": "2026-12-06T17:25:03.227Z",
+  "corpus": {
+    "memories": 84,
+    "queries": 72
+  },
+  "active": 72,
+  "merged": 12,
+  "duplicateQueries": 12,
+  "groupRecallAt5": 1,
+  "twinRecallAt5": 0.5,
+  "rows": [
+    {
+      "query": "What does billing use?",
+      "ranked": [
+        "0:duplicate-a",
+        "0:exact",
+        "0:stale",
+        "0:paraphrase",
+        "0:russian"
+      ],
+      "groupRecallAt5": 1,
+      "twinRecallAt5": 0.5
+    },
+    {
+      "query": "What does search use?",
+      "ranked": [
+        "1:duplicate-a",
+        "1:exact",
+        "1:stale",
+        "1:paraphrase",
+        "1:russian"
+      ],
+      "groupRecallAt5": 1,
+      "twinRecallAt5": 0.5
+    },
+    {
+      "query": "What does auth use?",
+      "ranked": [
+        "2:duplicate-a",
+        "2:exact",
+        "2:stale",
+        "2:paraphrase",
+        "2:russian"
+      ],
+      "groupRecallAt5": 1,
+      "twinRecallAt5": 0.5
+    },
+    {
+      "query": "What does uploads use?",
+      "ranked": [
+        "3:duplicate-a",
+        "3:exact",
+        "3:stale",
+        "3:paraphrase",
+        "3:russian"
+      ],
+      "groupRecallAt5": 1,
+      "twinRecallAt5": 0.5
+    },
+    {
+      "query": "What does analytics use?",
+      "ranked": [
+        "4:duplicate-a",
+        "4:exact",
+        "4:stale",
+        "4:paraphrase",
+        "4:russian"
+      ],
+      "groupRecallAt5": 1,
+      "twinRecallAt5": 0.5
+    },
+    {
+      "query": "What does notifications use?",
+      "ranked": [
+        "5:duplicate-a",
+        "5:exact",
+        "5:stale",
+        "5:paraphrase",
+        "5:russian"
+      ],
+      "groupRecallAt5": 1,
+      "twinRecallAt5": 0.5
+    },
+    {
+      "query": "What does payments use?",
+      "ranked": [
+        "6:duplicate-a",
+        "6:exact",
+        "6:stale",
+        "6:paraphrase",
+        "6:russian"
+      ],
+      "groupRecallAt5": 1,
+      "twinRecallAt5": 0.5
+    },
+    {
+      "query": "What does reporting use?",
+      "ranked": [
+        "7:duplicate-a",
+        "7:exact",
+        "7:stale",
+        "7:paraphrase",
+        "7:russian"
+      ],
+      "groupRecallAt5": 1,
+      "twinRecallAt5": 0.5
+    },
+    {
+      "query": "What does inventory use?",
+      "ranked": [
+        "8:duplicate-a",
+        "8:exact",
+        "8:stale",
+        "8:paraphrase",
+        "8:russian"
+      ],
+      "groupRecallAt5": 1,
+      "twinRecallAt5": 0.5
+    },
+    {
+      "query": "What does profiles use?",
+      "ranked": [
+        "9:duplicate-a",
+        "9:exact",
+        "9:stale",
+        "9:paraphrase",
+        "9:russian"
+      ],
+      "groupRecallAt5": 1,
+      "twinRecallAt5": 0.5
+    },
+    {
+      "query": "What does messaging use?",
+      "ranked": [
+        "10:duplicate-a",
+        "10:exact",
+        "10:stale",
+        "10:paraphrase",
+        "10:russian"
+      ],
+      "groupRecallAt5": 1,
+      "twinRecallAt5": 0.5
+    },
+    {
+      "query": "What does scheduling use?",
+      "ranked": [
+        "11:duplicate-a",
+        "11:exact",
+        "11:stale",
+        "11:paraphrase",
+        "11:russian"
+      ],
+      "groupRecallAt5": 1,
+      "twinRecallAt5": 0.5
+    }
+  ]
+}

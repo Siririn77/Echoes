@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import http from 'node:http';
 import { tempDir } from '../../scripts/test-helpers.mjs';
 
 process.env.KIMI_CODE_HOME = tempDir();
@@ -74,3 +75,46 @@ test('Latin search stays fast on a large corpus', async () => {
 });
 
 test.after(async () => db.close());
+
+test('hybrid search loads vectors in batches on a large corpus', async () => {
+  const now = new Date().toISOString();
+  const ids = Array.from({ length: 900 }, (_, index) => `M:${index.toString(16).padStart(12, '0')}`);
+  await db.transaction(async (tx) => {
+    for (const id of ids) {
+      await tx.run(
+        'INSERT INTO embeddings(memory_id, model, dim, vector, content_hash, updated_at) VALUES (?, ?, ?, ?, ?, ?)',
+        [id, 'perf-batch', 4, '[1,0,0,0]', `batch-${id}`, now],
+      );
+    }
+  });
+  const server = http.createServer((request, response) => {
+    let raw = '';
+    request.on('data', (chunk) => { raw += chunk; });
+    request.on('end', () => {
+      response.writeHead(200, { 'content-type': 'application/json' });
+      response.end(JSON.stringify({ data: [{ embedding: [1, 0, 0, 0] }] }));
+    });
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  try {
+    const started = performance.now();
+    const results = await searchMemories(db, {
+      query: 'topic 42',
+      limit: 5,
+      graphBoost: false,
+      embeddings: {
+        enabled: true,
+        provider: 'openai',
+        url: `http://127.0.0.1:${server.address().port}/v1`,
+        model: 'perf-batch',
+        minSimilarity: 0.1,
+        scanLimit: 5000,
+      },
+    });
+    const elapsed = performance.now() - started;
+    assert.ok(results.length > 0);
+    assert.ok(elapsed < BUDGET_MS * 4, `hybrid search took ${elapsed.toFixed(1)}ms`);
+  } finally {
+    server.close();
+  }
+});

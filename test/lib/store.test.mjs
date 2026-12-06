@@ -288,6 +288,7 @@ test('stores an explicit or derived gist and refreshes it on body updates', asyn
     scope: 'project',
     projectId,
     importance: 0.7,
+    dedupe: false,
   })).memory;
   assert.equal(explicit.gist, 'Images are promoted unchanged.');
 

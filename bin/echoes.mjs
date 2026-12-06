@@ -25,6 +25,7 @@ import {
   importMemory,
 } from '../lib/store.mjs';
 import { searchMemories, findNearDuplicates } from '../lib/search.mjs';
+import { proposeMerge } from '../lib/dedupe.mjs';
 import { profileStatus } from '../lib/profile.mjs';
 import { readHandoff, clearHandoff } from '../lib/handoff.mjs';
 import { conflictReport } from '../lib/conflicts.mjs';
@@ -489,7 +490,7 @@ Usage:
   echoes log [id] [--limit N] [--json]
   echoes history [id] [--since ISO] [--limit N] [--json]
   echoes injections [--session S] [--limit N] [--json]
-  echoes consolidate [--apply] [--threshold N] [--json]
+  echoes consolidate [--apply] [--mode supersede|llm] [--threshold N] [--json]
   echoes backup [--keep N] [--json]
   echoes maintain [--gists] [--limit N] [--dry-run] [--json]
   echoes vacuum
@@ -725,7 +726,7 @@ Whimsy:
         const content = flags.content || positional.join(' ');
         if (!content) throw new Error('usage: echoes add <content> [--title T] [--kind K] [--scope global|project|session] [--importance N] [--visibility private|shared] [--pinned]');
         const ctx = context();
-        const { memory, deduplicated, replaced, warnings } = await addMemory(db, {
+        const { memory, deduplicated, replaced, mergedInto, similarity, warnings } = await addMemory(db, {
           body: content,
           title: flags.title,
           kind: flags.kind || 'fact',
@@ -742,8 +743,8 @@ Whimsy:
           projectId: ctx.projectId,
           sessionId: ctx.sessionId,
         });
-        if (flags.json) printJson({ memory, deduplicated, replaced, warnings });
-        else process.stdout.write(`${deduplicated ? 'exists' : replaced ? 'replaced' : 'added'} ${memory.id}  ${memory.title}\n`);
+        if (flags.json) printJson({ memory, deduplicated, replaced, mergedInto, similarity, warnings });
+        else process.stdout.write(`${mergedInto ? 'merged' : deduplicated ? 'exists' : replaced ? 'replaced' : 'added'} ${memory.id}  ${memory.title}\n`);
         return;
       }
 
@@ -1040,11 +1041,54 @@ Whimsy:
 
       case 'consolidate': {
         const threshold = numeric(flags.threshold) ?? 0.85;
+        const useLlm = Boolean(flags.llm) || flags.mode === 'llm';
         const pairs = await findNearDuplicates(db, {
           threshold,
           scanLimit: numeric(flags['scan-limit']) ?? 500,
           max: numeric(flags.limit) ?? 50,
         });
+
+        if (useLlm) {
+          const config = loadConfig();
+          const proposals = [];
+          const failures = [];
+          const now = new Date().toISOString();
+          for (const pair of pairs) {
+            const rows = await getMemories(db, [pair.a.id, pair.b.id]);
+            if (rows.length < 2 || rows.some((row) => row.status !== 'active')) continue;
+            const keeper = chooseKeeper(rows[0], rows[1]);
+            const drop = keeper.id === rows[0].id ? rows[1] : rows[0];
+            if (drop.protected) continue;
+            try {
+              const proposal = await proposeMerge(keeper, drop, { config });
+              proposals.push({
+                keep: keeper.id,
+                superseded: drop.id,
+                similarity: pair.similarity,
+                title: proposal.title,
+                body: proposal.body,
+              });
+              if (flags.apply) {
+                await updateMemory(db, keeper.id, { title: proposal.title, body: proposal.body }, { actor: 'consolidate-llm' });
+                await updateMemory(db, drop.id, { status: 'superseded', validTo: now }, { actor: 'consolidate-llm' });
+              }
+            } catch (error) {
+              failures.push({ keep: keeper.id, superseded: drop.id, error: error.message });
+            }
+          }
+          if (flags.json) printJson({ dryRun: !flags.apply, proposals, failures });
+          else {
+            for (const proposal of proposals) {
+              process.stdout.write(`${proposal.similarity}  keep ${proposal.keep}, merge ${proposal.superseded}\n  ${proposal.title}\n  ${proposal.body}\n`);
+            }
+            for (const failure of failures) {
+              process.stdout.write(`failed ${failure.keep}/${failure.superseded}: ${failure.error}\n`);
+            }
+            if (proposals.length === 0) process.stdout.write('no near duplicates\n');
+          }
+          return;
+        }
+
         if (!flags.apply) {
           if (flags.json) printJson({ dryRun: true, pairs });
           else {

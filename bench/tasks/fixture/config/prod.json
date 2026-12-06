@@ -1,0 +1,7 @@
+{
+  "currency": "USD",
+  "refundWindowDays": 30,
+  "flags": {
+    "refunds": true
+  }
+}

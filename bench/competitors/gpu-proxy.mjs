@@ -7,6 +7,7 @@ const WORKERS = (process.env.EMBED_WORKERS || 'http://127.0.0.1:18091,http://127
   .filter(Boolean);
 
 let cursor = 0;
+const stats = { requests: 0, inputs: 0, errors: 0 };
 
 function nextWorker() {
   const worker = WORKERS[cursor % WORKERS.length];
@@ -26,22 +27,32 @@ async function postJson(url, payload) {
 }
 
 async function embedInputs(inputs) {
-  const perWorker = new Map();
-  inputs.forEach((text, index) => {
-    const worker = nextWorker();
-    if (!perWorker.has(worker)) perWorker.set(worker, []);
-    perWorker.get(worker).push({ text, index });
-  });
-  const vectors = new Array(inputs.length);
-  await Promise.all(
-    [...perWorker.entries()].map(async ([worker, items]) => {
-      const body = await postJson(`${worker}/v1/embeddings`, { input: items.map((item) => item.text) });
-      body.data.forEach((entry, position) => {
-        vectors[items[position].index] = entry.embedding;
-      });
-    }),
-  );
-  return vectors;
+  stats.requests += 1;
+  stats.inputs += inputs.length;
+  try {
+    const perWorker = new Map();
+    inputs.forEach((text, index) => {
+      const worker = nextWorker();
+      if (!perWorker.has(worker)) perWorker.set(worker, []);
+      perWorker.get(worker).push({ text, index });
+    });
+    const vectors = new Array(inputs.length);
+    await Promise.all(
+      [...perWorker.entries()].map(async ([worker, items]) => {
+        const body = await postJson(`${worker}/v1/embeddings`, { input: items.map((item) => item.text) });
+        body.data.forEach((entry, position) => {
+          vectors[items[position].index] = entry.embedding;
+        });
+      }),
+    );
+    if (vectors.some((vector) => !Array.isArray(vector) || vector.length === 0)) {
+      throw new Error('worker returned an empty vector');
+    }
+    return vectors;
+  } catch (error) {
+    stats.errors += 1;
+    throw error;
+  }
 }
 
 const server = http.createServer(async (request, response) => {
@@ -64,6 +75,19 @@ const server = http.createServer(async (request, response) => {
     if (request.method === 'GET' && request.url === '/api/tags') {
       response.writeHead(200, { 'content-type': 'application/json' });
       response.end(JSON.stringify({ models: [{ name: 'fast-multilingual-e5-large:latest' }] }));
+      return;
+    }
+    if (request.method === 'GET' && request.url === '/stats') {
+      response.writeHead(200, { 'content-type': 'application/json' });
+      response.end(JSON.stringify({ ...stats }));
+      return;
+    }
+    if (request.method === 'POST' && request.url === '/stats/reset') {
+      stats.requests = 0;
+      stats.inputs = 0;
+      stats.errors = 0;
+      response.writeHead(200, { 'content-type': 'application/json' });
+      response.end(JSON.stringify({ ...stats }));
       return;
     }
     if (request.method !== 'POST') {

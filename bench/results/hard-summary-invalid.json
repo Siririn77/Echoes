@@ -1,0 +1,2478 @@
+{
+  "generatedAt": "2026-12-06T18:16:17.472Z",
+  "seeds": [
+    1,
+    2,
+    3
+  ],
+  "systems": {
+    "echoes-off": {
+      "label": "Echoes dedupe off",
+      "mode": "hybrid, dedupe off",
+      "aggregate": {
+        "seeds": [
+          1
+        ],
+        "overall": {
+          "recallAt1": {
+            "mean": 0.405,
+            "min": 0.405,
+            "max": 0.405
+          },
+          "recallAt5": {
+            "mean": 0.68,
+            "min": 0.68,
+            "max": 0.68
+          },
+          "groupRecallAt5": {
+            "mean": 0.68,
+            "min": 0.68,
+            "max": 0.68
+          },
+          "mrr": {
+            "mean": 0.582,
+            "min": 0.582,
+            "max": 0.582
+          },
+          "precisionAt5": {
+            "mean": 0.147,
+            "min": 0.147,
+            "max": 0.147
+          },
+          "duplicateRate": {
+            "mean": 0.125,
+            "min": 0.125,
+            "max": 0.125
+          },
+          "staleRate": {
+            "mean": 0,
+            "min": 0,
+            "max": 0
+          },
+          "multiHopBothRate": {
+            "mean": 0.08,
+            "min": 0.08,
+            "max": 0.08
+          },
+          "charsPerQuery": {
+            "mean": 271.1,
+            "min": 271.1,
+            "max": 271.1
+          }
+        },
+        "byCategory": {
+          "exact": {
+            "recallAt1": {
+              "mean": 0.667,
+              "min": 0.667,
+              "max": 0.667
+            },
+            "recallAt5": {
+              "mean": 1,
+              "min": 1,
+              "max": 1
+            },
+            "groupRecallAt5": {
+              "mean": 1,
+              "min": 1,
+              "max": 1
+            },
+            "mrr": {
+              "mean": 0.833,
+              "min": 0.833,
+              "max": 0.833
+            },
+            "precisionAt5": {
+              "mean": 0.2,
+              "min": 0.2,
+              "max": 0.2
+            },
+            "duplicateRate": {
+              "mean": 0,
+              "min": 0,
+              "max": 0
+            },
+            "staleRate": {
+              "mean": null,
+              "min": null,
+              "max": null
+            },
+            "multiHopBothRate": {
+              "mean": null,
+              "min": null,
+              "max": null
+            },
+            "charsPerQuery": {
+              "mean": 276.2,
+              "min": 276.2,
+              "max": 276.2
+            }
+          },
+          "paraphrase-ru-en": {
+            "recallAt1": {
+              "mean": 0,
+              "min": 0,
+              "max": 0
+            },
+            "recallAt5": {
+              "mean": 0,
+              "min": 0,
+              "max": 0
+            },
+            "groupRecallAt5": {
+              "mean": 0,
+              "min": 0,
+              "max": 0
+            },
+            "mrr": {
+              "mean": 0,
+              "min": 0,
+              "max": 0
+            },
+            "precisionAt5": {
+              "mean": 0,
+              "min": 0,
+              "max": 0
+            },
+            "duplicateRate": {
+              "mean": 0,
+              "min": 0,
+              "max": 0
+            },
+            "staleRate": {
+              "mean": null,
+              "min": null,
+              "max": null
+            },
+            "multiHopBothRate": {
+              "mean": null,
+              "min": null,
+              "max": null
+            },
+            "charsPerQuery": {
+              "mean": 287,
+              "min": 287,
+              "max": 287
+            }
+          },
+          "paraphrase-zh-ru": {
+            "recallAt1": {
+              "mean": 0.083,
+              "min": 0.083,
+              "max": 0.083
+            },
+            "recallAt5": {
+              "mean": 0.667,
+              "min": 0.667,
+              "max": 0.667
+            },
+            "groupRecallAt5": {
+              "mean": 0.667,
+              "min": 0.667,
+              "max": 0.667
+            },
+            "mrr": {
+              "mean": 0.299,
+              "min": 0.299,
+              "max": 0.299
+            },
+            "precisionAt5": {
+              "mean": 0.133,
+              "min": 0.133,
+              "max": 0.133
+            },
+            "duplicateRate": {
+              "mean": 0,
+              "min": 0,
+              "max": 0
+            },
+            "staleRate": {
+              "mean": null,
+              "min": null,
+              "max": null
+            },
+            "multiHopBothRate": {
+              "mean": null,
+              "min": null,
+              "max": null
+            },
+            "charsPerQuery": {
+              "mean": 393.8,
+              "min": 393.8,
+              "max": 393.8
+            }
+          },
+          "multi-hop": {
+            "recallAt1": {
+              "mean": 0.4,
+              "min": 0.4,
+              "max": 0.4
+            },
+            "recallAt5": {
+              "mean": 0.44,
+              "min": 0.44,
+              "max": 0.44
+            },
+            "groupRecallAt5": {
+              "mean": 0.44,
+              "min": 0.44,
+              "max": 0.44
+            },
+            "mrr": {
+              "mean": 0.8,
+              "min": 0.8,
+              "max": 0.8
+            },
+            "precisionAt5": {
+              "mean": 0.176,
+              "min": 0.176,
+              "max": 0.176
+            },
+            "duplicateRate": {
+              "mean": 0,
+              "min": 0,
+              "max": 0
+            },
+            "staleRate": {
+              "mean": null,
+              "min": null,
+              "max": null
+            },
+            "multiHopBothRate": {
+              "mean": 0.08,
+              "min": 0.08,
+              "max": 0.08
+            },
+            "charsPerQuery": {
+              "mean": 206.4,
+              "min": 206.4,
+              "max": 206.4
+            }
+          },
+          "near-duplicate-trap": {
+            "recallAt1": {
+              "mean": 1,
+              "min": 1,
+              "max": 1
+            },
+            "recallAt5": {
+              "mean": 1,
+              "min": 1,
+              "max": 1
+            },
+            "groupRecallAt5": {
+              "mean": 1,
+              "min": 1,
+              "max": 1
+            },
+            "mrr": {
+              "mean": 1,
+              "min": 1,
+              "max": 1
+            },
+            "precisionAt5": {
+              "mean": 0.2,
+              "min": 0.2,
+              "max": 0.2
+            },
+            "duplicateRate": {
+              "mean": 1,
+              "min": 1,
+              "max": 1
+            },
+            "staleRate": {
+              "mean": null,
+              "min": null,
+              "max": null
+            },
+            "multiHopBothRate": {
+              "mean": null,
+              "min": null,
+              "max": null
+            },
+            "charsPerQuery": {
+              "mean": 240.5,
+              "min": 240.5,
+              "max": 240.5
+            }
+          },
+          "negation": {
+            "recallAt1": {
+              "mean": 0,
+              "min": 0,
+              "max": 0
+            },
+            "recallAt5": {
+              "mean": 1,
+              "min": 1,
+              "max": 1
+            },
+            "groupRecallAt5": {
+              "mean": 1,
+              "min": 1,
+              "max": 1
+            },
+            "mrr": {
+              "mean": 0.5,
+              "min": 0.5,
+              "max": 0.5
+            },
+            "precisionAt5": {
+              "mean": 0.2,
+              "min": 0.2,
+              "max": 0.2
+            },
+            "duplicateRate": {
+              "mean": 0,
+              "min": 0,
+              "max": 0
+            },
+            "staleRate": {
+              "mean": null,
+              "min": null,
+              "max": null
+            },
+            "multiHopBothRate": {
+              "mean": null,
+              "min": null,
+              "max": null
+            },
+            "charsPerQuery": {
+              "mean": 174.7,
+              "min": 174.7,
+              "max": 174.7
+            }
+          },
+          "temporal-stale": {
+            "recallAt1": {
+              "mean": 0,
+              "min": 0,
+              "max": 0
+            },
+            "recallAt5": {
+              "mean": 0.1,
+              "min": 0.1,
+              "max": 0.1
+            },
+            "groupRecallAt5": {
+              "mean": 0.1,
+              "min": 0.1,
+              "max": 0.1
+            },
+            "mrr": {
+              "mean": 0.02,
+              "min": 0.02,
+              "max": 0.02
+            },
+            "precisionAt5": {
+              "mean": 0.02,
+              "min": 0.02,
+              "max": 0.02
+            },
+            "duplicateRate": {
+              "mean": 0,
+              "min": 0,
+              "max": 0
+            },
+            "staleRate": {
+              "mean": 0,
+              "min": 0,
+              "max": 0
+            },
+            "multiHopBothRate": {
+              "mean": null,
+              "min": null,
+              "max": null
+            },
+            "charsPerQuery": {
+              "mean": 325.1,
+              "min": 325.1,
+              "max": 325.1
+            }
+          },
+          "scoped": {
+            "recallAt1": {
+              "mean": 0,
+              "min": 0,
+              "max": 0
+            },
+            "recallAt5": {
+              "mean": 1,
+              "min": 1,
+              "max": 1
+            },
+            "groupRecallAt5": {
+              "mean": 1,
+              "min": 1,
+              "max": 1
+            },
+            "mrr": {
+              "mean": 0.5,
+              "min": 0.5,
+              "max": 0.5
+            },
+            "precisionAt5": {
+              "mean": 0.2,
+              "min": 0.2,
+              "max": 0.2
+            },
+            "duplicateRate": {
+              "mean": 0,
+              "min": 0,
+              "max": 0
+            },
+            "staleRate": {
+              "mean": null,
+              "min": null,
+              "max": null
+            },
+            "multiHopBothRate": {
+              "mean": null,
+              "min": null,
+              "max": null
+            },
+            "charsPerQuery": {
+              "mean": 220.8,
+              "min": 220.8,
+              "max": 220.8
+            }
+          },
+          "long-body-needle": {
+            "recallAt1": {
+              "mean": 0,
+              "min": 0,
+              "max": 0
+            },
+            "recallAt5": {
+              "mean": 0,
+              "min": 0,
+              "max": 0
+            },
+            "groupRecallAt5": {
+              "mean": 0,
+              "min": 0,
+              "max": 0
+            },
+            "mrr": {
+              "mean": 0,
+              "min": 0,
+              "max": 0
+            },
+            "precisionAt5": {
+              "mean": 0,
+              "min": 0,
+              "max": 0
+            },
+            "duplicateRate": {
+              "mean": 0,
+              "min": 0,
+              "max": 0
+            },
+            "staleRate": {
+              "mean": null,
+              "min": null,
+              "max": null
+            },
+            "multiHopBothRate": {
+              "mean": null,
+              "min": null,
+              "max": null
+            },
+            "charsPerQuery": {
+              "mean": 353.3,
+              "min": 353.3,
+              "max": 353.3
+            }
+          },
+          "code-identifiers": {
+            "recallAt1": {
+              "mean": 1,
+              "min": 1,
+              "max": 1
+            },
+            "recallAt5": {
+              "mean": 1,
+              "min": 1,
+              "max": 1
+            },
+            "groupRecallAt5": {
+              "mean": 1,
+              "min": 1,
+              "max": 1
+            },
+            "mrr": {
+              "mean": 1,
+              "min": 1,
+              "max": 1
+            },
+            "precisionAt5": {
+              "mean": 0.2,
+              "min": 0.2,
+              "max": 0.2
+            },
+            "duplicateRate": {
+              "mean": 0,
+              "min": 0,
+              "max": 0
+            },
+            "staleRate": {
+              "mean": null,
+              "min": null,
+              "max": null
+            },
+            "multiHopBothRate": {
+              "mean": null,
+              "min": null,
+              "max": null
+            },
+            "charsPerQuery": {
+              "mean": 357.5,
+              "min": 357.5,
+              "max": 357.5
+            }
+          },
+          "adversarial-distractor": {
+            "recallAt1": {
+              "mean": 1,
+              "min": 1,
+              "max": 1
+            },
+            "recallAt5": {
+              "mean": 1,
+              "min": 1,
+              "max": 1
+            },
+            "groupRecallAt5": {
+              "mean": 1,
+              "min": 1,
+              "max": 1
+            },
+            "mrr": {
+              "mean": 1,
+              "min": 1,
+              "max": 1
+            },
+            "precisionAt5": {
+              "mean": 0.2,
+              "min": 0.2,
+              "max": 0.2
+            },
+            "duplicateRate": {
+              "mean": 0,
+              "min": 0,
+              "max": 0
+            },
+            "staleRate": {
+              "mean": null,
+              "min": null,
+              "max": null
+            },
+            "multiHopBothRate": {
+              "mean": null,
+              "min": null,
+              "max": null
+            },
+            "charsPerQuery": {
+              "mean": 232.6,
+              "min": 232.6,
+              "max": 232.6
+            }
+          }
+        },
+        "latencyMs": {
+          "mean": {
+            "mean": 111.1,
+            "min": 111.1,
+            "max": 111.1
+          },
+          "p50": {
+            "mean": 109.4,
+            "min": 109.4,
+            "max": 109.4
+          },
+          "p95": {
+            "mean": 125.5,
+            "min": 125.5,
+            "max": 125.5
+          }
+        }
+      },
+      "perSeed": [
+        {
+          "seed": 1,
+          "overall": {
+            "queries": 200,
+            "recallAt1": 0.405,
+            "recallAt5": 0.68,
+            "groupRecallAt5": 0.68,
+            "mrr": 0.582,
+            "precisionAt5": 0.147,
+            "duplicatePairs": 25,
+            "duplicateRate": 0.125,
+            "staleHits": 0,
+            "staleRate": 0,
+            "multiHopBothRate": 0.08,
+            "charsPerQuery": 271.1
+          },
+          "latencyMs": {
+            "mean": 111.1,
+            "p50": 109.4,
+            "p95": 125.5
+          },
+          "merged": 0
+        }
+      ]
+    },
+    "echoes-on": {
+      "label": "Echoes dedupe on",
+      "mode": "hybrid, dedupe on",
+      "aggregate": {
+        "seeds": [
+          1
+        ],
+        "overall": {
+          "recallAt1": {
+            "mean": 0.395,
+            "min": 0.395,
+            "max": 0.395
+          },
+          "recallAt5": {
+            "mean": 0.665,
+            "min": 0.665,
+            "max": 0.665
+          },
+          "groupRecallAt5": {
+            "mean": 0.665,
+            "min": 0.665,
+            "max": 0.665
+          },
+          "mrr": {
+            "mean": 0.568,
+            "min": 0.568,
+            "max": 0.568
+          },
+          "precisionAt5": {
+            "mean": 0.144,
+            "min": 0.144,
+            "max": 0.144
+          },
+          "duplicateRate": {
+            "mean": 0.125,
+            "min": 0.125,
+            "max": 0.125
+          },
+          "staleRate": {
+            "mean": 0,
+            "min": 0,
+            "max": 0
+          },
+          "multiHopBothRate": {
+            "mean": 0.08,
+            "min": 0.08,
+            "max": 0.08
+          },
+          "charsPerQuery": {
+            "mean": 271.3,
+            "min": 271.3,
+            "max": 271.3
+          }
+        },
+        "byCategory": {
+          "exact": {
+            "recallAt1": {
+              "mean": 0.667,
+              "min": 0.667,
+              "max": 0.667
+            },
+            "recallAt5": {
+              "mean": 1,
+              "min": 1,
+              "max": 1
+            },
+            "groupRecallAt5": {
+              "mean": 1,
+              "min": 1,
+              "max": 1
+            },
+            "mrr": {
+              "mean": 0.833,
+              "min": 0.833,
+              "max": 0.833
+            },
+            "precisionAt5": {
+              "mean": 0.2,
+              "min": 0.2,
+              "max": 0.2
+            },
+            "duplicateRate": {
+              "mean": 0,
+              "min": 0,
+              "max": 0
+            },
+            "staleRate": {
+              "mean": null,
+              "min": null,
+              "max": null
+            },
+            "multiHopBothRate": {
+              "mean": null,
+              "min": null,
+              "max": null
+            },
+            "charsPerQuery": {
+              "mean": 276.2,
+              "min": 276.2,
+              "max": 276.2
+            }
+          },
+          "paraphrase-ru-en": {
+            "recallAt1": {
+              "mean": 0,
+              "min": 0,
+              "max": 0
+            },
+            "recallAt5": {
+              "mean": 0,
+              "min": 0,
+              "max": 0
+            },
+            "groupRecallAt5": {
+              "mean": 0,
+              "min": 0,
+              "max": 0
+            },
+            "mrr": {
+              "mean": 0,
+              "min": 0,
+              "max": 0
+            },
+            "precisionAt5": {
+              "mean": 0,
+              "min": 0,
+              "max": 0
+            },
+            "duplicateRate": {
+              "mean": 0,
+              "min": 0,
+              "max": 0
+            },
+            "staleRate": {
+              "mean": null,
+              "min": null,
+              "max": null
+            },
+            "multiHopBothRate": {
+              "mean": null,
+              "min": null,
+              "max": null
+            },
+            "charsPerQuery": {
+              "mean": 296,
+              "min": 296,
+              "max": 296
+            }
+          },
+          "paraphrase-zh-ru": {
+            "recallAt1": {
+              "mean": 0,
+              "min": 0,
+              "max": 0
+            },
+            "recallAt5": {
+              "mean": 0.417,
+              "min": 0.417,
+              "max": 0.417
+            },
+            "groupRecallAt5": {
+              "mean": 0.417,
+              "min": 0.417,
+              "max": 0.417
+            },
+            "mrr": {
+              "mean": 0.132,
+              "min": 0.132,
+              "max": 0.132
+            },
+            "precisionAt5": {
+              "mean": 0.083,
+              "min": 0.083,
+              "max": 0.083
+            },
+            "duplicateRate": {
+              "mean": 0,
+              "min": 0,
+              "max": 0
+            },
+            "staleRate": {
+              "mean": null,
+              "min": null,
+              "max": null
+            },
+            "multiHopBothRate": {
+              "mean": null,
+              "min": null,
+              "max": null
+            },
+            "charsPerQuery": {
+              "mean": 390.4,
+              "min": 390.4,
+              "max": 390.4
+            }
+          },
+          "multi-hop": {
+            "recallAt1": {
+              "mean": 0.4,
+              "min": 0.4,
+              "max": 0.4
+            },
+            "recallAt5": {
+              "mean": 0.44,
+              "min": 0.44,
+              "max": 0.44
+            },
+            "groupRecallAt5": {
+              "mean": 0.44,
+              "min": 0.44,
+              "max": 0.44
+            },
+            "mrr": {
+              "mean": 0.8,
+              "min": 0.8,
+              "max": 0.8
+            },
+            "precisionAt5": {
+              "mean": 0.176,
+              "min": 0.176,
+              "max": 0.176
+            },
+            "duplicateRate": {
+              "mean": 0,
+              "min": 0,
+              "max": 0
+            },
+            "staleRate": {
+              "mean": null,
+              "min": null,
+              "max": null
+            },
+            "multiHopBothRate": {
+              "mean": 0.08,
+              "min": 0.08,
+              "max": 0.08
+            },
+            "charsPerQuery": {
+              "mean": 206.4,
+              "min": 206.4,
+              "max": 206.4
+            }
+          },
+          "near-duplicate-trap": {
+            "recallAt1": {
+              "mean": 1,
+              "min": 1,
+              "max": 1
+            },
+            "recallAt5": {
+              "mean": 1,
+              "min": 1,
+              "max": 1
+            },
+            "groupRecallAt5": {
+              "mean": 1,
+              "min": 1,
+              "max": 1
+            },
+            "mrr": {
+              "mean": 1,
+              "min": 1,
+              "max": 1
+            },
+            "precisionAt5": {
+              "mean": 0.2,
+              "min": 0.2,
+              "max": 0.2
+            },
+            "duplicateRate": {
+              "mean": 1,
+              "min": 1,
+              "max": 1
+            },
+            "staleRate": {
+              "mean": null,
+              "min": null,
+              "max": null
+            },
+            "multiHopBothRate": {
+              "mean": null,
+              "min": null,
+              "max": null
+            },
+            "charsPerQuery": {
+              "mean": 241.4,
+              "min": 241.4,
+              "max": 241.4
+            }
+          },
+          "negation": {
+            "recallAt1": {
+              "mean": 0,
+              "min": 0,
+              "max": 0
+            },
+            "recallAt5": {
+              "mean": 1,
+              "min": 1,
+              "max": 1
+            },
+            "groupRecallAt5": {
+              "mean": 1,
+              "min": 1,
+              "max": 1
+            },
+            "mrr": {
+              "mean": 0.5,
+              "min": 0.5,
+              "max": 0.5
+            },
+            "precisionAt5": {
+              "mean": 0.2,
+              "min": 0.2,
+              "max": 0.2
+            },
+            "duplicateRate": {
+              "mean": 0,
+              "min": 0,
+              "max": 0
+            },
+            "staleRate": {
+              "mean": null,
+              "min": null,
+              "max": null
+            },
+            "multiHopBothRate": {
+              "mean": null,
+              "min": null,
+              "max": null
+            },
+            "charsPerQuery": {
+              "mean": 174.7,
+              "min": 174.7,
+              "max": 174.7
+            }
+          },
+          "temporal-stale": {
+            "recallAt1": {
+              "mean": 0,
+              "min": 0,
+              "max": 0
+            },
+            "recallAt5": {
+              "mean": 0.15,
+              "min": 0.15,
+              "max": 0.15
+            },
+            "groupRecallAt5": {
+              "mean": 0.15,
+              "min": 0.15,
+              "max": 0.15
+            },
+            "mrr": {
+              "mean": 0.03,
+              "min": 0.03,
+              "max": 0.03
+            },
+            "precisionAt5": {
+              "mean": 0.03,
+              "min": 0.03,
+              "max": 0.03
+            },
+            "duplicateRate": {
+              "mean": 0,
+              "min": 0,
+              "max": 0
+            },
+            "staleRate": {
+              "mean": 0,
+              "min": 0,
+              "max": 0
+            },
+            "multiHopBothRate": {
+              "mean": null,
+              "min": null,
+              "max": null
+            },
+            "charsPerQuery": {
+              "mean": 321.7,
+              "min": 321.7,
+              "max": 321.7
+            }
+          },
+          "scoped": {
+            "recallAt1": {
+              "mean": 0,
+              "min": 0,
+              "max": 0
+            },
+            "recallAt5": {
+              "mean": 1,
+              "min": 1,
+              "max": 1
+            },
+            "groupRecallAt5": {
+              "mean": 1,
+              "min": 1,
+              "max": 1
+            },
+            "mrr": {
+              "mean": 0.5,
+              "min": 0.5,
+              "max": 0.5
+            },
+            "precisionAt5": {
+              "mean": 0.2,
+              "min": 0.2,
+              "max": 0.2
+            },
+            "duplicateRate": {
+              "mean": 0,
+              "min": 0,
+              "max": 0
+            },
+            "staleRate": {
+              "mean": null,
+              "min": null,
+              "max": null
+            },
+            "multiHopBothRate": {
+              "mean": null,
+              "min": null,
+              "max": null
+            },
+            "charsPerQuery": {
+              "mean": 220.8,
+              "min": 220.8,
+              "max": 220.8
+            }
+          },
+          "long-body-needle": {
+            "recallAt1": {
+              "mean": 0,
+              "min": 0,
+              "max": 0
+            },
+            "recallAt5": {
+              "mean": 0,
+              "min": 0,
+              "max": 0
+            },
+            "groupRecallAt5": {
+              "mean": 0,
+              "min": 0,
+              "max": 0
+            },
+            "mrr": {
+              "mean": 0,
+              "min": 0,
+              "max": 0
+            },
+            "precisionAt5": {
+              "mean": 0,
+              "min": 0,
+              "max": 0
+            },
+            "duplicateRate": {
+              "mean": 0,
+              "min": 0,
+              "max": 0
+            },
+            "staleRate": {
+              "mean": null,
+              "min": null,
+              "max": null
+            },
+            "multiHopBothRate": {
+              "mean": null,
+              "min": null,
+              "max": null
+            },
+            "charsPerQuery": {
+              "mean": 353.3,
+              "min": 353.3,
+              "max": 353.3
+            }
+          },
+          "code-identifiers": {
+            "recallAt1": {
+              "mean": 1,
+              "min": 1,
+              "max": 1
+            },
+            "recallAt5": {
+              "mean": 1,
+              "min": 1,
+              "max": 1
+            },
+            "groupRecallAt5": {
+              "mean": 1,
+              "min": 1,
+              "max": 1
+            },
+            "mrr": {
+              "mean": 1,
+              "min": 1,
+              "max": 1
+            },
+            "precisionAt5": {
+              "mean": 0.2,
+              "min": 0.2,
+              "max": 0.2
+            },
+            "duplicateRate": {
+              "mean": 0,
+              "min": 0,
+              "max": 0
+            },
+            "staleRate": {
+              "mean": null,
+              "min": null,
+              "max": null
+            },
+            "multiHopBothRate": {
+              "mean": null,
+              "min": null,
+              "max": null
+            },
+            "charsPerQuery": {
+              "mean": 357.5,
+              "min": 357.5,
+              "max": 357.5
+            }
+          },
+          "adversarial-distractor": {
+            "recallAt1": {
+              "mean": 0.9,
+              "min": 0.9,
+              "max": 0.9
+            },
+            "recallAt5": {
+              "mean": 0.9,
+              "min": 0.9,
+              "max": 0.9
+            },
+            "groupRecallAt5": {
+              "mean": 0.9,
+              "min": 0.9,
+              "max": 0.9
+            },
+            "mrr": {
+              "mean": 0.9,
+              "min": 0.9,
+              "max": 0.9
+            },
+            "precisionAt5": {
+              "mean": 0.18,
+              "min": 0.18,
+              "max": 0.18
+            },
+            "duplicateRate": {
+              "mean": 0,
+              "min": 0,
+              "max": 0
+            },
+            "staleRate": {
+              "mean": null,
+              "min": null,
+              "max": null
+            },
+            "multiHopBothRate": {
+              "mean": null,
+              "min": null,
+              "max": null
+            },
+            "charsPerQuery": {
+              "mean": 234.4,
+              "min": 234.4,
+              "max": 234.4
+            }
+          }
+        },
+        "latencyMs": {
+          "mean": {
+            "mean": 131.3,
+            "min": 131.3,
+            "max": 131.3
+          },
+          "p50": {
+            "mean": 129.3,
+            "min": 129.3,
+            "max": 129.3
+          },
+          "p95": {
+            "mean": 147,
+            "min": 147,
+            "max": 147
+          }
+        }
+      },
+      "perSeed": [
+        {
+          "seed": 1,
+          "overall": {
+            "queries": 200,
+            "recallAt1": 0.395,
+            "recallAt5": 0.665,
+            "groupRecallAt5": 0.665,
+            "mrr": 0.568,
+            "precisionAt5": 0.144,
+            "duplicatePairs": 25,
+            "duplicateRate": 0.125,
+            "staleHits": 0,
+            "staleRate": 0,
+            "multiHopBothRate": 0.08,
+            "charsPerQuery": 271.3
+          },
+          "latencyMs": {
+            "mean": 131.3,
+            "p50": 129.3,
+            "p95": 147
+          },
+          "merged": 24
+        }
+      ]
+    },
+    "openviking": {
+      "label": "OpenViking find",
+      "mode": "semantic find, memory files",
+      "aggregate": {
+        "seeds": [
+          1
+        ],
+        "overall": {
+          "recallAt1": {
+            "mean": 0.595,
+            "min": 0.595,
+            "max": 0.595
+          },
+          "recallAt5": {
+            "mean": 0.875,
+            "min": 0.875,
+            "max": 0.875
+          },
+          "groupRecallAt5": {
+            "mean": 0.875,
+            "min": 0.875,
+            "max": 0.875
+          },
+          "mrr": {
+            "mean": 0.754,
+            "min": 0.754,
+            "max": 0.754
+          },
+          "precisionAt5": {
+            "mean": 0.197,
+            "min": 0.197,
+            "max": 0.197
+          },
+          "duplicateRate": {
+            "mean": 0.125,
+            "min": 0.125,
+            "max": 0.125
+          },
+          "staleRate": {
+            "mean": 1,
+            "min": 1,
+            "max": 1
+          },
+          "multiHopBothRate": {
+            "mean": 0.68,
+            "min": 0.68,
+            "max": 0.68
+          },
+          "charsPerQuery": {
+            "mean": 450.2,
+            "min": 450.2,
+            "max": 450.2
+          }
+        },
+        "byCategory": {
+          "exact": {
+            "recallAt1": {
+              "mean": 0.667,
+              "min": 0.667,
+              "max": 0.667
+            },
+            "recallAt5": {
+              "mean": 1,
+              "min": 1,
+              "max": 1
+            },
+            "groupRecallAt5": {
+              "mean": 1,
+              "min": 1,
+              "max": 1
+            },
+            "mrr": {
+              "mean": 0.833,
+              "min": 0.833,
+              "max": 0.833
+            },
+            "precisionAt5": {
+              "mean": 0.2,
+              "min": 0.2,
+              "max": 0.2
+            },
+            "duplicateRate": {
+              "mean": 0,
+              "min": 0,
+              "max": 0
+            },
+            "staleRate": {
+              "mean": null,
+              "min": null,
+              "max": null
+            },
+            "multiHopBothRate": {
+              "mean": null,
+              "min": null,
+              "max": null
+            },
+            "charsPerQuery": {
+              "mean": 375.2,
+              "min": 375.2,
+              "max": 375.2
+            }
+          },
+          "paraphrase-ru-en": {
+            "recallAt1": {
+              "mean": 0.154,
+              "min": 0.154,
+              "max": 0.154
+            },
+            "recallAt5": {
+              "mean": 0.615,
+              "min": 0.615,
+              "max": 0.615
+            },
+            "groupRecallAt5": {
+              "mean": 0.615,
+              "min": 0.615,
+              "max": 0.615
+            },
+            "mrr": {
+              "mean": 0.385,
+              "min": 0.385,
+              "max": 0.385
+            },
+            "precisionAt5": {
+              "mean": 0.123,
+              "min": 0.123,
+              "max": 0.123
+            },
+            "duplicateRate": {
+              "mean": 0,
+              "min": 0,
+              "max": 0
+            },
+            "staleRate": {
+              "mean": null,
+              "min": null,
+              "max": null
+            },
+            "multiHopBothRate": {
+              "mean": null,
+              "min": null,
+              "max": null
+            },
+            "charsPerQuery": {
+              "mean": 534.8,
+              "min": 534.8,
+              "max": 534.8
+            }
+          },
+          "paraphrase-zh-ru": {
+            "recallAt1": {
+              "mean": 0.833,
+              "min": 0.833,
+              "max": 0.833
+            },
+            "recallAt5": {
+              "mean": 0.917,
+              "min": 0.917,
+              "max": 0.917
+            },
+            "groupRecallAt5": {
+              "mean": 0.917,
+              "min": 0.917,
+              "max": 0.917
+            },
+            "mrr": {
+              "mean": 0.861,
+              "min": 0.861,
+              "max": 0.861
+            },
+            "precisionAt5": {
+              "mean": 0.192,
+              "min": 0.192,
+              "max": 0.192
+            },
+            "duplicateRate": {
+              "mean": 0,
+              "min": 0,
+              "max": 0
+            },
+            "staleRate": {
+              "mean": null,
+              "min": null,
+              "max": null
+            },
+            "multiHopBothRate": {
+              "mean": null,
+              "min": null,
+              "max": null
+            },
+            "charsPerQuery": {
+              "mean": 1332.7,
+              "min": 1332.7,
+              "max": 1332.7
+            }
+          },
+          "multi-hop": {
+            "recallAt1": {
+              "mean": 0.4,
+              "min": 0.4,
+              "max": 0.4
+            },
+            "recallAt5": {
+              "mean": 0.84,
+              "min": 0.84,
+              "max": 0.84
+            },
+            "groupRecallAt5": {
+              "mean": 0.84,
+              "min": 0.84,
+              "max": 0.84
+            },
+            "mrr": {
+              "mean": 0.9,
+              "min": 0.9,
+              "max": 0.9
+            },
+            "precisionAt5": {
+              "mean": 0.336,
+              "min": 0.336,
+              "max": 0.336
+            },
+            "duplicateRate": {
+              "mean": 0,
+              "min": 0,
+              "max": 0
+            },
+            "staleRate": {
+              "mean": null,
+              "min": null,
+              "max": null
+            },
+            "multiHopBothRate": {
+              "mean": 0.68,
+              "min": 0.68,
+              "max": 0.68
+            },
+            "charsPerQuery": {
+              "mean": 337.5,
+              "min": 337.5,
+              "max": 337.5
+            }
+          },
+          "near-duplicate-trap": {
+            "recallAt1": {
+              "mean": 0.6,
+              "min": 0.6,
+              "max": 0.6
+            },
+            "recallAt5": {
+              "mean": 1,
+              "min": 1,
+              "max": 1
+            },
+            "groupRecallAt5": {
+              "mean": 1,
+              "min": 1,
+              "max": 1
+            },
+            "mrr": {
+              "mean": 0.793,
+              "min": 0.793,
+              "max": 0.793
+            },
+            "precisionAt5": {
+              "mean": 0.2,
+              "min": 0.2,
+              "max": 0.2
+            },
+            "duplicateRate": {
+              "mean": 1,
+              "min": 1,
+              "max": 1
+            },
+            "staleRate": {
+              "mean": null,
+              "min": null,
+              "max": null
+            },
+            "multiHopBothRate": {
+              "mean": null,
+              "min": null,
+              "max": null
+            },
+            "charsPerQuery": {
+              "mean": 345.6,
+              "min": 345.6,
+              "max": 345.6
+            }
+          },
+          "negation": {
+            "recallAt1": {
+              "mean": 1,
+              "min": 1,
+              "max": 1
+            },
+            "recallAt5": {
+              "mean": 1,
+              "min": 1,
+              "max": 1
+            },
+            "groupRecallAt5": {
+              "mean": 1,
+              "min": 1,
+              "max": 1
+            },
+            "mrr": {
+              "mean": 1,
+              "min": 1,
+              "max": 1
+            },
+            "precisionAt5": {
+              "mean": 0.2,
+              "min": 0.2,
+              "max": 0.2
+            },
+            "duplicateRate": {
+              "mean": 0,
+              "min": 0,
+              "max": 0
+            },
+            "staleRate": {
+              "mean": null,
+              "min": null,
+              "max": null
+            },
+            "multiHopBothRate": {
+              "mean": null,
+              "min": null,
+              "max": null
+            },
+            "charsPerQuery": {
+              "mean": 281.5,
+              "min": 281.5,
+              "max": 281.5
+            }
+          },
+          "temporal-stale": {
+            "recallAt1": {
+              "mean": 0.5,
+              "min": 0.5,
+              "max": 0.5
+            },
+            "recallAt5": {
+              "mean": 1,
+              "min": 1,
+              "max": 1
+            },
+            "groupRecallAt5": {
+              "mean": 1,
+              "min": 1,
+              "max": 1
+            },
+            "mrr": {
+              "mean": 0.665,
+              "min": 0.665,
+              "max": 0.665
+            },
+            "precisionAt5": {
+              "mean": 0.2,
+              "min": 0.2,
+              "max": 0.2
+            },
+            "duplicateRate": {
+              "mean": 0,
+              "min": 0,
+              "max": 0
+            },
+            "staleRate": {
+              "mean": 1,
+              "min": 1,
+              "max": 1
+            },
+            "multiHopBothRate": {
+              "mean": null,
+              "min": null,
+              "max": null
+            },
+            "charsPerQuery": {
+              "mean": 371.3,
+              "min": 371.3,
+              "max": 371.3
+            }
+          },
+          "scoped": {
+            "recallAt1": {
+              "mean": 1,
+              "min": 1,
+              "max": 1
+            },
+            "recallAt5": {
+              "mean": 1,
+              "min": 1,
+              "max": 1
+            },
+            "groupRecallAt5": {
+              "mean": 1,
+              "min": 1,
+              "max": 1
+            },
+            "mrr": {
+              "mean": 1,
+              "min": 1,
+              "max": 1
+            },
+            "precisionAt5": {
+              "mean": 0.2,
+              "min": 0.2,
+              "max": 0.2
+            },
+            "duplicateRate": {
+              "mean": 0,
+              "min": 0,
+              "max": 0
+            },
+            "staleRate": {
+              "mean": null,
+              "min": null,
+              "max": null
+            },
+            "multiHopBothRate": {
+              "mean": null,
+              "min": null,
+              "max": null
+            },
+            "charsPerQuery": {
+              "mean": 337.6,
+              "min": 337.6,
+              "max": 337.6
+            }
+          },
+          "long-body-needle": {
+            "recallAt1": {
+              "mean": 0,
+              "min": 0,
+              "max": 0
+            },
+            "recallAt5": {
+              "mean": 0,
+              "min": 0,
+              "max": 0
+            },
+            "groupRecallAt5": {
+              "mean": 0,
+              "min": 0,
+              "max": 0
+            },
+            "mrr": {
+              "mean": 0,
+              "min": 0,
+              "max": 0
+            },
+            "precisionAt5": {
+              "mean": 0,
+              "min": 0,
+              "max": 0
+            },
+            "duplicateRate": {
+              "mean": 0,
+              "min": 0,
+              "max": 0
+            },
+            "staleRate": {
+              "mean": null,
+              "min": null,
+              "max": null
+            },
+            "multiHopBothRate": {
+              "mean": null,
+              "min": null,
+              "max": null
+            },
+            "charsPerQuery": {
+              "mean": 494,
+              "min": 494,
+              "max": 494
+            }
+          },
+          "code-identifiers": {
+            "recallAt1": {
+              "mean": 0.467,
+              "min": 0.467,
+              "max": 0.467
+            },
+            "recallAt5": {
+              "mean": 1,
+              "min": 1,
+              "max": 1
+            },
+            "groupRecallAt5": {
+              "mean": 1,
+              "min": 1,
+              "max": 1
+            },
+            "mrr": {
+              "mean": 0.654,
+              "min": 0.654,
+              "max": 0.654
+            },
+            "precisionAt5": {
+              "mean": 0.2,
+              "min": 0.2,
+              "max": 0.2
+            },
+            "duplicateRate": {
+              "mean": 0,
+              "min": 0,
+              "max": 0
+            },
+            "staleRate": {
+              "mean": null,
+              "min": null,
+              "max": null
+            },
+            "multiHopBothRate": {
+              "mean": null,
+              "min": null,
+              "max": null
+            },
+            "charsPerQuery": {
+              "mean": 642.4,
+              "min": 642.4,
+              "max": 642.4
+            }
+          },
+          "adversarial-distractor": {
+            "recallAt1": {
+              "mean": 1,
+              "min": 1,
+              "max": 1
+            },
+            "recallAt5": {
+              "mean": 1,
+              "min": 1,
+              "max": 1
+            },
+            "groupRecallAt5": {
+              "mean": 1,
+              "min": 1,
+              "max": 1
+            },
+            "mrr": {
+              "mean": 1,
+              "min": 1,
+              "max": 1
+            },
+            "precisionAt5": {
+              "mean": 0.2,
+              "min": 0.2,
+              "max": 0.2
+            },
+            "duplicateRate": {
+              "mean": 0,
+              "min": 0,
+              "max": 0
+            },
+            "staleRate": {
+              "mean": null,
+              "min": null,
+              "max": null
+            },
+            "multiHopBothRate": {
+              "mean": null,
+              "min": null,
+              "max": null
+            },
+            "charsPerQuery": {
+              "mean": 360.8,
+              "min": 360.8,
+              "max": 360.8
+            }
+          }
+        },
+        "latencyMs": {
+          "mean": {
+            "mean": 32.6,
+            "min": 32.6,
+            "max": 32.6
+          },
+          "p50": {
+            "mean": 25.7,
+            "min": 25.7,
+            "max": 25.7
+          },
+          "p95": {
+            "mean": 64.1,
+            "min": 64.1,
+            "max": 64.1
+          }
+        }
+      },
+      "perSeed": [
+        {
+          "seed": 1,
+          "overall": {
+            "queries": 200,
+            "recallAt1": 0.595,
+            "recallAt5": 0.875,
+            "groupRecallAt5": 0.875,
+            "mrr": 0.754,
+            "precisionAt5": 0.197,
+            "duplicatePairs": 25,
+            "duplicateRate": 0.125,
+            "staleHits": 20,
+            "staleRate": 1,
+            "multiHopBothRate": 0.68,
+            "charsPerQuery": 450.2
+          },
+          "latencyMs": {
+            "mean": 32.6,
+            "p50": 25.7,
+            "p95": 64.1
+          },
+          "indexedFiles": 1000,
+          "seedMs": 111127.9
+        }
+      ]
+    },
+    "mem0": {
+      "label": "mem0 vector-only",
+      "mode": "vector-only, infer=false",
+      "aggregate": {
+        "seeds": [
+          1
+        ],
+        "overall": {
+          "recallAt1": {
+            "mean": 0.605,
+            "min": 0.605,
+            "max": 0.605
+          },
+          "recallAt5": {
+            "mean": 0.895,
+            "min": 0.895,
+            "max": 0.895
+          },
+          "groupRecallAt5": {
+            "mean": 0.895,
+            "min": 0.895,
+            "max": 0.895
+          },
+          "mrr": {
+            "mean": 0.767,
+            "min": 0.767,
+            "max": 0.767
+          },
+          "precisionAt5": {
+            "mean": 0.204,
+            "min": 0.204,
+            "max": 0.204
+          },
+          "duplicateRate": {
+            "mean": 0.125,
+            "min": 0.125,
+            "max": 0.125
+          },
+          "staleRate": {
+            "mean": 1,
+            "min": 1,
+            "max": 1
+          },
+          "multiHopBothRate": {
+            "mean": 1,
+            "min": 1,
+            "max": 1
+          },
+          "charsPerQuery": {
+            "mean": 464.6,
+            "min": 464.6,
+            "max": 464.6
+          }
+        },
+        "byCategory": {
+          "exact": {
+            "recallAt1": {
+              "mean": 0.667,
+              "min": 0.667,
+              "max": 0.667
+            },
+            "recallAt5": {
+              "mean": 1,
+              "min": 1,
+              "max": 1
+            },
+            "groupRecallAt5": {
+              "mean": 1,
+              "min": 1,
+              "max": 1
+            },
+            "mrr": {
+              "mean": 0.833,
+              "min": 0.833,
+              "max": 0.833
+            },
+            "precisionAt5": {
+              "mean": 0.2,
+              "min": 0.2,
+              "max": 0.2
+            },
+            "duplicateRate": {
+              "mean": 0,
+              "min": 0,
+              "max": 0
+            },
+            "staleRate": {
+              "mean": null,
+              "min": null,
+              "max": null
+            },
+            "multiHopBothRate": {
+              "mean": null,
+              "min": null,
+              "max": null
+            },
+            "charsPerQuery": {
+              "mean": 404.2,
+              "min": 404.2,
+              "max": 404.2
+            }
+          },
+          "paraphrase-ru-en": {
+            "recallAt1": {
+              "mean": 0.308,
+              "min": 0.308,
+              "max": 0.308
+            },
+            "recallAt5": {
+              "mean": 0.615,
+              "min": 0.615,
+              "max": 0.615
+            },
+            "groupRecallAt5": {
+              "mean": 0.615,
+              "min": 0.615,
+              "max": 0.615
+            },
+            "mrr": {
+              "mean": 0.462,
+              "min": 0.462,
+              "max": 0.462
+            },
+            "precisionAt5": {
+              "mean": 0.123,
+              "min": 0.123,
+              "max": 0.123
+            },
+            "duplicateRate": {
+              "mean": 0,
+              "min": 0,
+              "max": 0
+            },
+            "staleRate": {
+              "mean": null,
+              "min": null,
+              "max": null
+            },
+            "multiHopBothRate": {
+              "mean": null,
+              "min": null,
+              "max": null
+            },
+            "charsPerQuery": {
+              "mean": 533.2,
+              "min": 533.2,
+              "max": 533.2
+            }
+          },
+          "paraphrase-zh-ru": {
+            "recallAt1": {
+              "mean": 0.833,
+              "min": 0.833,
+              "max": 0.833
+            },
+            "recallAt5": {
+              "mean": 0.917,
+              "min": 0.917,
+              "max": 0.917
+            },
+            "groupRecallAt5": {
+              "mean": 0.917,
+              "min": 0.917,
+              "max": 0.917
+            },
+            "mrr": {
+              "mean": 0.875,
+              "min": 0.875,
+              "max": 0.875
+            },
+            "precisionAt5": {
+              "mean": 0.183,
+              "min": 0.183,
+              "max": 0.183
+            },
+            "duplicateRate": {
+              "mean": 0,
+              "min": 0,
+              "max": 0
+            },
+            "staleRate": {
+              "mean": null,
+              "min": null,
+              "max": null
+            },
+            "multiHopBothRate": {
+              "mean": null,
+              "min": null,
+              "max": null
+            },
+            "charsPerQuery": {
+              "mean": 1508.8,
+              "min": 1508.8,
+              "max": 1508.8
+            }
+          },
+          "multi-hop": {
+            "recallAt1": {
+              "mean": 0.4,
+              "min": 0.4,
+              "max": 0.4
+            },
+            "recallAt5": {
+              "mean": 1,
+              "min": 1,
+              "max": 1
+            },
+            "groupRecallAt5": {
+              "mean": 1,
+              "min": 1,
+              "max": 1
+            },
+            "mrr": {
+              "mean": 0.9,
+              "min": 0.9,
+              "max": 0.9
+            },
+            "precisionAt5": {
+              "mean": 0.4,
+              "min": 0.4,
+              "max": 0.4
+            },
+            "duplicateRate": {
+              "mean": 0,
+              "min": 0,
+              "max": 0
+            },
+            "staleRate": {
+              "mean": null,
+              "min": null,
+              "max": null
+            },
+            "multiHopBothRate": {
+              "mean": 1,
+              "min": 1,
+              "max": 1
+            },
+            "charsPerQuery": {
+              "mean": 266.2,
+              "min": 266.2,
+              "max": 266.2
+            }
+          },
+          "near-duplicate-trap": {
+            "recallAt1": {
+              "mean": 0.52,
+              "min": 0.52,
+              "max": 0.52
+            },
+            "recallAt5": {
+              "mean": 1,
+              "min": 1,
+              "max": 1
+            },
+            "groupRecallAt5": {
+              "mean": 1,
+              "min": 1,
+              "max": 1
+            },
+            "mrr": {
+              "mean": 0.76,
+              "min": 0.76,
+              "max": 0.76
+            },
+            "precisionAt5": {
+              "mean": 0.2,
+              "min": 0.2,
+              "max": 0.2
+            },
+            "duplicateRate": {
+              "mean": 1,
+              "min": 1,
+              "max": 1
+            },
+            "staleRate": {
+              "mean": null,
+              "min": null,
+              "max": null
+            },
+            "multiHopBothRate": {
+              "mean": null,
+              "min": null,
+              "max": null
+            },
+            "charsPerQuery": {
+              "mean": 305.3,
+              "min": 305.3,
+              "max": 305.3
+            }
+          },
+          "negation": {
+            "recallAt1": {
+              "mean": 1,
+              "min": 1,
+              "max": 1
+            },
+            "recallAt5": {
+              "mean": 1,
+              "min": 1,
+              "max": 1
+            },
+            "groupRecallAt5": {
+              "mean": 1,
+              "min": 1,
+              "max": 1
+            },
+            "mrr": {
+              "mean": 1,
+              "min": 1,
+              "max": 1
+            },
+            "precisionAt5": {
+              "mean": 0.2,
+              "min": 0.2,
+              "max": 0.2
+            },
+            "duplicateRate": {
+              "mean": 0,
+              "min": 0,
+              "max": 0
+            },
+            "staleRate": {
+              "mean": null,
+              "min": null,
+              "max": null
+            },
+            "multiHopBothRate": {
+              "mean": null,
+              "min": null,
+              "max": null
+            },
+            "charsPerQuery": {
+              "mean": 279,
+              "min": 279,
+              "max": 279
+            }
+          },
+          "temporal-stale": {
+            "recallAt1": {
+              "mean": 0.2,
+              "min": 0.2,
+              "max": 0.2
+            },
+            "recallAt5": {
+              "mean": 1,
+              "min": 1,
+              "max": 1
+            },
+            "groupRecallAt5": {
+              "mean": 1,
+              "min": 1,
+              "max": 1
+            },
+            "mrr": {
+              "mean": 0.525,
+              "min": 0.525,
+              "max": 0.525
+            },
+            "precisionAt5": {
+              "mean": 0.2,
+              "min": 0.2,
+              "max": 0.2
+            },
+            "duplicateRate": {
+              "mean": 0,
+              "min": 0,
+              "max": 0
+            },
+            "staleRate": {
+              "mean": 1,
+              "min": 1,
+              "max": 1
+            },
+            "multiHopBothRate": {
+              "mean": null,
+              "min": null,
+              "max": null
+            },
+            "charsPerQuery": {
+              "mean": 414.6,
+              "min": 414.6,
+              "max": 414.6
+            }
+          },
+          "scoped": {
+            "recallAt1": {
+              "mean": 1,
+              "min": 1,
+              "max": 1
+            },
+            "recallAt5": {
+              "mean": 1,
+              "min": 1,
+              "max": 1
+            },
+            "groupRecallAt5": {
+              "mean": 1,
+              "min": 1,
+              "max": 1
+            },
+            "mrr": {
+              "mean": 1,
+              "min": 1,
+              "max": 1
+            },
+            "precisionAt5": {
+              "mean": 0.2,
+              "min": 0.2,
+              "max": 0.2
+            },
+            "duplicateRate": {
+              "mean": 0,
+              "min": 0,
+              "max": 0
+            },
+            "staleRate": {
+              "mean": null,
+              "min": null,
+              "max": null
+            },
+            "multiHopBothRate": {
+              "mean": null,
+              "min": null,
+              "max": null
+            },
+            "charsPerQuery": {
+              "mean": 333.3,
+              "min": 333.3,
+              "max": 333.3
+            }
+          },
+          "long-body-needle": {
+            "recallAt1": {
+              "mean": 0,
+              "min": 0,
+              "max": 0
+            },
+            "recallAt5": {
+              "mean": 0,
+              "min": 0,
+              "max": 0
+            },
+            "groupRecallAt5": {
+              "mean": 0,
+              "min": 0,
+              "max": 0
+            },
+            "mrr": {
+              "mean": 0,
+              "min": 0,
+              "max": 0
+            },
+            "precisionAt5": {
+              "mean": 0,
+              "min": 0,
+              "max": 0
+            },
+            "duplicateRate": {
+              "mean": 0,
+              "min": 0,
+              "max": 0
+            },
+            "staleRate": {
+              "mean": null,
+              "min": null,
+              "max": null
+            },
+            "multiHopBothRate": {
+              "mean": null,
+              "min": null,
+              "max": null
+            },
+            "charsPerQuery": {
+              "mean": 613.2,
+              "min": 613.2,
+              "max": 613.2
+            }
+          },
+          "code-identifiers": {
+            "recallAt1": {
+              "mean": 1,
+              "min": 1,
+              "max": 1
+            },
+            "recallAt5": {
+              "mean": 1,
+              "min": 1,
+              "max": 1
+            },
+            "groupRecallAt5": {
+              "mean": 1,
+              "min": 1,
+              "max": 1
+            },
+            "mrr": {
+              "mean": 1,
+              "min": 1,
+              "max": 1
+            },
+            "precisionAt5": {
+              "mean": 0.2,
+              "min": 0.2,
+              "max": 0.2
+            },
+            "duplicateRate": {
+              "mean": 0,
+              "min": 0,
+              "max": 0
+            },
+            "staleRate": {
+              "mean": null,
+              "min": null,
+              "max": null
+            },
+            "multiHopBothRate": {
+              "mean": null,
+              "min": null,
+              "max": null
+            },
+            "charsPerQuery": {
+              "mean": 652.8,
+              "min": 652.8,
+              "max": 652.8
+            }
+          },
+          "adversarial-distractor": {
+            "recallAt1": {
+              "mean": 1,
+              "min": 1,
+              "max": 1
+            },
+            "recallAt5": {
+              "mean": 1,
+              "min": 1,
+              "max": 1
+            },
+            "groupRecallAt5": {
+              "mean": 1,
+              "min": 1,
+              "max": 1
+            },
+            "mrr": {
+              "mean": 1,
+              "min": 1,
+              "max": 1
+            },
+            "precisionAt5": {
+              "mean": 0.2,
+              "min": 0.2,
+              "max": 0.2
+            },
+            "duplicateRate": {
+              "mean": 0,
+              "min": 0,
+              "max": 0
+            },
+            "staleRate": {
+              "mean": null,
+              "min": null,
+              "max": null
+            },
+            "multiHopBothRate": {
+              "mean": null,
+              "min": null,
+              "max": null
+            },
+            "charsPerQuery": {
+              "mean": 360.4,
+              "min": 360.4,
+              "max": 360.4
+            }
+          }
+        },
+        "latencyMs": {
+          "mean": {
+            "mean": 154.8,
+            "min": 154.8,
+            "max": 154.8
+          },
+          "p50": {
+            "mean": 98,
+            "min": 98,
+            "max": 98
+          },
+          "p95": {
+            "mean": 353,
+            "min": 353,
+            "max": 353
+          }
+        }
+      },
+      "perSeed": [
+        {
+          "seed": 1,
+          "overall": {
+            "queries": 200,
+            "recallAt1": 0.605,
+            "recallAt5": 0.895,
+            "groupRecallAt5": 0.895,
+            "mrr": 0.767,
+            "precisionAt5": 0.204,
+            "duplicatePairs": 25,
+            "duplicateRate": 0.125,
+            "staleHits": 20,
+            "staleRate": 1,
+            "multiHopBothRate": 1,
+            "charsPerQuery": 464.6
+          },
+          "latencyMs": {
+            "mean": 154.8,
+            "p50": 98,
+            "p95": 353
+          }
+        }
+      ]
+    }
+  }
+}

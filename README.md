@@ -149,6 +149,7 @@ Both are chosen during `echoes setup` and can be changed later with `echoes mode
 - **Lessons and procedures** — reusable workflows with success/failure counts.
 - **Profile and handoff** — who you are, how the agent should work, where the last session stopped.
 - **Contradictions** — explicit review before an old rule is superseded.
+- **Near-duplicates** — merged on write by default; protected rules, pinned memories and facts with different numbers are never merged.
 
 Long bodies are injected as one-sentence gists; the full text stays one `memory(action="expand")` call away.
 
@@ -159,12 +160,16 @@ A deterministic synthetic corpus: 84 memories, 72 queries across exact, paraphra
 | Mode | recall@1 | recall@5 | MRR | duplicate rate | stale rate |
 | --- | --- | --- | --- | --- | --- |
 | no memory | 0 | 0 | 0 | — | — |
-| lexical | 0.75 | 1.0 | 0.917 | 0.667 | 1.0 |
-| hybrid (local embedder) | 0.889 | 1.0 | 0.984 | 0.167 | 1.0 |
+| lexical | 0.833 | 0.993 | 0.874 | 0.319 | 0 |
+| hybrid (local embedder) | 0.806 | 1.0 | 0.862 | 0.194 | 0.833 |
 
-The stale-rule rate is published on purpose: retrieval surfaces the old rule in every stale case. Optional embeddings and explicit conflict review are the response.
+The stale-rule rate is published on purpose: with the local embedder, retrieval still shows the old rule in 10 of 12 stale cases. Explicit conflict review is the response.
 
-Against other memory layers, same corpus and same embedder: Echoes recall@1 0.889 and duplicate rate 0.167, mem0 OSS vector-only 0.861 and 0.639. mem0's default LLM mode removes every duplicate but drops recall@1 to 0.528, grows answers to 916 characters and costs 84 LLM calls and ~705k tokens for 84 writes. The full head-to-head — mem0, Letta, Zep/Graphiti and OpenViking, with the feature matrix and the honest caveats — is in [docs/comparison.md](docs/comparison.md).
+Against other memory layers, same corpus and same embedder, Echoes finds every expected memory but puts it first less often than it used to: recall@1 0.806 and duplicate rate 0.194, against 0.861 and 0.639 for mem0 OSS with its default search. mem0's default LLM mode removes every duplicate but drops recall@1 to 0.528, grows answers to 916 characters and costs 84 LLM calls and ~705k tokens for 84 writes. OpenViking, the closest competitor by positioning, scores recall@1 0.847 and MRR 0.954 at 31 ms per query, with 288 characters per answer. The full head-to-head — mem0, Letta, Zep/Graphiti and OpenViking, with the feature matrix and the honest caveats — is in [docs/comparison.md](docs/comparison.md).
+
+With write-time consolidation enabled, the same corpus collapses from 84 to 72 memories, so no result can hold both twins. On that run group recall@5 is 0.833, down from 1.000 before this release (`npm run bench:dedupe`). Scale behavior at 1k/10k/100k and the `scanLimit` cliff: [docs/scale.md](docs/scale.md).
+
+A second corpus is built to be hard: 1000 memories, 200 queries, near-duplicate traps, negation, stale rules, scope, 2000-character bodies, code identifiers, cross-lingual paraphrases and 260 hard negatives that share the vocabulary of an answer without containing it. Same local embedder, three seeds, mem0 and OpenViking seeded verbatim. There Echoes has the highest recall@5 (0.925 against 0.923 for mem0's default search and 0.868–0.870 for OpenViking and mem0 vector-only) and never returns the superseded rule, where every other configuration returns it in every stale query. It is behind on first place: recall@1 0.681 against 0.787. It also answers slowest (146 ms median against 27 ms for OpenViking), and no system finds the one sentence hidden in a 2000-character body. Every zero is published: [docs/hard-comparison.md](docs/hard-comparison.md).
 
 ```bash
 npm run bench
@@ -207,6 +212,7 @@ echoes search "..."               # find memories
 echoes stats                      # counts and health
 echoes doctor                     # connection, schema, profile, map, hosts
 echoes embed                      # backfill embeddings
+echoes consolidate                # find near-duplicates (--apply, --mode llm)
 echoes help                       # everything, including whimsy aliases
 ```
 
@@ -226,6 +232,8 @@ See [docs/threat-model.md](docs/threat-model.md) for the security model and [doc
 
 - [Host adapters](docs/hosts.md)
 - [Benchmarks](docs/benchmarks.md)
+- [Scale](docs/scale.md)
+- [Hard retrieval benchmark](docs/hard-comparison.md)
 - [Comparison with mem0, Letta, Zep and OpenViking](docs/comparison.md)
 - [Security and threat model](docs/threat-model.md)
 - [Distribution checklist](docs/distribution.md)

@@ -21,6 +21,7 @@ async function seed(db, memories) {
       kind: 'fact',
       scope: 'global',
       importance: entry.importance,
+      dedupe: false,
     });
     keyToId.set(entry.key, memory.id);
     keyToGroup.set(entry.key, entry.key.endsWith(':duplicate-a') || entry.key.endsWith(':duplicate-b')

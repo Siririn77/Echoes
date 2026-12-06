@@ -85,6 +85,19 @@ LLM_UPSTREAM=https://ollama.com PROXY_PORT=18100 node llm-stats-proxy.mjs
 
 Default-mode numbers depend on the LLM, so record the model name with the result.
 
+## OpenViking
+
+`openviking-bench.py` seeds the same corpus as 84 memory files in a running OpenViking server and queries it with semantic `find`.
+
+```bash
+OPENVIKING_URL=http://127.0.0.1:1933 \
+OPENVIKING_KEY=<user-key> \
+OPENVIKING_BASE=viking://user/bench-admin/memories/bench \
+python openviking-bench.py --write
+```
+
+The server needs an embedding model (the measured run used the same local E5 endpoint) and a VLM for summaries (the run used `deepseek-v4.1-flash:1017` on Ollama Cloud). The measured setup used OpenViking v0.5.7 in Docker with a local workspace, root API key, and one account created through the admin API.
+
 ## Caveats
 
 - `fast-multilingual-e5-large` is embedded without `query:` / `passage:` prefixes, exactly as `fastembed` does. Both systems get the same treatment.

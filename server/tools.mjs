@@ -183,7 +183,7 @@ async function memorySearch(args) {
   return {
     query: args.query,
     count: results.length,
-    results: results.map(({ memory, score, support }) => ({
+    results: results.map(({ memory, score, support, snippet }) => ({
       id: memory.id,
       title: memory.title,
       kind: memory.kind,
@@ -196,7 +196,7 @@ async function memorySearch(args) {
       status: memory.status,
       score: Number(score.toFixed(3)),
       support,
-      snippet: memory.body.length > 400 ? `${memory.body.slice(0, 400)}…` : memory.body,
+      snippet: snippet || (memory.body.length > 400 ? `${memory.body.slice(0, 400)}…` : memory.body),
     })),
   };
 }

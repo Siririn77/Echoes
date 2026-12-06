@@ -1,0 +1,2215 @@
+{
+  "system": "openviking",
+  "mode": "semantic find, memory files",
+  "seed": 1,
+  "server": "http://127.0.0.1:1933",
+  "indexedFiles": 1000,
+  "seedMs": 180142.3,
+  "embeddingErrors": 14,
+  "embedding": {
+    "model": "fast-multilingual-e5-large",
+    "dim": 1024,
+    "semanticActive": true,
+    "storedMemories": 1000,
+    "coverage": 1.0
+  },
+  "latenciesMs": [
+    7.0,
+    6.9,
+    56.3,
+    31.9,
+    14.3,
+    18.8,
+    60.0,
+    35.2,
+    29.2,
+    35.4,
+    19.7,
+    22.5,
+    33.8,
+    29.7,
+    24.5,
+    20.6,
+    18.2,
+    61.6,
+    25.0,
+    35.2,
+    21.1,
+    9.4,
+    59.1,
+    27.4,
+    11.3,
+    59.6,
+    27.3,
+    18.7,
+    61.9,
+    17.9,
+    17.0,
+    64.3,
+    26.9,
+    27.8,
+    33.5,
+    25.8,
+    30.1,
+    11.0,
+    64.5,
+    30.5,
+    28.7,
+    21.6,
+    15.4,
+    64.3,
+    25.4,
+    28.9,
+    28.1,
+    19.3,
+    61.4,
+    11.6,
+    59.5,
+    21.2,
+    10.2,
+    59.4,
+    19.6,
+    61.1,
+    9.0,
+    57.1,
+    19.0,
+    63.4,
+    18.4,
+    59.0,
+    24.5,
+    10.0,
+    59.5,
+    17.2,
+    65.6,
+    27.8,
+    10.8,
+    54.3,
+    23.5,
+    62.4,
+    15.7,
+    63.0,
+    20.2,
+    10.0,
+    59.2,
+    18.4,
+    60.3,
+    13.7,
+    59.1,
+    15.7,
+    62.8,
+    16.7,
+    60.7,
+    12.0,
+    59.2,
+    15.9,
+    60.0,
+    12.4,
+    60.7,
+    22.0,
+    9.9,
+    51.2,
+    10.1,
+    66.6,
+    22.6,
+    22.1,
+    63.3,
+    20.0,
+    17.9,
+    61.0,
+    19.9,
+    28.1,
+    25.1,
+    13.0,
+    63.3,
+    17.5,
+    61.5,
+    24.7,
+    20.8,
+    10.1,
+    61.4,
+    26.1,
+    11.4,
+    55.4,
+    15.5,
+    63.5,
+    22.2,
+    14.8,
+    62.7,
+    27.3,
+    26.9,
+    10.3,
+    55.9,
+    14.2,
+    58.9,
+    19.7,
+    60.8,
+    22.5,
+    18.3,
+    59.5,
+    14.3,
+    63.5,
+    20.1,
+    12.6,
+    62.5,
+    31.5,
+    21.8,
+    18.5,
+    60.1,
+    26.6,
+    26.5,
+    23.1,
+    11.9,
+    60.6,
+    27.6,
+    27.4,
+    19.5,
+    15.1,
+    56.4,
+    16.3,
+    60.4,
+    26.3,
+    17.9,
+    59.5,
+    15.3,
+    60.9,
+    26.2,
+    26.8,
+    28.8,
+    30.6,
+    23.8,
+    10.5,
+    60.9,
+    18.0,
+    9.5,
+    60.7,
+    14.9,
+    69.1,
+    26.8,
+    21.9,
+    16.9,
+    66.0,
+    30.8,
+    20.7,
+    22.8,
+    10.8,
+    60.9,
+    26.8,
+    37.9,
+    34.0,
+    18.5,
+    13.9,
+    62.1,
+    11.9,
+    64.8,
+    20.5,
+    32.8,
+    23.2,
+    18.5,
+    26.3,
+    16.9,
+    61.8,
+    22.2,
+    17.9,
+    63.2,
+    28.4,
+    16.2,
+    26.8
+  ],
+  "results": {
+    "exact:0": {
+      "keys": [
+        "exact:0",
+        "exact:6",
+        "distractor:1:133",
+        "distractor:1:140",
+        "distractor:1:187"
+      ],
+      "chars": 581
+    },
+    "exact:1": {
+      "keys": [
+        "exact:1",
+        "distractor:1:253",
+        "distractor:1:250",
+        "exact:7",
+        "exact:9"
+      ],
+      "chars": 535
+    },
+    "exact:2": {
+      "keys": [
+        "exact:2",
+        "trap-chart:0",
+        "trap-chart-wrong:0",
+        "exact:20",
+        "distractor:1:655"
+      ],
+      "chars": 406
+    },
+    "exact:3": {
+      "keys": [
+        "exact:3",
+        "paraphrase-ru:0",
+        "trap-chart:1",
+        "distractor:1:11",
+        "distractor:1:22"
+      ],
+      "chars": 460
+    },
+    "exact:4": {
+      "keys": [
+        "exact:4",
+        "paraphrase-ru:1",
+        "trap-chart:2",
+        "distractor:1:192",
+        "distractor:1:332"
+      ],
+      "chars": 508
+    },
+    "exact:5": {
+      "keys": [
+        "exact:5",
+        "paraphrase-ru:2",
+        "trap-chart:3",
+        "trap-chart-wrong:3",
+        "distractor:1:236"
+      ],
+      "chars": 471
+    },
+    "exact:6": {
+      "keys": [
+        "exact:6",
+        "paraphrase-ru:3",
+        "trap-chart:4",
+        "trap-chart-wrong:4",
+        "exact:0"
+      ],
+      "chars": 382
+    },
+    "exact:7": {
+      "keys": [
+        "exact:7",
+        "paraphrase-ru:4",
+        "trap-chart:5",
+        "trap-chart-wrong:5",
+        "negation:1"
+      ],
+      "chars": 355
+    },
+    "exact:8": {
+      "keys": [
+        "exact:8",
+        "paraphrase-ru:5",
+        "trap-chart:6",
+        "trap-chart-wrong:6",
+        "distractor:1:463"
+      ],
+      "chars": 443
+    },
+    "exact:9": {
+      "keys": [
+        "exact:9",
+        "paraphrase-ru:6",
+        "stale-old:0",
+        "stale-new:0",
+        "trap-chart-wrong:7"
+      ],
+      "chars": 348
+    },
+    "exact:10": {
+      "keys": [
+        "exact:10",
+        "stale-old:1",
+        "paraphrase-ru:7",
+        "stale-new:1",
+        "exact:5"
+      ],
+      "chars": 402
+    },
+    "exact:11": {
+      "keys": [
+        "exact:11",
+        "stale-new:2",
+        "paraphrase-ru:8",
+        "stale-old:2",
+        "negation:5"
+      ],
+      "chars": 359
+    },
+    "exact:12": {
+      "keys": [
+        "exact:12",
+        "stale-new:3",
+        "paraphrase-ru:9",
+        "stale-old:3",
+        "negation:6"
+      ],
+      "chars": 324
+    },
+    "exact:13": {
+      "keys": [
+        "exact:13",
+        "stale-new:4",
+        "paraphrase-ru:10",
+        "stale-old:4",
+        "negation:7"
+      ],
+      "chars": 315
+    },
+    "exact:14": {
+      "keys": [
+        "exact:14",
+        "paraphrase-ru:11",
+        "stale-old:5",
+        "stale-new:5",
+        "paraphrase-zh:6"
+      ],
+      "chars": 360
+    },
+    "exact:15": {
+      "keys": [
+        "exact:15",
+        "stale-new:6",
+        "stale-old:6",
+        "paraphrase-ru:12",
+        "trap-pm:4"
+      ],
+      "chars": 297
+    },
+    "exact:16": {
+      "keys": [
+        "exact:16",
+        "stale-new:7",
+        "stale-old:7",
+        "distractor:1:243",
+        "distractor:1:388"
+      ],
+      "chars": 438
+    },
+    "exact:17": {
+      "keys": [
+        "exact:17",
+        "stale-new:8",
+        "stale-old:8",
+        "adversarial:0",
+        "distractor:1:364"
+      ],
+      "chars": 368
+    },
+    "exact:18": {
+      "keys": [
+        "exact:18",
+        "stale-new:9",
+        "stale-old:9",
+        "adversarial:1",
+        "distractor:1:254"
+      ],
+      "chars": 423
+    },
+    "exact:19": {
+      "keys": [
+        "exact:19",
+        "adversarial:2",
+        "stale-new:10",
+        "stale-old:10",
+        "negation:13"
+      ],
+      "chars": 330
+    },
+    "exact:20": {
+      "keys": [
+        "exact:20",
+        "stale-old:11",
+        "stale-new:11",
+        "adversarial:3",
+        "distractor:1:573"
+      ],
+      "chars": 390
+    },
+    "exact:21": {
+      "keys": [
+        "exact:21",
+        "stale-new:12",
+        "stale-old:12",
+        "adversarial:4",
+        "distractor:1:457"
+      ],
+      "chars": 407
+    },
+    "exact:22": {
+      "keys": [
+        "exact:22",
+        "adversarial:5",
+        "stale-old:13",
+        "stale-new:13",
+        "distractor:1:505"
+      ],
+      "chars": 414
+    },
+    "exact:23": {
+      "keys": [
+        "exact:23",
+        "negation:17",
+        "adversarial:6",
+        "stale-old:14",
+        "distractor:1:301"
+      ],
+      "chars": 411
+    },
+    "exact:24": {
+      "keys": [
+        "exact:24",
+        "adversarial:7",
+        "stale-new:15",
+        "exact:17",
+        "exact:7"
+      ],
+      "chars": 396
+    },
+    "exact:25": {
+      "keys": [
+        "exact:25",
+        "adversarial:8",
+        "stale-new:16",
+        "stale-old:16",
+        "negation:19"
+      ],
+      "chars": 330
+    },
+    "exact:26": {
+      "keys": [
+        "exact:26",
+        "adversarial:9",
+        "stale-old:17",
+        "stale-new:17",
+        "exact:3"
+      ],
+      "chars": 388
+    },
+    "exact:27": {
+      "keys": [
+        "exact:27",
+        "stale-new:18",
+        "stale-old:18",
+        "exact:24",
+        "exact:7"
+      ],
+      "chars": 396
+    },
+    "exact:28": {
+      "keys": [
+        "exact:28",
+        "stale-new:19",
+        "stale-old:19",
+        "distractor:1:292",
+        "distractor:1:522"
+      ],
+      "chars": 485
+    },
+    "exact:29": {
+      "keys": [
+        "exact:29",
+        "distractor:1:30",
+        "distractor:1:296",
+        "exact:7",
+        "stale-new:2"
+      ],
+      "chars": 516
+    },
+    "paraphrase-ru:0": {
+      "keys": [
+        "paraphrase-zh:10",
+        "paraphrase-zh:6",
+        "paraphrase-zh:11",
+        "paraphrase-zh:3",
+        "paraphrase-zh:9"
+      ],
+      "chars": 377
+    },
+    "paraphrase-ru:1": {
+      "keys": [
+        "paraphrase-ru:1",
+        "longbody:3",
+        "distractor:1:242",
+        "paraphrase-zh:1",
+        "paraphrase-zh:9"
+      ],
+      "chars": 2396
+    },
+    "paraphrase-ru:2": {
+      "keys": [
+        "paraphrase-ru:2",
+        "paraphrase-zh:2",
+        "paraphrase-zh:3",
+        "paraphrase-ru:7",
+        "paraphrase-zh:8"
+      ],
+      "chars": 383
+    },
+    "paraphrase-ru:3": {
+      "keys": [
+        "paraphrase-ru:3",
+        "paraphrase-zh:9",
+        "paraphrase-ru:11",
+        "paraphrase-zh:5",
+        "paraphrase-zh:6"
+      ],
+      "chars": 357
+    },
+    "paraphrase-ru:4": {
+      "keys": [
+        "paraphrase-zh:9",
+        "paraphrase-ru:4",
+        "paraphrase-zh:6",
+        "paraphrase-zh:1",
+        "paraphrase-zh:8"
+      ],
+      "chars": 364
+    },
+    "paraphrase-ru:5": {
+      "keys": [
+        "paraphrase-zh:10",
+        "paraphrase-zh:11",
+        "paraphrase-zh:0",
+        "paraphrase-zh:8",
+        "paraphrase-zh:3"
+      ],
+      "chars": 383
+    },
+    "paraphrase-ru:6": {
+      "keys": [
+        "paraphrase-zh:1",
+        "paraphrase-ru:6",
+        "distractor:1:524",
+        "code:5",
+        "longbody-wrong:8"
+      ],
+      "chars": 523
+    },
+    "paraphrase-ru:7": {
+      "keys": [
+        "paraphrase-zh:2",
+        "paraphrase-ru:7",
+        "paraphrase-zh:10",
+        "paraphrase-ru:2",
+        "distractor:1:554"
+      ],
+      "chars": 452
+    },
+    "paraphrase-ru:8": {
+      "keys": [
+        "paraphrase-zh:3",
+        "paraphrase-ru:8",
+        "paraphrase-zh:10",
+        "paraphrase-zh:8",
+        "paraphrase-zh:1"
+      ],
+      "chars": 380
+    },
+    "paraphrase-ru:9": {
+      "keys": [
+        "paraphrase-zh:10",
+        "paraphrase-zh:7",
+        "paraphrase-zh:3",
+        "paraphrase-zh:8",
+        "paraphrase-zh:9"
+      ],
+      "chars": 365
+    },
+    "paraphrase-ru:10": {
+      "keys": [
+        "paraphrase-zh:1",
+        "paraphrase-zh:9",
+        "paraphrase-zh:11",
+        "paraphrase-zh:8",
+        "paraphrase-zh:5"
+      ],
+      "chars": 363
+    },
+    "paraphrase-ru:11": {
+      "keys": [
+        "paraphrase-zh:9",
+        "paraphrase-zh:6",
+        "paraphrase-zh:5",
+        "paraphrase-zh:8",
+        "paraphrase-zh:1"
+      ],
+      "chars": 365
+    },
+    "paraphrase-ru:12": {
+      "keys": [
+        "paraphrase-zh:7",
+        "paraphrase-ru:12",
+        "stale-old:6",
+        "paraphrase-zh:1",
+        "code:11"
+      ],
+      "chars": 393
+    },
+    "paraphrase-zh:0": {
+      "keys": [
+        "paraphrase-zh:0",
+        "paraphrase-zh:11",
+        "paraphrase-ru:5",
+        "stale-old:10",
+        "paraphrase-zh:10"
+      ],
+      "chars": 363
+    },
+    "paraphrase-zh:1": {
+      "keys": [
+        "paraphrase-zh:1",
+        "paraphrase-zh:9",
+        "paraphrase-zh:11",
+        "paraphrase-zh:0",
+        "paraphrase-zh:3"
+      ],
+      "chars": 379
+    },
+    "paraphrase-zh:2": {
+      "keys": [
+        "paraphrase-zh:2",
+        "stale-old:1",
+        "paraphrase-ru:7",
+        "longbody:9",
+        "paraphrase-ru:2"
+      ],
+      "chars": 2325
+    },
+    "paraphrase-zh:3": {
+      "keys": [
+        "paraphrase-zh:3",
+        "paraphrase-ru:8",
+        "longbody:10",
+        "stale-old:2"
+      ],
+      "chars": 2252
+    },
+    "paraphrase-zh:4": {
+      "keys": [
+        "paraphrase-zh:4",
+        "paraphrase-zh:3",
+        "paraphrase-zh:1",
+        "paraphrase-zh:11"
+      ],
+      "chars": 308
+    },
+    "paraphrase-zh:5": {
+      "keys": [
+        "paraphrase-zh:9",
+        "longbody:10",
+        "paraphrase-zh:6",
+        "longbody:1"
+      ],
+      "chars": 4200
+    },
+    "paraphrase-zh:6": {
+      "keys": [
+        "paraphrase-zh:9",
+        "paraphrase-zh:6",
+        "paraphrase-zh:3",
+        "longbody:10"
+      ],
+      "chars": 2256
+    },
+    "paraphrase-zh:7": {
+      "keys": [
+        "paraphrase-zh:7",
+        "paraphrase-ru:12",
+        "stale-old:6",
+        "longbody:14",
+        "stale-new:6"
+      ],
+      "chars": 2258
+    },
+    "paraphrase-zh:8": {
+      "keys": [
+        "paraphrase-zh:8",
+        "stale-new:7",
+        "stale-old:7",
+        "exact:16"
+      ],
+      "chars": 263
+    },
+    "paraphrase-zh:9": {
+      "keys": [
+        "paraphrase-zh:9",
+        "stale-old:8",
+        "stale-new:8",
+        "exact:17",
+        "adversarial:0"
+      ],
+      "chars": 309
+    },
+    "paraphrase-zh:10": {
+      "keys": [
+        "paraphrase-zh:10",
+        "paraphrase-zh:11",
+        "paraphrase-zh:3",
+        "paraphrase-zh:0",
+        "paraphrase-zh:2"
+      ],
+      "chars": 391
+    },
+    "paraphrase-zh:11": {
+      "keys": [
+        "paraphrase-zh:11",
+        "paraphrase-zh:1",
+        "paraphrase-zh:3",
+        "stale-old:10"
+      ],
+      "chars": 293
+    },
+    "multihop:0": {
+      "keys": [
+        "multihop-chart:0",
+        "multihop-team:0",
+        "trap-chart:3",
+        "trap-chart-wrong:3",
+        "distractor:1:45"
+      ],
+      "chars": 403
+    },
+    "multihop:1": {
+      "keys": [
+        "multihop-chart:1",
+        "multihop-team:1",
+        "trap-chart-wrong:4",
+        "trap-chart:4",
+        "exact:6"
+      ],
+      "chars": 314
+    },
+    "multihop:2": {
+      "keys": [
+        "multihop-chart:2",
+        "trap-chart:5",
+        "multihop-team:2",
+        "trap-chart-wrong:5",
+        "multihop-chart:15"
+      ],
+      "chars": 263
+    },
+    "multihop:3": {
+      "keys": [
+        "multihop-team:3",
+        "multihop-chart:3",
+        "distractor:1:566",
+        "distractor:1:300",
+        "trap-chart-wrong:6"
+      ],
+      "chars": 425
+    },
+    "multihop:4": {
+      "keys": [
+        "multihop-team:4",
+        "multihop-chart:4",
+        "trap-chart-wrong:7",
+        "distractor:1:524",
+        "distractor:1:28"
+      ],
+      "chars": 432
+    },
+    "multihop:5": {
+      "keys": [
+        "multihop-chart:5",
+        "multihop-team:5",
+        "distractor:1:131",
+        "stale-new:1",
+        "exact:10"
+      ],
+      "chars": 391
+    },
+    "multihop:6": {
+      "keys": [
+        "multihop-chart:6",
+        "stale-new:2",
+        "distractor:1:413",
+        "exact:11",
+        "distractor:1:25"
+      ],
+      "chars": 492
+    },
+    "multihop:7": {
+      "keys": [
+        "multihop-team:7",
+        "multihop-chart:7",
+        "stale-new:3",
+        "exact:12",
+        "trap-pm-wrong:1"
+      ],
+      "chars": 295
+    },
+    "multihop:8": {
+      "keys": [
+        "multihop-chart:8",
+        "multihop-team:8",
+        "stale-new:4",
+        "negation:7",
+        "distractor:1:334"
+      ],
+      "chars": 317
+    },
+    "multihop:9": {
+      "keys": [
+        "multihop-team:9",
+        "multihop-chart:9",
+        "exact:14",
+        "stale-new:5",
+        "distractor:1:123"
+      ],
+      "chars": 381
+    },
+    "multihop:10": {
+      "keys": [
+        "multihop-chart:10",
+        "scoped-project:0",
+        "exact:15",
+        "scoped-global:0",
+        "trap-pm-wrong:4"
+      ],
+      "chars": 288
+    },
+    "multihop:11": {
+      "keys": [
+        "multihop-chart:11",
+        "stale-new:7",
+        "scoped-global:1",
+        "exact:16",
+        "scoped-project:1"
+      ],
+      "chars": 293
+    },
+    "multihop:12": {
+      "keys": [
+        "multihop-chart:12",
+        "multihop-team:12",
+        "scoped-global:2",
+        "stale-new:8",
+        "scoped-project:2"
+      ],
+      "chars": 229
+    },
+    "multihop:13": {
+      "keys": [
+        "multihop-team:13",
+        "multihop-chart:13",
+        "stale-new:9",
+        "scoped-global:3",
+        "exact:18"
+      ],
+      "chars": 308
+    },
+    "multihop:14": {
+      "keys": [
+        "multihop-team:14",
+        "multihop-chart:14",
+        "negation:13",
+        "multihop-team:19",
+        "stale-new:10"
+      ],
+      "chars": 243
+    },
+    "multihop:15": {
+      "keys": [
+        "multihop-chart:15",
+        "multihop-team:15",
+        "scoped-global:5",
+        "stale-new:11",
+        "distractor:1:370"
+      ],
+      "chars": 318
+    },
+    "multihop:16": {
+      "keys": [
+        "multihop-chart:16",
+        "scoped-project:6",
+        "scoped-global:6",
+        "exact:21",
+        "distractor:1:391"
+      ],
+      "chars": 387
+    },
+    "multihop:17": {
+      "keys": [
+        "multihop-team:17",
+        "multihop-chart:17",
+        "exact:22",
+        "scoped-global:7",
+        "distractor:1:489"
+      ],
+      "chars": 377
+    },
+    "multihop:18": {
+      "keys": [
+        "scoped-global:8",
+        "multihop-chart:18",
+        "scoped-project:8",
+        "multihop-team:18",
+        "negation:17"
+      ],
+      "chars": 275
+    },
+    "multihop:19": {
+      "keys": [
+        "multihop-team:19",
+        "multihop-chart:19",
+        "scoped-project:9",
+        "exact:24",
+        "scoped-global:9"
+      ],
+      "chars": 308
+    },
+    "multihop:20": {
+      "keys": [
+        "multihop-chart:20",
+        "scoped-global:10",
+        "scoped-project:10",
+        "stale-new:16",
+        "multihop-team:20"
+      ],
+      "chars": 267
+    },
+    "multihop:21": {
+      "keys": [
+        "multihop-chart:21",
+        "scoped-global:11",
+        "scoped-project:11",
+        "distractor:1:328",
+        "distractor:1:284"
+      ],
+      "chars": 449
+    },
+    "multihop:22": {
+      "keys": [
+        "multihop-chart:22",
+        "multihop-team:22",
+        "scoped-global:12",
+        "scoped-project:12",
+        "exact:27"
+      ],
+      "chars": 307
+    },
+    "multihop:23": {
+      "keys": [
+        "multihop-team:23",
+        "multihop-chart:23",
+        "exact:28",
+        "stale-new:19",
+        "scoped-global:13"
+      ],
+      "chars": 330
+    },
+    "multihop:24": {
+      "keys": [
+        "multihop-team:24",
+        "multihop-chart:24",
+        "scoped-project:14",
+        "scoped-global:14",
+        "exact:29"
+      ],
+      "chars": 320
+    },
+    "trap-pm:0": {
+      "keys": [
+        "trap-pm:0",
+        "trap-pm-wrong:0",
+        "trap-pm:8",
+        "negation:5",
+        "paraphrase-ru:8"
+      ],
+      "chars": 316
+    },
+    "trap-pm:1": {
+      "keys": [
+        "trap-pm-wrong:1",
+        "trap-pm:1",
+        "negation:6",
+        "negation-wrong:6",
+        "paraphrase-ru:9"
+      ],
+      "chars": 300
+    },
+    "trap-pm:2": {
+      "keys": [
+        "trap-pm-wrong:2",
+        "trap-pm:2",
+        "negation:7",
+        "paraphrase-ru:10",
+        "stale-old:4"
+      ],
+      "chars": 286
+    },
+    "trap-pm:3": {
+      "keys": [
+        "trap-pm-wrong:3",
+        "trap-pm:3",
+        "negation:8",
+        "paraphrase-zh:6",
+        "stale-old:5"
+      ],
+      "chars": 311
+    },
+    "trap-pm:4": {
+      "keys": [
+        "trap-pm-wrong:4",
+        "trap-pm:4",
+        "paraphrase-zh:7",
+        "stale-old:6",
+        "paraphrase-ru:12"
+      ],
+      "chars": 289
+    },
+    "trap-pm:5": {
+      "keys": [
+        "trap-pm-wrong:5",
+        "trap-pm:5",
+        "stale-old:7",
+        "paraphrase-zh:8",
+        "negation:10"
+      ],
+      "chars": 281
+    },
+    "trap-pm:6": {
+      "keys": [
+        "trap-pm-wrong:6",
+        "trap-pm:6",
+        "stale-old:8",
+        "adversarial:0",
+        "trap-pm:8"
+      ],
+      "chars": 272
+    },
+    "trap-pm:7": {
+      "keys": [
+        "trap-pm-wrong:7",
+        "trap-pm:7",
+        "trap-pm:8",
+        "trap-pm:0",
+        "adversarial:1"
+      ],
+      "chars": 312
+    },
+    "trap-pm:8": {
+      "keys": [
+        "trap-pm:8",
+        "trap-pm-wrong:8",
+        "adversarial:2",
+        "paraphrase-zh:11",
+        "negation:13"
+      ],
+      "chars": 315
+    },
+    "trap-chart:0": {
+      "keys": [
+        "trap-chart:0",
+        "trap-chart-wrong:0",
+        "trap-chart:1",
+        "exact:2",
+        "stale-new:19"
+      ],
+      "chars": 310
+    },
+    "trap-chart:1": {
+      "keys": [
+        "trap-chart:1",
+        "exact:3",
+        "trap-chart-wrong:1",
+        "stale-new:0",
+        "trap-chart-wrong:7"
+      ],
+      "chars": 334
+    },
+    "trap-chart:2": {
+      "keys": [
+        "trap-chart:2",
+        "trap-chart-wrong:2",
+        "exact:4",
+        "stale-new:0",
+        "trap-chart:0"
+      ],
+      "chars": 335
+    },
+    "trap-chart:3": {
+      "keys": [
+        "trap-chart:3",
+        "trap-chart-wrong:3",
+        "exact:5",
+        "multihop-chart:0",
+        "trap-chart:1"
+      ],
+      "chars": 367
+    },
+    "trap-chart:4": {
+      "keys": [
+        "trap-chart-wrong:4",
+        "trap-chart:4",
+        "exact:6",
+        "stale-new:5",
+        "multihop-chart:1"
+      ],
+      "chars": 320
+    },
+    "trap-chart:5": {
+      "keys": [
+        "trap-chart:5",
+        "trap-chart-wrong:5",
+        "exact:7",
+        "multihop-chart:2",
+        "trap-chart-wrong:7"
+      ],
+      "chars": 338
+    },
+    "trap-chart:6": {
+      "keys": [
+        "trap-chart:6",
+        "trap-chart-wrong:6",
+        "exact:8",
+        "stale-new:10",
+        "trap-chart:1"
+      ],
+      "chars": 339
+    },
+    "trap-chart:7": {
+      "keys": [
+        "stale-new:0",
+        "trap-chart-wrong:7",
+        "trap-chart:7",
+        "exact:9",
+        "distractor:1:28"
+      ],
+      "chars": 414
+    },
+    "trap-port:0": {
+      "keys": [
+        "trap-port:0",
+        "trap-port-wrong:0",
+        "distractor:1:561",
+        "distractor:1:608",
+        "trap-port:3"
+      ],
+      "chars": 375
+    },
+    "trap-port:1": {
+      "keys": [
+        "trap-port:1",
+        "trap-port-wrong:1",
+        "trap-pm-wrong:4",
+        "distractor:1:105",
+        "paraphrase-zh:7"
+      ],
+      "chars": 318
+    },
+    "trap-port:2": {
+      "keys": [
+        "trap-port:2",
+        "trap-port-wrong:2",
+        "distractor:1:388",
+        "distractor:1:36",
+        "exact:16"
+      ],
+      "chars": 406
+    },
+    "trap-port:3": {
+      "keys": [
+        "trap-port:3",
+        "trap-port-wrong:3",
+        "distractor:1:238",
+        "trap-port:0",
+        "distractor:1:542"
+      ],
+      "chars": 345
+    },
+    "trap-port:4": {
+      "keys": [
+        "trap-port:4",
+        "trap-port-wrong:4",
+        "trap-port:5",
+        "trap-port-wrong:7",
+        "trap-port:7"
+      ],
+      "chars": 224
+    },
+    "trap-port:5": {
+      "keys": [
+        "trap-port:5",
+        "trap-port-wrong:5",
+        "distractor:1:0",
+        "distractor:1:568",
+        "trap-pm-wrong:8"
+      ],
+      "chars": 387
+    },
+    "trap-port:6": {
+      "keys": [
+        "trap-port:6",
+        "trap-port-wrong:6",
+        "distractor:1:387",
+        "distractor:1:355",
+        "distractor:1:185"
+      ],
+      "chars": 430
+    },
+    "trap-port:7": {
+      "keys": [
+        "trap-port:7",
+        "trap-port-wrong:7",
+        "distractor:1:382",
+        "distractor:1:99",
+        "exact:21"
+      ],
+      "chars": 415
+    },
+    "negation:0": {
+      "keys": [
+        "negation:0",
+        "negation:8",
+        "negation-wrong:0",
+        "negation:16",
+        "negation:4"
+      ],
+      "chars": 276
+    },
+    "negation:1": {
+      "keys": [
+        "negation:1",
+        "negation-wrong:1",
+        "negation:13",
+        "negation:9",
+        "negation:3"
+      ],
+      "chars": 280
+    },
+    "negation:2": {
+      "keys": [
+        "negation:2",
+        "negation-wrong:2",
+        "negation:8",
+        "negation:12",
+        "negation:16"
+      ],
+      "chars": 278
+    },
+    "negation:3": {
+      "keys": [
+        "negation:3",
+        "negation-wrong:3",
+        "negation:9",
+        "negation:13",
+        "negation:1"
+      ],
+      "chars": 278
+    },
+    "negation:4": {
+      "keys": [
+        "negation:4",
+        "negation-wrong:4",
+        "negation:12",
+        "negation:8",
+        "negation:6"
+      ],
+      "chars": 278
+    },
+    "negation:5": {
+      "keys": [
+        "negation:5",
+        "negation-wrong:5",
+        "negation:13",
+        "negation:17",
+        "negation:15"
+      ],
+      "chars": 290
+    },
+    "negation:6": {
+      "keys": [
+        "negation:6",
+        "negation-wrong:6",
+        "trap-pm:1",
+        "trap-pm-wrong:1",
+        "negation:4"
+      ],
+      "chars": 286
+    },
+    "negation:7": {
+      "keys": [
+        "negation:7",
+        "negation-wrong:7",
+        "negation:13",
+        "negation:17",
+        "negation:9"
+      ],
+      "chars": 268
+    },
+    "negation:8": {
+      "keys": [
+        "negation:8",
+        "trap-pm:3",
+        "negation-wrong:8",
+        "trap-pm-wrong:3",
+        "negation:0"
+      ],
+      "chars": 292
+    },
+    "negation:9": {
+      "keys": [
+        "negation:9",
+        "negation-wrong:9",
+        "negation:3",
+        "negation:15",
+        "negation:1"
+      ],
+      "chars": 270
+    },
+    "negation:10": {
+      "keys": [
+        "negation:10",
+        "trap-pm:5",
+        "negation-wrong:10",
+        "trap-pm-wrong:5",
+        "negation:14"
+      ],
+      "chars": 262
+    },
+    "negation:11": {
+      "keys": [
+        "negation:11",
+        "negation-wrong:11",
+        "negation:13",
+        "negation:1",
+        "negation:9"
+      ],
+      "chars": 258
+    },
+    "negation:12": {
+      "keys": [
+        "negation:12",
+        "negation-wrong:12",
+        "trap-pm:7",
+        "trap-pm-wrong:7",
+        "negation:2"
+      ],
+      "chars": 294
+    },
+    "negation:13": {
+      "keys": [
+        "negation:13",
+        "negation-wrong:13",
+        "negation:17",
+        "negation:5",
+        "negation:3"
+      ],
+      "chars": 286
+    },
+    "negation:14": {
+      "keys": [
+        "negation:14",
+        "negation-wrong:14",
+        "negation:8",
+        "negation:10",
+        "negation:18"
+      ],
+      "chars": 256
+    },
+    "negation:15": {
+      "keys": [
+        "negation:15",
+        "negation-wrong:15",
+        "negation:9",
+        "negation:5",
+        "negation:13"
+      ],
+      "chars": 276
+    },
+    "negation:16": {
+      "keys": [
+        "negation:16",
+        "negation-wrong:16",
+        "negation:0",
+        "negation:8",
+        "negation:2"
+      ],
+      "chars": 274
+    },
+    "negation:17": {
+      "keys": [
+        "negation:17",
+        "negation-wrong:17",
+        "negation:13",
+        "negation:5",
+        "negation:15"
+      ],
+      "chars": 286
+    },
+    "negation:18": {
+      "keys": [
+        "negation:18",
+        "negation-wrong:18",
+        "negation:14",
+        "negation:8",
+        "negation:2"
+      ],
+      "chars": 268
+    },
+    "negation:19": {
+      "keys": [
+        "negation:19",
+        "negation-wrong:19",
+        "negation:7",
+        "negation:13",
+        "negation:15"
+      ],
+      "chars": 274
+    },
+    "stale:0": {
+      "keys": [
+        "stale-new:0",
+        "stale-old:0",
+        "paraphrase-ru:6",
+        "exact:9",
+        "trap-chart:7"
+      ],
+      "chars": 343
+    },
+    "stale:1": {
+      "keys": [
+        "stale-old:1",
+        "stale-new:1",
+        "exact:10",
+        "paraphrase-ru:7",
+        "distractor:1:214"
+      ],
+      "chars": 426
+    },
+    "stale:2": {
+      "keys": [
+        "stale-new:2",
+        "exact:11",
+        "stale-old:2",
+        "paraphrase-ru:8",
+        "negation:5"
+      ],
+      "chars": 359
+    },
+    "stale:3": {
+      "keys": [
+        "stale-new:3",
+        "exact:12",
+        "stale-old:3",
+        "paraphrase-ru:9",
+        "negation:6"
+      ],
+      "chars": 324
+    },
+    "stale:4": {
+      "keys": [
+        "stale-new:4",
+        "stale-old:4",
+        "exact:13",
+        "paraphrase-ru:10",
+        "negation:7"
+      ],
+      "chars": 315
+    },
+    "stale:5": {
+      "keys": [
+        "stale-old:5",
+        "stale-new:5",
+        "paraphrase-ru:11",
+        "exact:14",
+        "distractor:1:35"
+      ],
+      "chars": 418
+    },
+    "stale:6": {
+      "keys": [
+        "stale-new:6",
+        "exact:15",
+        "stale-old:6",
+        "paraphrase-ru:12",
+        "trap-pm-wrong:4"
+      ],
+      "chars": 301
+    },
+    "stale:7": {
+      "keys": [
+        "stale-new:7",
+        "stale-old:7",
+        "exact:16",
+        "distractor:1:243",
+        "negation:10"
+      ],
+      "chars": 364
+    },
+    "stale:8": {
+      "keys": [
+        "stale-new:8",
+        "stale-old:8",
+        "exact:17",
+        "adversarial:0",
+        "distractor:1:364"
+      ],
+      "chars": 368
+    },
+    "stale:9": {
+      "keys": [
+        "stale-new:9",
+        "exact:18",
+        "stale-old:9",
+        "adversarial:1",
+        "distractor:1:254"
+      ],
+      "chars": 423
+    },
+    "stale:10": {
+      "keys": [
+        "stale-new:10",
+        "exact:19",
+        "stale-old:10",
+        "adversarial:2",
+        "negation:13"
+      ],
+      "chars": 330
+    },
+    "stale:11": {
+      "keys": [
+        "stale-old:11",
+        "stale-new:11",
+        "exact:20",
+        "adversarial:3",
+        "distractor:1:573"
+      ],
+      "chars": 390
+    },
+    "stale:12": {
+      "keys": [
+        "stale-old:12",
+        "exact:21",
+        "stale-new:12",
+        "adversarial:4",
+        "distractor:1:322"
+      ],
+      "chars": 412
+    },
+    "stale:13": {
+      "keys": [
+        "exact:22",
+        "adversarial:5",
+        "stale-old:13",
+        "stale-new:13",
+        "distractor:1:549"
+      ],
+      "chars": 429
+    },
+    "stale:14": {
+      "keys": [
+        "negation:17",
+        "exact:23",
+        "adversarial:6",
+        "stale-old:14",
+        "stale-new:14"
+      ],
+      "chars": 341
+    },
+    "stale:15": {
+      "keys": [
+        "exact:24",
+        "stale-new:15",
+        "stale-old:8",
+        "adversarial:7",
+        "distractor:1:519"
+      ],
+      "chars": 410
+    },
+    "stale:16": {
+      "keys": [
+        "adversarial:8",
+        "stale-old:16",
+        "stale-new:16",
+        "exact:25",
+        "negation:19"
+      ],
+      "chars": 330
+    },
+    "stale:17": {
+      "keys": [
+        "exact:26",
+        "stale-old:17",
+        "adversarial:9",
+        "stale-new:17",
+        "distractor:1:245"
+      ],
+      "chars": 434
+    },
+    "stale:18": {
+      "keys": [
+        "stale-old:18",
+        "exact:27",
+        "stale-new:18",
+        "multihop-chart:22",
+        "distractor:1:101"
+      ],
+      "chars": 388
+    },
+    "stale:19": {
+      "keys": [
+        "exact:28",
+        "stale-new:19",
+        "stale-old:19",
+        "distractor:1:292",
+        "distractor:1:522"
+      ],
+      "chars": 485
+    },
+    "scoped:0": {
+      "keys": [
+        "scoped-project:0",
+        "exact:15",
+        "multihop-chart:10",
+        "negation:9",
+        "stale-new:6"
+      ],
+      "chars": 273
+    },
+    "scoped:1": {
+      "keys": [
+        "scoped-project:1",
+        "multihop-chart:11",
+        "exact:16",
+        "stale-new:7",
+        "scoped-global:1"
+      ],
+      "chars": 293
+    },
+    "scoped:2": {
+      "keys": [
+        "scoped-project:2",
+        "multihop-chart:12",
+        "exact:17",
+        "scoped-project:8",
+        "stale-new:8"
+      ],
+      "chars": 286
+    },
+    "scoped:3": {
+      "keys": [
+        "scoped-project:3",
+        "multihop-chart:13",
+        "exact:18",
+        "stale-new:9",
+        "scoped-global:3"
+      ],
+      "chars": 326
+    },
+    "scoped:4": {
+      "keys": [
+        "scoped-project:4",
+        "multihop-chart:14",
+        "negation:13",
+        "exact:19",
+        "stale-new:10"
+      ],
+      "chars": 306
+    },
+    "scoped:5": {
+      "keys": [
+        "multihop-chart:15",
+        "scoped-project:5",
+        "exact:20",
+        "scoped-project:8",
+        "stale-new:11"
+      ],
+      "chars": 304
+    },
+    "scoped:6": {
+      "keys": [
+        "scoped-project:6",
+        "multihop-chart:16",
+        "exact:21",
+        "distractor:1:41",
+        "distractor:1:457"
+      ],
+      "chars": 469
+    },
+    "scoped:7": {
+      "keys": [
+        "scoped-project:7",
+        "exact:22",
+        "scoped-project:8",
+        "multihop-chart:17",
+        "scoped-project:14"
+      ],
+      "chars": 336
+    },
+    "scoped:8": {
+      "keys": [
+        "scoped-project:8",
+        "multihop-chart:18",
+        "negation:17",
+        "exact:23",
+        "scoped-global:8"
+      ],
+      "chars": 324
+    },
+    "scoped:9": {
+      "keys": [
+        "scoped-project:9",
+        "multihop-chart:19",
+        "scoped-project:8",
+        "exact:24",
+        "scoped-project:2"
+      ],
+      "chars": 326
+    },
+    "scoped:10": {
+      "keys": [
+        "scoped-project:10",
+        "multihop-chart:20",
+        "negation:19",
+        "scoped-global:10",
+        "exact:25"
+      ],
+      "chars": 313
+    },
+    "scoped:11": {
+      "keys": [
+        "scoped-project:11",
+        "multihop-chart:21",
+        "scoped-global:11",
+        "exact:26",
+        "scoped-project:8"
+      ],
+      "chars": 347
+    },
+    "scoped:12": {
+      "keys": [
+        "scoped-project:12",
+        "multihop-chart:22",
+        "exact:27",
+        "scoped-project:8",
+        "stale-new:18"
+      ],
+      "chars": 322
+    },
+    "scoped:13": {
+      "keys": [
+        "scoped-project:13",
+        "exact:28",
+        "multihop-chart:23",
+        "scoped-project:10",
+        "scoped-project:8"
+      ],
+      "chars": 355
+    },
+    "scoped:14": {
+      "keys": [
+        "scoped-project:14",
+        "multihop-chart:24",
+        "exact:29",
+        "scoped-global:14",
+        "scoped-project:8"
+      ],
+      "chars": 338
+    },
+    "longbody:0": {
+      "keys": [
+        "longbody-wrong:0",
+        "longbody-wrong:10",
+        "longbody-wrong:2",
+        "longbody-wrong:1",
+        "longbody-wrong:9"
+      ],
+      "chars": 482
+    },
+    "longbody:1": {
+      "keys": [
+        "longbody-wrong:1",
+        "longbody-wrong:3",
+        "longbody-wrong:9",
+        "longbody-wrong:10",
+        "longbody-wrong:2"
+      ],
+      "chars": 488
+    },
+    "longbody:2": {
+      "keys": [
+        "longbody-wrong:2",
+        "longbody-wrong:10",
+        "longbody-wrong:9",
+        "longbody-wrong:4",
+        "longbody-wrong:13"
+      ],
+      "chars": 504
+    },
+    "longbody:3": {
+      "keys": [
+        "longbody-wrong:3",
+        "longbody-wrong:1",
+        "longbody-wrong:8",
+        "longbody-wrong:9",
+        "longbody-wrong:2"
+      ],
+      "chars": 484
+    },
+    "longbody:4": {
+      "keys": [
+        "longbody-wrong:4",
+        "longbody-wrong:9",
+        "longbody-wrong:2",
+        "longbody-wrong:10",
+        "longbody-wrong:1"
+      ],
+      "chars": 496
+    },
+    "longbody:5": {
+      "keys": [
+        "longbody-wrong:5",
+        "longbody-wrong:13",
+        "longbody-wrong:12",
+        "longbody-wrong:10",
+        "longbody-wrong:1"
+      ],
+      "chars": 482
+    },
+    "longbody:6": {
+      "keys": [
+        "longbody-wrong:6",
+        "longbody-wrong:9",
+        "longbody-wrong:4",
+        "longbody-wrong:10",
+        "longbody-wrong:0"
+      ],
+      "chars": 504
+    },
+    "longbody:7": {
+      "keys": [
+        "longbody-wrong:7",
+        "longbody-wrong:13",
+        "longbody-wrong:0",
+        "longbody-wrong:2",
+        "longbody-wrong:10"
+      ],
+      "chars": 490
+    },
+    "longbody:8": {
+      "keys": [
+        "longbody-wrong:8",
+        "longbody-wrong:9",
+        "longbody-wrong:2",
+        "longbody-wrong:3",
+        "longbody-wrong:1"
+      ],
+      "chars": 484
+    },
+    "longbody:9": {
+      "keys": [
+        "longbody-wrong:9",
+        "longbody-wrong:4",
+        "longbody-wrong:10",
+        "longbody-wrong:1",
+        "longbody-wrong:11"
+      ],
+      "chars": 496
+    },
+    "longbody:10": {
+      "keys": [
+        "longbody-wrong:10",
+        "longbody-wrong:9",
+        "longbody-wrong:0",
+        "longbody-wrong:2",
+        "longbody-wrong:4"
+      ],
+      "chars": 500
+    },
+    "longbody:11": {
+      "keys": [
+        "longbody-wrong:11",
+        "longbody-wrong:9",
+        "longbody-wrong:10",
+        "longbody-wrong:1",
+        "longbody-wrong:2"
+      ],
+      "chars": 484
+    },
+    "longbody:12": {
+      "keys": [
+        "longbody-wrong:12",
+        "distractor:1:621",
+        "longbody-wrong:5",
+        "longbody-wrong:9",
+        "longbody-wrong:1"
+      ],
+      "chars": 516
+    },
+    "longbody:13": {
+      "keys": [
+        "longbody-wrong:13",
+        "longbody-wrong:7",
+        "longbody-wrong:5",
+        "longbody-wrong:2",
+        "distractor:1:540"
+      ],
+      "chars": 531
+    },
+    "longbody:14": {
+      "keys": [
+        "longbody-wrong:14",
+        "longbody-wrong:10",
+        "longbody-wrong:6",
+        "longbody-wrong:9",
+        "longbody-wrong:1"
+      ],
+      "chars": 482
+    },
+    "code:0": {
+      "keys": [
+        "distractor:1:653",
+        "distractor:1:529",
+        "code:0",
+        "distractor:1:441",
+        "distractor:1:641"
+      ],
+      "chars": 662
+    },
+    "code:1": {
+      "keys": [
+        "code:1",
+        "distractor:1:641",
+        "distractor:1:653",
+        "distractor:1:49",
+        "distractor:1:216"
+      ],
+      "chars": 681
+    },
+    "code:2": {
+      "keys": [
+        "distractor:1:13",
+        "code:2",
+        "distractor:1:307",
+        "distractor:1:62",
+        "distractor:1:562"
+      ],
+      "chars": 633
+    },
+    "code:3": {
+      "keys": [
+        "code:3",
+        "distractor:1:48",
+        "distractor:1:369",
+        "distractor:1:475",
+        "distractor:1:533"
+      ],
+      "chars": 677
+    },
+    "code:4": {
+      "keys": [
+        "code:4",
+        "distractor:1:199",
+        "distractor:1:463",
+        "distractor:1:412",
+        "distractor:1:196"
+      ],
+      "chars": 696
+    },
+    "code:5": {
+      "keys": [
+        "distractor:1:441",
+        "code:5",
+        "distractor:1:619",
+        "distractor:1:127",
+        "distractor:1:392"
+      ],
+      "chars": 656
+    },
+    "code:6": {
+      "keys": [
+        "code:6",
+        "distractor:1:216",
+        "distractor:1:64",
+        "distractor:1:622",
+        "distractor:1:146"
+      ],
+      "chars": 667
+    },
+    "code:7": {
+      "keys": [
+        "distractor:1:213",
+        "code:7",
+        "distractor:1:90",
+        "distractor:1:296",
+        "distractor:1:641"
+      ],
+      "chars": 661
+    },
+    "code:8": {
+      "keys": [
+        "distractor:1:663",
+        "distractor:1:584",
+        "code:8",
+        "distractor:1:159",
+        "distractor:1:97"
+      ],
+      "chars": 661
+    },
+    "code:9": {
+      "keys": [
+        "code:9",
+        "distractor:1:417",
+        "distractor:1:669",
+        "code:2",
+        "code:10"
+      ],
+      "chars": 658
+    },
+    "code:10": {
+      "keys": [
+        "code:10",
+        "distractor:1:624",
+        "distractor:1:82",
+        "distractor:1:374",
+        "code:2"
+      ],
+      "chars": 663
+    },
+    "code:11": {
+      "keys": [
+        "code:11",
+        "distractor:1:71",
+        "distractor:1:415",
+        "distractor:1:654",
+        "distractor:1:147"
+      ],
+      "chars": 620
+    },
+    "code:12": {
+      "keys": [
+        "distractor:1:239",
+        "code:12",
+        "distractor:1:331",
+        "distractor:1:388",
+        "distractor:1:564"
+      ],
+      "chars": 618
+    },
+    "code:13": {
+      "keys": [
+        "distractor:1:82",
+        "distractor:1:277",
+        "code:13",
+        "distractor:1:246",
+        "distractor:1:89"
+      ],
+      "chars": 587
+    },
+    "code:14": {
+      "keys": [
+        "distractor:1:628",
+        "code:14",
+        "distractor:1:152",
+        "distractor:1:5",
+        "distractor:1:486"
+      ],
+      "chars": 665
+    },
+    "adversarial:0": {
+      "keys": [
+        "adversarial:0",
+        "adversarial:7",
+        "adversarial:5",
+        "adversarial:9",
+        "adversarial:3"
+      ],
+      "chars": 352
+    },
+    "adversarial:1": {
+      "keys": [
+        "adversarial:1",
+        "adversarial:9",
+        "adversarial:7",
+        "adversarial:2",
+        "trap-pm-wrong:7"
+      ],
+      "chars": 356
+    },
+    "adversarial:2": {
+      "keys": [
+        "adversarial:2",
+        "adversarial:9",
+        "adversarial:1",
+        "trap-pm:8",
+        "negation:13"
+      ],
+      "chars": 330
+    },
+    "adversarial:3": {
+      "keys": [
+        "adversarial:3",
+        "adversarial:0",
+        "adversarial:7",
+        "adversarial:6",
+        "adversarial:8"
+      ],
+      "chars": 350
+    },
+    "adversarial:4": {
+      "keys": [
+        "adversarial:4",
+        "stale-old:12",
+        "adversarial:8",
+        "distractor:1:457",
+        "exact:21"
+      ],
+      "chars": 425
+    },
+    "adversarial:5": {
+      "keys": [
+        "adversarial:5",
+        "adversarial:0",
+        "adversarial:1",
+        "adversarial:2",
+        "adversarial:7"
+      ],
+      "chars": 354
+    },
+    "adversarial:6": {
+      "keys": [
+        "adversarial:6",
+        "adversarial:9",
+        "adversarial:1",
+        "adversarial:7",
+        "adversarial:0"
+      ],
+      "chars": 360
+    },
+    "adversarial:7": {
+      "keys": [
+        "adversarial:7",
+        "adversarial:0",
+        "adversarial:9",
+        "adversarial:1",
+        "adversarial:8"
+      ],
+      "chars": 358
+    },
+    "adversarial:8": {
+      "keys": [
+        "adversarial:8",
+        "negation:19",
+        "adversarial:7",
+        "adversarial:9",
+        "adversarial:4"
+      ],
+      "chars": 344
+    },
+    "adversarial:9": {
+      "keys": [
+        "adversarial:9",
+        "adversarial:1",
+        "adversarial:2",
+        "adversarial:7",
+        "adversarial:6"
+      ],
+      "chars": 368
+    }
+  },
+  "corpusSha256": "e9180d99d1eb99a05d28c1430e9e254edd3d0f087f37bf9eeebfe836d4d1acd0"
+}
