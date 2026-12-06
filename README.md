@@ -117,6 +117,45 @@ echoes init --host claude --write
 
 All generated configs call `bin/hook.mjs <event> --host <id>`, which normalizes the host payload and emits that host's response envelope. Kimi Code keeps using the plugin hooks directly, with the same `{"hookSpecificOutput":{"additionalContext":"..."}}` shape it always had.
 
+`echoes hosts --scope user` checks the user-level configs, `echoes init --host <id> --uninstall` removes only Echoes entries, and `echoes doctor` verifies that configured hook paths still exist. Per-host details and a manual end-to-end checklist live in [docs/hosts.md](docs/hosts.md).
+
+## Benchmarks
+
+The repository ships a deterministic synthetic benchmark: 84 memories and 72 queries across exact, paraphrase, Russian, Chinese, duplicate and stale-rule cases.
+
+```bash
+npm run bench          # print the table
+npm run bench:write    # regenerate bench/results/README.md and latest.json
+npm run bench -- --semantic   # requires an embedding provider
+```
+
+The committed lexical baseline is generated, not hand-written: `recall@1 0.75`, `recall@5 1.0`, `MRR 0.917`, duplicate rate `0.667`, stale rate `1.0`. The stale number is the useful finding: lexical retrieval surfaces the old rule in every stale case. Method, caveats and how to compare against other systems are in [docs/benchmarks.md](docs/benchmarks.md).
+
+## Semantic retrieval (optional)
+
+Disabled by default. Configure an Ollama or OpenAI-compatible embedding endpoint in `config.json`:
+
+```json
+{
+  "embeddings": {
+    "enabled": true,
+    "provider": "ollama",
+    "url": "http://127.0.0.1:11434",
+    "model": "nomic-embed-text",
+    "minSimilarity": 0.35
+  }
+}
+```
+
+Backfill existing memories, then search normally:
+
+```bash
+echoes embed --limit 500
+echoes efficiency
+```
+
+Lexical FTS/trigram search stays the primary path; embeddings add a bounded vector rerank and a fallback when lexical retrieval is empty. Provider errors and timeouts fall back to lexical retrieval. No vector database or new npm dependency is required.
+
 ### First-run setup
 
 On the first session the plugin does not know which database to use. The `SessionStart` hook emits a `<memory_setup_required>` block and the agent asks:
@@ -478,8 +517,11 @@ npm run test:parallel  # same suite with an explicit 4-file concurrency cap
 npm run test:serial    # one file at a time for debugging shared-state failures
 npm run verify    # manifest, injection, Chinese search, MCP and CLI smoke checks
 npm run test:remote
+npm run test:hosts
+npm run bench
+npm run pack:check
 
-Node's test runner already runs test files in parallel; tests inside a file stay sequential because they share a temporary home, database or MCP server. A `.gitlab-ci.yml` runs the unit job on Node 22, the same job on Node 20 (where the libSQL SQLite fallback is exercised), plus three parallel remote jobs for PostgreSQL, MySQL and MariaDB. Locally, `ECHOES_SQLITE_BACKEND=libsql npm test` forces the Node 20 path.
+Node's test runner already runs test files in parallel; tests inside a file stay sequential because they share a temporary home, database or MCP server. `npm test` uses `scripts/run-tests.mjs`, which finds test files itself so the command works on Windows too. A `.gitlab-ci.yml` runs the unit job on Node 22, the same job on Node 20 (where the libSQL SQLite fallback is exercised), plus remote jobs for PostgreSQL, MySQL and MariaDB, and env-gated libSQL/CockroachDB/YugabyteDB jobs. A GitHub Actions matrix covers Node 20/22 on Linux, macOS and Windows. Locally, `ECHOES_SQLITE_BACKEND=libsql npm test` forces the Node 20 path.
 ```
 
 `test:remote` starts `postgres:16`, `mysql:8` and `mariadb:11` with Docker, runs the adapter scenario against each, then removes the containers. Without Docker it skips. To use existing servers instead, set `ECHOES_TEST_PG_URL`, `ECHOES_TEST_MYSQL_URL` and `ECHOES_TEST_MARIADB_URL`. The same scenario also runs against `ECHOES_TEST_LIBSQL_URL` (with `ECHOES_TEST_LIBSQL_TOKEN` when needed), `ECHOES_TEST_COCKROACH_URL` and `ECHOES_TEST_YUGABYTE_URL`; these are env-gated and never start containers automatically.
@@ -504,4 +546,6 @@ MIT. Use it, fork it, embed it, sell it, change it — just keep the copyright n
 - Confirmation detection is phrase-based; a correction phrase takes precedence when both appear.
 - Outcome learning is local and agent-driven: hooks only detect signals and inject instructions; reflection and consolidation happen through the `memory_*` tools and `/echoes:reflect`, not through silent LLM calls. Failure detection is heuristic: it reads structured tool errors, exit codes, test summaries and repeated prompts, so an unusual failure can be missed and an unrelated failure can still be surfaced. The agent decides what to record.
 - Host adapters cover Claude Code, Codex, Gemini CLI, Cursor and OpenCode V2. Claude truncates hook context at 10,000 characters; Cursor has no prompt-time context channel; OpenCode V2 stop nudges depend on its experimental `experimental.idle` hook. These are host limits, not Echoes settings.
+- Semantic retrieval is opt-in and provider-dependent. It is not a vector database: vectors are JSON arrays scanned in JS within `embeddings.scanLimit`, so quality and latency depend on the model and corpus size.
+- Team permissions are cooperative, not cryptographic, and there is no application-level encryption at rest. See [docs/threat-model.md](docs/threat-model.md) for the reasoning and the recommended deployment patterns.
 - The SQLite driver is marked experimental by Node; the warning on stderr is expected on Node 22.5+. On Node 20 the built-in module does not exist, so file databases are served by `@libsql/client` instead; `ECHOES_SQLITE_BACKEND=libsql` forces that path for testing.

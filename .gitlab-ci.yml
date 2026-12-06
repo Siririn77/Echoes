@@ -62,3 +62,27 @@ remote:mariadb:
     MARIADB_USER: kimi
     MARIADB_PASSWORD: kimimem
     ECHOES_TEST_MARIADB_URL: mariadb://kimi:kimimem@mariadb:3306/echoes
+
+remote:libsql:
+  extends: .remote
+  variables:
+    ECHOES_TEST_DOCKER: "0"
+  rules:
+    - if: $ECHOES_TEST_LIBSQL_URL
+  allow_failure: true
+
+remote:cockroach:
+  extends: .remote
+  variables:
+    ECHOES_TEST_DOCKER: "0"
+  rules:
+    - if: $ECHOES_TEST_COCKROACH_URL
+  allow_failure: true
+
+remote:yugabyte:
+  extends: .remote
+  variables:
+    ECHOES_TEST_DOCKER: "0"
+  rules:
+    - if: $ECHOES_TEST_YUGABYTE_URL
+  allow_failure: true

@@ -9,6 +9,9 @@ const { DEFAULT_CONFIG } = await import('../../lib/config.mjs');
 const { buildSessionStartContext } = await import('../../lib/inject.mjs');
 const { searchMemories } = await import('../../lib/search.mjs');
 
+const ROWS = Math.max(100, Number(process.env.PERF_ROWS) || 10000);
+const BUDGET_MS = Math.max(100, Number(process.env.PERF_BUDGET_MS) || 500);
+
 const db = await openDatabase(':memory:');
 const now = new Date().toISOString();
 
@@ -19,7 +22,7 @@ const INSERT = `INSERT INTO memories(
   ) VALUES (?, 'global', NULL, NULL, 'fact', ?, ?, ?, 0.8, 'active', 0, '[]', '{}', ?, ?, ?, 'agent', 0, 0, 0)`;
 
 await db.transaction(async (tx) => {
-  for (let index = 0; index < 10000; index += 1) {
+  for (let index = 0; index < ROWS; index += 1) {
     const id = `M:${index.toString(16).padStart(12, '0')}`;
     await tx.run(INSERT, [
       id,
@@ -42,15 +45,15 @@ await db.transaction(async (tx) => {
   ]);
 });
 
-test('Chinese search stays fast on 10k memories', async () => {
+test('Chinese search stays fast on a large corpus', async () => {
   const started = performance.now();
   const results = await searchMemories(db, { query: '部署', ngramScanLimit: 2000 });
   const elapsed = performance.now() - started;
   assert.ok(results.some((result) => result.memory.id === 'M:ffffffffffff'));
-  assert.ok(elapsed < 500, `Chinese search took ${elapsed.toFixed(1)}ms`);
+  assert.ok(elapsed < BUDGET_MS, `Chinese search took ${elapsed.toFixed(1)}ms`);
 });
 
-test('session-start rendering stays fast on 10k memories', async () => {
+test('session-start rendering stays fast on a large corpus', async () => {
   const started = performance.now();
   const result = await buildSessionStartContext(db, {
     sessionId: 'perf',
@@ -59,15 +62,15 @@ test('session-start rendering stays fast on 10k memories', async () => {
   });
   const elapsed = performance.now() - started;
   assert.ok(result.context);
-  assert.ok(elapsed < 500, `session-start took ${elapsed.toFixed(1)}ms`);
+  assert.ok(elapsed < BUDGET_MS, `session-start took ${elapsed.toFixed(1)}ms`);
 });
 
-test('Latin search stays fast on 10k memories', async () => {
+test('Latin search stays fast on a large corpus', async () => {
   const started = performance.now();
   const results = await searchMemories(db, { query: 'topic 42', ngramScanLimit: 2000 });
   const elapsed = performance.now() - started;
   assert.ok(results.length > 0);
-  assert.ok(elapsed < 500, `Latin search took ${elapsed.toFixed(1)}ms`);
+  assert.ok(elapsed < BUDGET_MS, `Latin search took ${elapsed.toFixed(1)}ms`);
 });
 
 test.after(async () => db.close());

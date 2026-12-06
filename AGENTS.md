@@ -5,11 +5,14 @@ Echoes is a Kimi Code plugin and standalone MCP server that gives coding agents 
 ## Commands
 
 ```bash
-npm test              # node --test test/*/*.test.mjs (files run in parallel; SQLite + local libSQL unit, hooks, MCP, CLI, e2e, manifest)
+npm test              # node scripts/run-tests.mjs (finds test/*/*.test.mjs; files run in parallel)
 npm run test:parallel # explicit 4-file concurrency cap
 npm run test:serial   # one file at a time for debugging shared-state failures
 npm run verify        # scripted smoke checks: manifest, hooks, Chinese search, MCP, CLI, libSQL
 npm run test:remote   # adapter scenarios; Docker starts pg/mysql/mariadb, other backends are env-gated
+npm run test:hosts    # generated host configs and per-host hook envelopes
+npm run bench         # deterministic retrieval benchmark; bench:write regenerates results
+npm run pack:check    # npm tarball contents
 node bin/echoes.mjs setup --status --json
 node bin/echoes.mjs storage --json
 node bin/echoes.mjs doctor --json
@@ -24,7 +27,7 @@ There is no build, lint or format step, and no runtime dependency for the defaul
 
 CLI subcommands live in one switch in `bin/echoes.mjs`: `setup`, `storage`, `doctor`, `mode`, `workspace`, `scan`, `list`, `search`, `get`, `add`, `edit`, `delete`, `stats`, `efficiency`, `profile`, `handoff`, `map`, `conflicts`, `outcome`, `export`, `import`, `log`, `history`, `injections`, `consolidate`, `backup`, `maintain`, `vacuum`, `help`. Whimsy aliases (`embrace`, `letgo`, `whoami`, `baton`, `pulse`, `remember`, `whisper`, `story`, `confess`) map onto those commands; add aliases in the same dispatch table, not as new logic.
 
-CI is `.gitlab-ci.yml`: `unit` runs `npm test` and `npm run verify` on `node:22`, `unit:node20` repeats them on `node:20` to exercise the libSQL SQLite fallback, and `remote:*` jobs start Postgres/MySQL/MariaDB service containers with `ECHOES_TEST_DOCKER=0`. Keep all green before pushing.
+CI is `.gitlab-ci.yml`: `unit` runs `npm test` and `npm run verify` on `node:22`, `unit:node20` repeats them on `node:20` to exercise the libSQL SQLite fallback, `remote:*` jobs start Postgres/MySQL/MariaDB service containers with `ECHOES_TEST_DOCKER=0`, and libSQL/CockroachDB/YugabyteDB jobs are env-gated and `allow_failure`. `.github/workflows/ci.yml` covers Node 20/22 on Linux, macOS and Windows. Keep all green before pushing.
 
 ## Layout
 
@@ -39,6 +42,7 @@ lib/graph.mjs           link-based ranking signal: confirmed-neighbour support, 
 lib/inject.mjs          builds <memory_context> blocks for hooks
 lib/workspace.mjs       single/team identity, visibility, roles and personal slots
 lib/hosts.mjs           host registry, payload normalization, per-host envelopes and config generation
+lib/embeddings.mjs      optional embedding provider, vector storage and semantic helpers
 lib/scope.mjs           global / project / session scope rules and enums
 lib/text.mjs            normalization, tokenization, CJK, Russian stemming, Dice similarity
 lib/sanitize.mjs        secret redaction, delimiter escaping, content hashing
@@ -72,8 +76,10 @@ lib/db/sql.mjs          ?-placeholder conversion, statement splitting, dialect h
 skills/                 plugin skills: memory/SKILL.md, setup/SKILL.md
 commands/               eighteen slash-command markdown files (map, embrace, reflect, ...)
 locales/                en-US, ru-RU, zh-CN interface strings and tryPrompts
+bench/                  deterministic corpus, metrics and generated results
+docs/                   host, benchmark, distribution and threat-model notes
 test/                   node:test suites by area (see Tests)
-scripts/                verify.mjs, test-remote.mjs, test-helpers.mjs
+scripts/                verify.mjs, test-remote.mjs, test-hosts.mjs, run-tests.mjs, pack-check.mjs, test-helpers.mjs
 SYSTEM.md               agent-facing memory protocol (max 32 KiB, enforced by tests)
 kimi.plugin.json        plugin manifest: hooks, MCP server, locales, interface
 .gitlab-ci.yml          unit (node:22) and remote database CI jobs
@@ -105,6 +111,8 @@ Plugin surface is pinned by `test/manifest/manifest.test.mjs`: five hooks in the
 - **Modes.** `lib/mode.mjs` defines the `memory` and `sovereign` presets. Hooks call `applyMode(loadConfig())` before behavior; `memory` disables auto-capture, evidence/confirmation and profile/map nudges and shrinks budgets, while `sovereign` is the default full behavior. `SessionStart` injects `<memory_mode>`; config writes go through `writeConfig`.
 - **Workspaces.** `lib/workspace.mjs` resolves identity from `ECHOES_WORKSPACE|USER|TEAM|ROLE` or `config.json` (`workspaceMode`, `userName`, `teamName`, `userRole`, `workspaceConfigured`). `single` leaves behavior unchanged; `team` adds `owner`, `team_id` and `visibility` to every write, filters reads through `visibilityWhere`, and enforces `canWrite` roles (`admin` all, `member` own and shared but no removals of others', `reader` none). Personal slots are suffixed per user (`profile.user.<user>`, `session.handoff.<user>`); `project.map` is shared. `claimLegacyMemories` moves `local` rows to the first team user. `SessionStart` emits `<memory_workspace_required>` until the mode is chosen.
 - **Hosts.** `lib/hosts.mjs` owns the adapter registry for `kimi`, `claude`, `codex`, `gemini`, `cursor` and `opencode`. Hooks call `readHookPayload(event)` and `emitHookOutput(host, event, text)`; never hand-build another host's envelope. `bin/hook.mjs <event> --host <id>` is the stable entry point generated configs use, and it sets `ECHOES_HOST`. Detection order is explicit env, payload markers, environment markers, then `kimi`. Claude/Codex use `hookSpecificOutput{hookEventName,additionalContext}`; their Stop uses top-level `{decision:"block",reason}`. Gemini uses `additionalContext` and `{decision:"deny",reason}` for AfterAgent. Cursor uses `additional_context` for sessionStart and `followup_message` for stop, and cannot inject prompt context. OpenCode V2 is a generated plain-object plugin (`{id,setup}`) that shells out to `bin/hook.mjs` and mutates `event.system`; its idle hook is experimental. `echoes init` only prints by default; `--write` merges JSON idempotently, preserves unrelated keys, and never rewrites Codex `config.toml` or JSONC. Adding a host means a registry entry, a config renderer, a test, and a docs row.
+- **Embeddings.** `lib/embeddings.mjs` is opt-in and dependency-free: Ollama `/api/embed` or an OpenAI-compatible `/v1/embeddings`, JSON vectors in the `embeddings` table (schema v7), cosine rerank inside `searchMemories` behind `embeddings.enabled`. Writes call `embedMemoryBestEffort` after commit; failures never fail the write. Providers time out and fall back to lexical retrieval. `echoes embed` backfills; `echoes efficiency` reports coverage. Do not make embeddings required for core memory.
+- **Benchmarks and packaging.** `bench/` is deterministic and must stay so: it seeds an in-memory database, runs `searchMemories` with `embeddings:false` for the lexical baseline, and optionally repeats with embeddings. `bench/results` is generated; regenerate with `npm run bench:write` when ranking changes. `scripts/pack-check.mjs` pins the published tarball contents; `scripts/run-tests.mjs` finds test files so `npm test` works on Windows.
 - **Contradictions.** `lib/conflicts.mjs` reports explicit `contradicts` links and possible opposite-polarity pairs. Resolution is explicit: `memory(action="update", supersedes=[...])`, or `memory(action="link", relation="contradicts")`; protected rules require user confirmation.
 - **Confirmation and redaction.** `lib/feedback.mjs` detects confirmation phrases alongside corrections; `lib/sanitize.mjs` covers token families and a conservative entropy check. Add new secret shapes with tests.
 
@@ -120,14 +128,14 @@ Plugin surface is pinned by `test/manifest/manifest.test.mjs`: five hooks in the
 
 - Tests import modules after setting `process.env.KIMI_CODE_HOME` (or `ECHOES_HOME`) to a fresh temp dir. Paths are resolved at call/import time, so never reuse a shared home across tests.
 - Use `test/*/*.test.mjs` naming and `node:test` + `node:assert/strict`. `scripts/test-helpers.mjs` provides `tempDir`, `runNode`, `readJsonl`. Suites are grouped by area: `test/lib` (modules), `test/hooks` (real hook scripts), `test/cli` (CLI via `runNode`), `test/server` (MCP JSON-RPC), `test/e2e` (hook-to-injection round trip), `test/maintenance`, `test/perf` (10k-row ranking budget), `test/remote` (Docker/env-gated adapters), `test/manifest` (plugin surface). Node runs files in parallel by default; use `npm run test:serial` for shared-state debugging.
-- Hook tests spawn the real script with JSON on stdin; MCP tests feed newline-delimited requests to `server/mcp.mjs`; CLI tests use `runNode`. `test/hooks/stop.test.mjs` exercises transcript parsing, failure evidence, project-map nudges and nudge dedup end to end. `test/lib/{project-map,doctor,history,hosts}.test.mjs` cover the newer slots, diagnostics and host envelopes; `test/hooks/hosts.test.mjs` runs the real hooks through `bin/hook.mjs` for every host, and `test/cli/init.test.mjs` pins config generation and idempotent merging.
+- Hook tests spawn the real script with JSON on stdin; MCP tests feed newline-delimited requests to `server/mcp.mjs`; CLI tests use `runNode`. `test/hooks/stop.test.mjs` exercises transcript parsing, failure evidence, project-map nudges and nudge dedup end to end. `test/lib/{project-map,doctor,history,hosts}.test.mjs` cover the newer slots, diagnostics and host envelopes; `test/hooks/hosts.test.mjs` runs the real hooks through `bin/hook.mjs` for every host, `test/cli/init.test.mjs` pins config generation/uninstall, `test/lib/opencode-plugin.test.mjs` drives the generated plugin with a fake `ctx`/storage, `test/lib/embeddings.test.mjs` uses a local HTTP server, and `test/bench/bench.test.mjs` pins the benchmark corpus and baseline.
 - `test/manifest/manifest.test.mjs` pins the exact hook order, eighteen command files, locale requirements, the single `memory` tool schema (including its action enum and size cap), the 32 KiB `SYSTEM.md` cap and the profile/handoff/conflicts/history/map/mode/workspace actions. Update it when the manifest surface intentionally changes.
 - Run `npm test` and `npm run verify` before declaring a change done. `ECHOES_SQLITE_BACKEND=libsql npm test` runs the whole suite through the SQLite fallback (CI does this on `node:20`); `test/lib/sqlite-backend.test.mjs` pins the adapter shape. Remote adapter changes need `npm run test:remote` (skips without Docker; `ECHOES_TEST_PG_URL`, `ECHOES_TEST_MYSQL_URL`, `ECHOES_TEST_MARIADB_URL`, `ECHOES_TEST_LIBSQL_URL` + `ECHOES_TEST_LIBSQL_TOKEN`, `ECHOES_TEST_COCKROACH_URL`, `ECHOES_TEST_YUGABYTE_URL` point at existing servers). Local libSQL `file:` is covered by `npm test`.
 
 ## Configuration and safety
 
 - Runtime config: `$ECHOES_HOME|$KIMI_CODE_HOME|~/.kimi-code/memory/config.json` (mode 0600) and `memory.db`. Env overrides: `ECHOES_DRIVER`, `ECHOES_DATABASE_URL`, `ECHOES_SQLITE_FILE`, `ECHOES_SQLITE_BACKEND` (`node` or `libsql`), `ECHOES_LIBSQL_URL`, `ECHOES_LIBSQL_AUTH_TOKEN`, `ECHOES_HOME`; legacy `KIMI_MEMORY_*` aliases still work.
-- `lib/config.mjs` holds `DEFAULT_CONFIG` (`mode: 'sovereign'`, `workspaceMode: 'single'`, `workspaceConfigured: false`, budgets, retention). Add new knobs there and read them through `loadConfig()` so mode presets and env overrides stay in one place.
+- `lib/config.mjs` holds `DEFAULT_CONFIG` (`mode: 'sovereign'`, `workspaceMode: 'single'`, `workspaceConfigured: false`, budgets, retention, `embeddings`). Add new knobs there and read them through `loadConfig()` so mode presets and env overrides stay in one place. `embeddings` is merged key-by-key; keep it that way so partial configs do not lose defaults.
 - Never print or store passwords or libSQL auth tokens. Keep the token separate from the URL (config `storage.libsql.authToken` or env), and note that `maskTarget`/`memory_storage` mask credentials and `authToken` query parameters; the setup wizard reads both without echo.
 - The SQLite driver (`node:sqlite`) is experimental; its stderr warning is expected. `node:sqlite` exists only on Node 22.5+, so `lib/db/sqlite.mjs` imports it dynamically and opens file databases through `@libsql/client` when it is missing; the adapter still reports `driver: 'sqlite'` and adds `backend: 'libsql'`. `:memory:` requires the native driver. `ECHOES_SQLITE_BACKEND=libsql` forces the fallback for tests.
 - Remote backends cannot back up, vacuum or use FTS; report `skipped` rather than pretending. Local libSQL `file:` uses `VACUUM INTO` like SQLite; libSQL/Turso relies on the provider and may lack FTS5, in which case search falls back to `LIKE` + character grams.

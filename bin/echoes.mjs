@@ -34,6 +34,7 @@ import { readProjectMap, clearProjectMap } from '../lib/project-map.mjs';
 import { scanRepository, formatScan } from '../lib/repo-scan.mjs';
 import { runMaintenance, backupDatabase, backfillGists } from '../lib/maintenance.mjs';
 import { efficiencyReport, formatEfficiency } from '../lib/efficiency.mjs';
+import { backfillEmbeddings } from '../lib/embeddings.mjs';
 import {
   setupStorage,
   checkStorage,
@@ -45,13 +46,14 @@ import {
   hostStatus,
   normalizeHostId,
   renderHostConfig,
+  uninstallHostConfig,
   writeHostConfig,
 } from '../lib/hosts.mjs';
 
 const BOOLEAN_FLAGS = new Set([
   'json', 'hard', 'pinned', 'include-inactive', 'ssl', 'status', 'check', 'migrate',
   'non-interactive', 'success', 'failure', 'clear', 'deep', 'gists', 'dry-run',
-  'write',
+  'write', 'uninstall',
 ]);
 
 function parseFlags(args) {
@@ -392,12 +394,13 @@ function commandCwd() {
 }
 
 function hostsCommand() {
-  const rows = hostStatus({ cwd: commandCwd() });
+  const scope = flags.scope === 'user' ? 'user' : 'project';
+  const rows = hostStatus({ scope, cwd: commandCwd() });
   if (flags.json) {
-    printJson({ hosts: rows });
+    printJson({ scope, hosts: rows });
     return;
   }
-  write('host         detected  configured  path');
+  write(`host         detected  configured  path (${scope})`);
   for (const row of rows) {
     const mark = row.detected ? '*' : ' ';
     const state = row.id === 'kimi' ? 'plugin' : (row.configured ? 'yes' : 'no');
@@ -411,9 +414,22 @@ async function initCommand() {
   if (!flags.host || flags.host === true) {
     throw new Error('echoes init requires --host claude|codex|gemini|cursor|opencode');
   }
+  if (flags.uninstall && flags.write) {
+    throw new Error('--uninstall and --write are mutually exclusive');
+  }
   const host = normalizeHostId(flags.host);
   const scope = flags.scope === 'user' ? 'user' : 'project';
   const result = renderHostConfig(host, { scope, cwd: commandCwd() });
+  if (flags.uninstall) {
+    const removed = uninstallHostConfig(result);
+    if (flags.json) printJson({ ...result, removed: removed.removed, skipped: removed.skipped });
+    else {
+      write(`removed from ${result.host} (${result.scope})`);
+      for (const file of removed.removed) write(`removed: ${file}`);
+      for (const file of removed.skipped) write(`skipped: ${file}`);
+    }
+    return;
+  }
   let written = [];
   if (flags.write) written = writeHostConfig(result).written;
 
@@ -449,7 +465,7 @@ Usage:
   echoes setup --check [--json]
   echoes storage [--json]
   echoes hosts [--json]
-  echoes init --host claude|codex|gemini|cursor|opencode [--scope project|user] [--write] [--cwd PATH] [--json]
+  echoes init --host claude|codex|gemini|cursor|opencode [--scope project|user] [--write|--uninstall] [--cwd PATH] [--json]
   echoes doctor [--deep] [--json]
   echoes mode [memory|sovereign] [--json]
   echoes workspace [--workspace single|team] [--user NAME] [--team TEAM] [--role admin|member|reader] [--json]
@@ -462,13 +478,14 @@ Usage:
   echoes delete <id> [--hard]
   echoes stats [--json]
   echoes efficiency [--days N] [--json]
+  echoes embed [--limit N] [--json]
   echoes profile [--json]
   echoes handoff [--clear] [--json]
   echoes map [--clear] [--json]
   echoes conflicts [--threshold N] [--limit N] [--json]
   echoes outcome <id> --success|--failure [--note N] [--json]
   echoes export [file] [--file F]
-  echoes import <file.jsonl>
+  echoes import <file> [--format jsonl|json]
   echoes log [id] [--limit N] [--json]
   echoes history [id] [--since ISO] [--limit N] [--json]
   echoes injections [--session S] [--limit N] [--json]
@@ -858,6 +875,17 @@ Whimsy:
         return;
       }
 
+      case 'embed': {
+        const result = await backfillEmbeddings(db, { config: loadConfig(), limit: numeric(flags.limit) });
+        if (flags.json) printJson(result);
+        else if (!result.enabled) {
+          write('embeddings are disabled; set "embeddings": { "enabled": true } in config.json');
+        } else {
+          write(`embedded ${result.embedded}, failed ${result.failed}, model ${result.model}`);
+        }
+        return;
+      }
+
       case 'efficiency': {
         const report = await efficiencyReport(db, { days: numeric(flags.days) ?? 0 });
         if (flags.json) printJson(report);
@@ -898,12 +926,31 @@ Whimsy:
 
       case 'import': {
         const file = positional[0] || flags.file;
-        if (!file) throw new Error('usage: echoes import <file.jsonl>');
-        const lines = fs.readFileSync(file, 'utf8').split('\n').filter(Boolean);
+        if (!file) throw new Error('usage: echoes import <file> [--format jsonl|json]');
+        const format = String(flags.format || 'jsonl').toLowerCase();
+        if (format !== 'jsonl' && format !== 'json') {
+          throw new Error(`unknown import format: ${format} (expected jsonl or json)`);
+        }
+        const raw = fs.readFileSync(file, 'utf8');
+        const records = format === 'json'
+          ? JSON.parse(raw)
+          : raw.split('\n').filter(Boolean).map((line) => JSON.parse(line));
+        if (!Array.isArray(records)) throw new Error('JSON import must be an array of records');
         let imported = 0;
         let skipped = 0;
-        for (const line of lines) {
-          const result = await importMemory(db, JSON.parse(line));
+        for (const entry of records) {
+          const record = typeof entry === 'string'
+            ? { body: entry }
+            : {
+              ...(entry && typeof entry === 'object' ? entry : {}),
+              body: entry?.body ?? entry?.content ?? entry?.memory ?? entry?.text,
+            };
+          if (!record.body) {
+            skipped += 1;
+            continue;
+          }
+          if (!record.title) record.title = record.body;
+          const result = await importMemory(db, record);
           if (result.imported) imported += 1;
           else skipped += 1;
         }

@@ -18,7 +18,16 @@ test('echoes hosts lists every supported host', () => {
   const result = run(['hosts', '--json']);
   assert.equal(result.status, 0);
   const payload = JSON.parse(result.stdout);
+  assert.equal(payload.scope, 'project');
   assert.deepEqual(payload.hosts.map((host) => host.id), ['kimi', 'claude', 'codex', 'gemini', 'cursor', 'opencode']);
+});
+
+test('echoes hosts supports user scope', () => {
+  const result = run(['hosts', '--scope', 'user', '--json']);
+  assert.equal(result.status, 0);
+  const payload = JSON.parse(result.stdout);
+  assert.equal(payload.scope, 'user');
+  assert.ok(payload.hosts.find((host) => host.id === 'claude').configPath.endsWith(path.join('.claude', 'settings.json')));
 });
 
 test('echoes init prints a host config without writing', () => {
@@ -63,6 +72,39 @@ test('echoes init --host opencode writes a plugin and MCP config', () => {
   const config = JSON.parse(fs.readFileSync(path.join(project, 'opencode.json'), 'utf8'));
   assert.equal(config.mcp.servers.echoes.type, 'local');
   assert.ok(config.mcp.servers.echoes.command[0].endsWith('node') || config.mcp.servers.echoes.command[0] === 'node');
+});
+
+test('echoes init --uninstall removes only Echoes entries', () => {
+  const dir = tempDir('echoes-uninstall-');
+  run(['init', '--host', 'claude', '--cwd', dir, '--write', '--json']);
+
+  const settings = path.join(dir, '.claude/settings.json');
+  const data = JSON.parse(fs.readFileSync(settings, 'utf8'));
+  data.hooks.SessionStart.push({ hooks: [{ type: 'command', command: 'echo custom' }] });
+  fs.writeFileSync(settings, JSON.stringify(data, null, 2));
+
+  const first = run(['init', '--host', 'claude', '--cwd', dir, '--uninstall', '--json']);
+  assert.equal(first.status, 0);
+  const saved = JSON.parse(fs.readFileSync(settings, 'utf8'));
+  assert.equal(saved.hooks.SessionStart.length, 1);
+  assert.equal(saved.hooks.SessionStart[0].hooks[0].command, 'echo custom');
+  assert.equal(saved.hooks.Stop, undefined);
+
+  const second = run(['init', '--host', 'claude', '--cwd', dir, '--uninstall', '--json']);
+  assert.equal(second.status, 0);
+});
+
+test('echoes init --uninstall removes the OpenCode plugin', () => {
+  const dir = tempDir('echoes-uninstall-opencode-');
+  run(['init', '--host', 'opencode', '--cwd', dir, '--write', '--json']);
+  const plugin = path.join(dir, '.opencode/plugins/echoes.js');
+  assert.equal(fs.existsSync(plugin), true);
+
+  const result = run(['init', '--host', 'opencode', '--cwd', dir, '--uninstall', '--json']);
+  assert.equal(result.status, 0);
+  assert.equal(fs.existsSync(plugin), false);
+  const config = JSON.parse(fs.readFileSync(path.join(dir, 'opencode.json'), 'utf8'));
+  assert.equal(config.mcp, undefined);
 });
 
 test('echoes init refuses Kimi and missing hosts', () => {

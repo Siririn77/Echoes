@@ -7,6 +7,7 @@ import { tempDir } from '../../scripts/test-helpers.mjs';
 const {
   HOST_IDS,
   detectHost,
+  clampContext,
   hookOutput,
   hostEventName,
   mergeHostConfig,
@@ -103,6 +104,14 @@ test('hookOutput emits the exact envelope for each host', () => {
   assert.equal(hookOutput('cursor', 'user-prompt', 'ctx'), null);
   assert.equal(hookOutput('opencode', 'session-start', 'ctx'), null);
   assert.equal(hookOutput('claude', 'stop', ''), null);
+});
+
+test('clampContext respects the per-host context budget', () => {
+  const long = `<memory_context>\n${'x'.repeat(20000)}\n</memory_context>`;
+  const clamped = clampContext(long, 'claude');
+  assert.ok(clamped.length <= 10000);
+  assert.ok(clamped.endsWith('…'));
+  assert.equal(clampContext('short', 'claude'), 'short');
 });
 
 test('mergeHostConfig deep-merges and deduplicates arrays', () => {

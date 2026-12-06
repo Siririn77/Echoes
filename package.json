@@ -1,6 +1,6 @@
 {
   "name": "echoes-mcp",
-  "version": "0.19.0",
+  "version": "0.20.0",
   "license": "MIT",
   "type": "module",
   "description": "Persistent, outcome-learning memory for coding agents (MCP) on SQLite, libSQL/Turso, PostgreSQL, MySQL and MariaDB.",
@@ -8,11 +8,16 @@
     "node": ">=20.11"
   },
   "scripts": {
-    "test": "node --test test/*/*.test.mjs",
-    "test:parallel": "node --test --test-concurrency=4 test/*/*.test.mjs",
-    "test:serial": "node --test --test-concurrency=1 test/*/*.test.mjs",
+    "test": "node scripts/run-tests.mjs",
+    "test:parallel": "node scripts/run-tests.mjs 4",
+    "test:serial": "node scripts/run-tests.mjs 1",
     "test:remote": "node scripts/test-remote.mjs",
-    "verify": "node scripts/verify.mjs"
+    "verify": "node scripts/verify.mjs",
+    "bench": "node bench/run.mjs",
+    "bench:write": "node bench/run.mjs --write",
+    "test:hosts": "node scripts/test-hosts.mjs",
+    "pack:check": "node scripts/pack-check.mjs",
+    "perf:100k": "node scripts/perf-100k.mjs"
   },
   "dependencies": {
     "@libsql/client": "^0.18.0",
@@ -22,5 +27,32 @@
   "bin": {
     "echoes": "./bin/echoes.mjs",
     "memoryctl": "./bin/memoryctl.mjs"
+  },
+  "files": [
+    "bin",
+    "lib",
+    "hooks",
+    "commands",
+    "skills",
+    "locales",
+    "server",
+    "scripts",
+    "bench",
+    "SYSTEM.md",
+    "README.md",
+    "LICENSE",
+    "kimi.plugin.json",
+    "docs"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://gitrepos.olivegridinc.com/navia/echoes.git"
+  },
+  "homepage": "https://gitrepos.olivegridinc.com/navia/echoes#readme",
+  "bugs": {
+    "url": "https://gitrepos.olivegridinc.com/navia/echoes/-/issues"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }
