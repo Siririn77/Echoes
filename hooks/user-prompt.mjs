@@ -1,5 +1,6 @@
 import { openDatabase } from '../lib/db.mjs';
 import { loadConfig } from '../lib/config.mjs';
+import { applyMode } from '../lib/mode.mjs';
 import { projectIdentity, readActiveProject } from '../lib/paths.mjs';
 import { buildPromptContext } from '../lib/inject.mjs';
 import { detectCorrection, detectConfirmation } from '../lib/feedback.mjs';
@@ -31,7 +32,7 @@ try {
     const sessionId = payload.session_id || payload.sessionId || marker?.sessionId || null;
 
     const db = await openDatabase();
-    const config = loadConfig();
+    const config = applyMode(loadConfig());
     const { context } = await buildPromptContext(db, {
       sessionId,
       projectId: project.projectId,
@@ -42,7 +43,9 @@ try {
     await db.close();
 
     const correction = detectCorrection(prompt);
-    const confirmation = !correction.isCorrection && detectConfirmation(prompt).isConfirmation;
+    const confirmation = config.mode === 'sovereign'
+      && !correction.isCorrection
+      && detectConfirmation(prompt).isConfirmation;
     const feedback = correction.isCorrection
       ? [
         '<memory_feedback source="echoes" purpose="correction">',

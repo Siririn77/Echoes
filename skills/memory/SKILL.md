@@ -33,6 +33,8 @@ Use these workflows when the user asks what you remember, wants to correct a sto
 8. Use `memory_handoff` to save a 5–8 line handoff (goal, done, next, blockers) at the end of a task or before compaction; call `action="clear"` when the task is finished.
 9. Use `memory_conflicts` to review explicit `contradicts` links and possible pairs; resolve with `memory_update(supersedes)` or `memory_link(src, dst, "contradicts")`, and never supersede protected rules without confirmation.
 10. When `<memory_feedback purpose="confirmation">` arrives, record `memory_outcome(success)` for the memory that helped.
+11. Use `memory_project_map` for the compact project map, `memory_history` for field-level diffs, and refresh the map when `<project_map_update>` says code changed.
+12. Use `memory_mode` to read or set the aggressiveness mode (`memory` or `sovereign`); change it only when the user explicitly asks.
 
 ## Cleanup
 

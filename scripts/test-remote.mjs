@@ -23,13 +23,13 @@ function run(name, args) {
   return name;
 }
 
-async function waitFor(driver, url, label, timeoutMs = 120000) {
+async function waitFor(driver, url, label, timeoutMs = 120000, authToken = undefined) {
   const { openDatabase } = await import('../lib/db/index.mjs');
   const deadline = Date.now() + timeoutMs;
   let lastError = null;
   while (Date.now() < deadline) {
     try {
-      const db = await openDatabase({ driver, url });
+      const db = await openDatabase({ driver, url, authToken });
       try {
         await db.get('SELECT 1 AS ok');
       } finally {
@@ -76,6 +76,19 @@ const tag = String(process.pid);
 try {
   if (provided) {
     console.log('Using the server URLs from the environment; Docker containers are not started.');
+    const providedBackends = [
+      ['ECHOES_TEST_PG_URL', 'postgres', 'PostgreSQL'],
+      ['ECHOES_TEST_COCKROACH_URL', 'postgres', 'CockroachDB'],
+      ['ECHOES_TEST_YUGABYTE_URL', 'postgres', 'YugabyteDB'],
+      ['ECHOES_TEST_MYSQL_URL', 'mysql', 'MySQL'],
+      ['ECHOES_TEST_MARIADB_URL', 'mariadb', 'MariaDB'],
+      ['ECHOES_TEST_LIBSQL_URL', 'libsql', 'libSQL'],
+    ].filter(([envName]) => process.env[envName]);
+
+    for (const [envName, driver, label] of providedBackends) {
+      console.log(`Waiting for ${label}...`);
+      await waitFor(driver, process.env[envName], label, 120000, process.env.ECHOES_TEST_LIBSQL_TOKEN);
+    }
   }
   if (!provided && !process.env.ECHOES_TEST_PG_URL) {
     const name = `echoes-pg-${tag}`;

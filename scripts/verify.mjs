@@ -35,11 +35,16 @@ function runNode(script, { args = [], input = '', env = {}, cwd = root } = {}) {
 }
 
 const { openDatabase } = await import('../lib/db.mjs');
-const { addMemory, recordOutcome, recordInjection, memoryStats } = await import('../lib/store.mjs');
+const { addMemory, updateMemory, recordOutcome, recordInjection, memoryStats } = await import('../lib/store.mjs');
 const { saveProfile } = await import('../lib/profile.mjs');
 const { saveHandoff } = await import('../lib/handoff.mjs');
 const { conflictReport } = await import('../lib/conflicts.mjs');
 const { redactSecrets } = await import('../lib/sanitize.mjs');
+const { saveProjectMap } = await import('../lib/project-map.mjs');
+const { runDoctor } = await import('../lib/doctor.mjs');
+const { memoryHistory } = await import('../lib/history.mjs');
+const { pruneEvents, pruneInjections } = await import('../lib/maintenance.mjs');
+const { DEFAULT_CONFIG } = await import('../lib/config.mjs');
 const { searchMemories } = await import('../lib/search.mjs');
 const { projectIdFromCwd } = await import('../lib/paths.mjs');
 
@@ -358,6 +363,75 @@ await check('handoff, conflicts, redaction and confirmation work', async () => {
 
   const redacted = redactSecrets('glpat-6GzXh5zSHX4xP2rTZ4Ebk286MQp1OjIH.01.0w0jsb5oe');
   assert(!redacted.includes('glpat-'), 'GitLab token was not redacted');
+});
+
+await check('doctor, history and project map work', async () => {
+  const db = await openDatabase();
+  try {
+    const memory = (await addMemory(db, {
+      body: 'History target old body.',
+      title: 'History target old',
+      scope: 'global',
+      importance: 0.6,
+    })).memory;
+    await updateMemory(db, memory.id, {
+      body: 'History target new body.',
+      title: 'History target new',
+      importance: 0.8,
+    });
+    const events = await memoryHistory(db, { id: memory.id });
+    assert(
+      events.some((event) => event.action === 'update'
+        && event.changes.some((change) => change.field === 'title' && change.after === 'History target new')),
+      'history diff is missing',
+    );
+
+    await saveProjectMap(db, {
+      projectId,
+      body: '# Project map\n## Layout\nlib/ — core\n## Commands\nnpm test',
+    });
+    const doctor = await runDoctor(db, { config: DEFAULT_CONFIG, projectId });
+    assert(doctor.ok, `doctor is not ok: ${JSON.stringify(doctor.warnings)}`);
+    assert(doctor.schemaVersion === doctor.expectedSchemaVersion, 'schema version mismatch');
+  } finally {
+    await db.close();
+  }
+
+  const session = runNode(path.join(root, 'hooks/session-start.mjs'), {
+    env: { KIMI_CODE_HOME: home },
+    input: JSON.stringify({ session_id: 'verify-map', cwd: project, source: 'startup' }),
+  });
+  assert(session.status === 0, session.stderr);
+  const context = JSON.parse(session.stdout.trim()).hookSpecificOutput.additionalContext;
+  assert(context.includes('<project_map'), 'project map was not injected');
+  assert(context.includes('lib/ — core'), 'project map body missing');
+  assert(!context.includes('<project_map_required>'), 'project map nudge is still present');
+
+  const cliDoctor = runNode(path.join(root, 'bin/echoes.mjs'), {
+    args: ['doctor', '--json'],
+    env: { KIMI_CODE_HOME: home },
+  });
+  assert(cliDoctor.status === 0, cliDoctor.stderr);
+  assert(JSON.parse(cliDoctor.stdout).ok, 'CLI doctor is not ok');
+});
+
+await check('prune removes old events and injections', async () => {
+  const db = await openDatabase();
+  try {
+    const old = new Date(Date.now() - 120 * 86400000).toISOString();
+    const fresh = new Date().toISOString();
+    await db.prepare("INSERT INTO events(memory_id, action, before_json, after_json, actor, ts) VALUES (NULL, 'verify_old', NULL, NULL, 'verify', ?)").run(old);
+    await db.prepare("INSERT INTO events(memory_id, action, before_json, after_json, actor, ts) VALUES (NULL, 'verify_new', NULL, NULL, 'verify', ?)").run(fresh);
+    await db.prepare("INSERT INTO injections(session_id, reason, memory_ids, bytes, prompt_hash, ts) VALUES ('verify-old', 'user_prompt', '[]', 0, NULL, ?)").run(old);
+    await db.prepare("INSERT INTO injections(session_id, reason, memory_ids, bytes, prompt_hash, ts) VALUES ('verify-new', 'user_prompt', '[]', 0, NULL, ?)").run(fresh);
+
+    assert((await pruneEvents(db, { retentionDays: 30 })) >= 1, 'old event was not pruned');
+    assert((await pruneInjections(db, { retentionDays: 30 })) >= 1, 'old injection was not pruned');
+    assert(Number((await db.get("SELECT COUNT(*) AS n FROM events WHERE action = 'verify_new'")).n) === 1, 'fresh event was removed');
+    assert(Number((await db.get("SELECT COUNT(*) AS n FROM injections WHERE session_id = 'verify-new'")).n) === 1, 'fresh injection was removed');
+  } finally {
+    await db.close();
+  }
 });
 
 await check('CLI stats reads the same database', () => {

@@ -63,6 +63,77 @@ test('handoff and conflicts report an empty state', () => {
   assert.equal(typeof report.counts.possible, 'number');
 });
 
+test('doctor, project map and history respond', () => {
+  const doctor = cli(['doctor', '--json']);
+  assert.equal(doctor.status, 0, doctor.stderr);
+  const report = JSON.parse(doctor.stdout);
+  assert.equal(report.ok, true);
+  assert.equal(typeof report.schemaVersion, 'number');
+
+  const map = cli(['map', '--json']);
+  assert.equal(map.status, 0, map.stderr);
+  assert.equal(JSON.parse(map.stdout).map, null);
+
+  const history = cli(['history', '--json']);
+  assert.equal(history.status, 0, history.stderr);
+  const payload = JSON.parse(history.stdout);
+  assert.ok(Array.isArray(payload.events));
+  assert.ok(payload.count >= 1);
+});
+
+test('whimsy aliases map to canonical commands', () => {
+  const embrace = cli(['embrace', '--json']);
+  assert.equal(embrace.status, 0, embrace.stderr);
+  assert.equal(JSON.parse(embrace.stdout).map, null);
+
+  const whoami = cli(['whoami', '--json']);
+  assert.equal(whoami.status, 0, whoami.stderr);
+  assert.equal(JSON.parse(whoami.stdout).complete, false);
+
+  const baton = cli(['baton', '--json']);
+  assert.equal(baton.status, 0, baton.stderr);
+  assert.equal(JSON.parse(baton.stdout).handoff, null);
+
+  const pulse = cli(['pulse', '--json']);
+  assert.equal(pulse.status, 0, pulse.stderr);
+  assert.equal(JSON.parse(pulse.stdout).ok, true);
+
+  const story = cli(['story', '--json']);
+  assert.equal(story.status, 0, story.stderr);
+  assert.ok(JSON.parse(story.stdout).total >= 1);
+
+  const whisper = cli(['whisper', 'pnpm', '--json']);
+  assert.equal(whisper.status, 0, whisper.stderr);
+  assert.ok(Array.isArray(JSON.parse(whisper.stdout)));
+
+  const remember = cli(['remember', 'Whimsy alias memory', '--scope', 'global', '--json']);
+  assert.equal(remember.status, 0, remember.stderr);
+  const remembered = JSON.parse(remember.stdout).memory.id;
+
+  const letgo = cli(['letgo', remembered, '--json']);
+  assert.equal(letgo.status, 0, letgo.stderr);
+  assert.equal(JSON.parse(letgo.stdout).deleted, true);
+
+  const confess = cli(['confess', '--json']);
+  assert.equal(confess.status, 0, confess.stderr);
+  assert.equal(typeof JSON.parse(confess.stdout).counts.possible, 'number');
+});
+
+test('mode switches between memory and sovereign', () => {
+  const initial = cli(['mode', '--json']);
+  assert.equal(initial.status, 0, initial.stderr);
+  assert.equal(JSON.parse(initial.stdout).mode, 'sovereign');
+
+  const setMemory = cli(['mode', 'memory', '--json']);
+  assert.equal(setMemory.status, 0, setMemory.stderr);
+  assert.equal(JSON.parse(setMemory.stdout).mode, 'memory');
+  assert.equal(JSON.parse(cli(['mode', '--json']).stdout).mode, 'memory');
+
+  const setSovereign = cli(['mode', 'sovereign', '--json']);
+  assert.equal(setSovereign.status, 0, setSovereign.stderr);
+  assert.equal(JSON.parse(cli(['mode', '--json']).stdout).mode, 'sovereign');
+});
+
 test('stats reports counts', () => {
   const result = cli(['stats', '--json']);
   assert.equal(result.status, 0, result.stderr);

@@ -9,6 +9,7 @@ const { DEFAULT_CONFIG } = await import('../../lib/config.mjs');
 const { addMemory } = await import('../../lib/store.mjs');
 const { buildSessionStartContext, buildPromptContext } = await import('../../lib/inject.mjs');
 const { saveHandoff } = await import('../../lib/handoff.mjs');
+const { saveProjectMap } = await import('../../lib/project-map.mjs');
 
 const db = await openDatabase();
 const projectId = 'aaaabbbbcccc';
@@ -203,6 +204,21 @@ test('stale handoff is marked with a warning', async () => {
   const result = await buildSessionStartContext(db, { ...context, config });
   assert.match(result.context, /stale="true"/);
   assert.match(result.context, /may be out of date/);
+});
+
+test('project map is injected before handoff and main, not duplicated', async () => {
+  const map = await saveProjectMap(db, {
+    projectId,
+    body: '# Project map\n## Layout\nlib/ — core\n## Commands\nnpm test',
+  });
+  const result = await buildSessionStartContext(db, { ...context, config });
+
+  assert.match(result.context, /<project_map[^>]*stale="false"/);
+  assert.ok(result.context.includes('lib/ — core'));
+  assert.ok(result.ids.includes(map.memory.id));
+  assert.equal((result.context.match(/# Project map/g) || []).length, 1);
+  assert.ok(result.context.indexOf('<project_map') < result.context.indexOf('<session_handoff'));
+  assert.ok(result.context.indexOf('<project_map') < result.context.indexOf('<main_memories'));
 });
 
 test.after(async () => db.close());

@@ -5,11 +5,15 @@ Echoes is a Kimi Code plugin and standalone MCP server that gives agents persist
 ## Commands
 
 ```bash
-npm test              # node --test test/*/*.test.mjs (SQLite + local libSQL unit, hooks, MCP, CLI, e2e, manifest)
+npm test              # node --test test/*/*.test.mjs (files run in parallel; SQLite + local libSQL unit, hooks, MCP, CLI, e2e, manifest)
+npm run test:parallel # explicit 4-file concurrency cap
+npm run test:serial   # one file at a time for debugging shared-state failures
 npm run verify        # scripted smoke checks: manifest, hooks, Chinese search, MCP, CLI, libSQL
 npm run test:remote   # adapter scenarios; Docker starts pg/mysql/mariadb, other backends are env-gated
 node bin/echoes.mjs setup --status --json
 node bin/echoes.mjs storage --json
+node bin/echoes.mjs doctor --json
+node bin/echoes.mjs history --json
 ```
 
 There is no build, lint or format step, and no runtime dependency for the default SQLite path. `@libsql/client`, `pg` and `mysql2` are optional imports loaded only by their adapters.
@@ -34,6 +38,10 @@ lib/evidence.mjs        deterministic failure signals, repeated prompts, nudge d
 lib/profile.mjs         personality snapshot slots, save/read helpers, session nudge
 lib/handoff.mjs         project session handoff slot, TTL/stale, compose/clear
 lib/conflicts.mjs       contradiction pairs, explicit links and review report
+lib/project-map.mjs     compact project map slot, stale handling, update nudge
+lib/history.mjs         audit events with field-level before/after diffs
+lib/doctor.mjs          health report: schema, permissions, profile, handoff, map, backups
+lib/mode.mjs            memory/sovereign presets, mode block and status
 lib/episodes.mjs        raw session episode capture and distillation markers
 lib/maintenance.mjs     expiry, decay, archive, dedupe, backups, prune
 lib/paths.mjs           home dir, SQLite/config paths, git project identity
@@ -66,6 +74,9 @@ kimi.plugin.json        plugin manifest: hooks, MCP server, locales, interface
 
 - **Personality snapshot.** Profile sections are global memories with slot keys `profile.user`, `profile.agent` and `profile.workstyle`, saved through `lib/profile.mjs` (`saveProfile`) with `pinned`, `protected`, importance 0.95 and `trust: user`. `profileStatus` reports missing sections; `SessionStart` emits `<memory_profile_required>` while incomplete unless `profileNudge` is false. Read and save through the `memory_profile` tool; do not hand-build the slot keys.
 - **Session handoff.** `lib/handoff.mjs` owns the project-scoped `session.handoff` slot: TTL, staleness, compose/clear. `buildSessionStartContext` injects it as `<session_handoff>` before main memories and excludes it from the normal secondary list. Save through `memory_handoff`; never duplicate the slot.
+- **Project map.** `lib/project-map.mjs` owns the project-scoped `project.map` slot: compact map, staleness, update nudge. It is pinned and protected, injected first as `<project_map>`, and excluded from the normal secondary list. `Stop` emits `<project_map_update>` when `Edit`/`Write`/`MultiEdit` touches a code or config path. Save through `memory_project_map`; keep it under the configured cap.
+- **History and doctor.** `lib/history.mjs` parses `events` into field-level diffs; `lib/doctor.mjs` aggregates connection, schema, permissions, profile, handoff, map, backups, failed memories and raw episodes. `echoes doctor` is the operator entry point.
+- **Modes.** `lib/mode.mjs` defines the `memory` and `sovereign` presets. Hooks call `applyMode(loadConfig())` before behavior; `memory` disables auto-capture, evidence/confirmation and profile/map nudges and shrinks budgets, while `sovereign` is the default full behavior. `SessionStart` injects `<memory_mode>`; config writes go through `writeConfig`.
 - **Contradictions.** `lib/conflicts.mjs` reports explicit `contradicts` links and possible opposite-polarity pairs. Resolution is explicit: `memory_update` with `supersedes`, or `memory_link(..., "contradicts")`; protected rules require user confirmation.
 - **Confirmation and redaction.** `lib/feedback.mjs` detects confirmation phrases alongside corrections; `lib/sanitize.mjs` covers token families and a conservative entropy check. Add new secret shapes with tests.## Conventions
 
@@ -79,8 +90,8 @@ kimi.plugin.json        plugin manifest: hooks, MCP server, locales, interface
 
 - Tests import modules after setting `process.env.KIMI_CODE_HOME` (or `ECHOES_HOME`) to a fresh temp dir. Paths are resolved at call/import time, so never reuse a shared home across tests.
 - Use `test/*/*.test.mjs` naming and `node:test` + `node:assert/strict`. `scripts/test-helpers.mjs` provides `tempDir`, `runNode`, `readJsonl`.
-- Hook tests spawn the real script with JSON on stdin; MCP tests feed newline-delimited requests to `server/mcp.mjs`; CLI tests use `runNode`. `test/hooks/stop.test.mjs` exercises transcript parsing, failure evidence and nudge dedup end to end.
-- `test/manifest/manifest.test.mjs` pins the exact hook order, ten command files, locale requirements, `memory_expand` limits, the 32 KiB `SYSTEM.md` cap and the profile/handoff/conflicts tools. Update it when the manifest surface intentionally changes.
+- Hook tests spawn the real script with JSON on stdin; MCP tests feed newline-delimited requests to `server/mcp.mjs`; CLI tests use `runNode`. `test/hooks/stop.test.mjs` exercises transcript parsing, failure evidence, project-map nudges and nudge dedup end to end. `test/lib/{project-map,doctor,history}.test.mjs` cover the newer slots and diagnostics.
+- `test/manifest/manifest.test.mjs` pins the exact hook order, seventeen command files, locale requirements, `memory_expand` limits, the 32 KiB `SYSTEM.md` cap and the profile/handoff/conflicts/history/map/mode tools. Update it when the manifest surface intentionally changes.
 - Run `npm test` and `npm run verify` before declaring a change done. Remote adapter changes need `npm run test:remote` (skips without Docker; `ECHOES_TEST_PG_URL`, `ECHOES_TEST_MYSQL_URL`, `ECHOES_TEST_MARIADB_URL`, `ECHOES_TEST_LIBSQL_URL` + `ECHOES_TEST_LIBSQL_TOKEN`, `ECHOES_TEST_COCKROACH_URL`, `ECHOES_TEST_YUGABYTE_URL` point at existing servers). Local libSQL `file:` is covered by `npm test`.
 
 ## Configuration and safety

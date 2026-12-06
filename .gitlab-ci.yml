@@ -1,0 +1,57 @@
+stages:
+  - test
+
+default:
+  image: node:22
+  before_script:
+    - npm ci
+
+unit:
+  stage: test
+  script:
+    - npm test
+    - npm run verify
+
+.remote:
+  stage: test
+  script:
+    - npm run test:remote
+  variables:
+    ECHOES_TEST_DOCKER: "0"
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH
+
+remote:postgres:
+  extends: .remote
+  services:
+    - name: postgres:16
+      alias: postgres
+  variables:
+    POSTGRES_PASSWORD: kimimem
+    POSTGRES_DB: echoes
+    ECHOES_TEST_PG_URL: postgres://postgres:kimimem@postgres:5432/echoes
+
+remote:mysql:
+  extends: .remote
+  services:
+    - name: mysql:8
+      alias: mysql
+  variables:
+    MYSQL_ROOT_PASSWORD: kimimem
+    MYSQL_DATABASE: echoes
+    MYSQL_USER: kimi
+    MYSQL_PASSWORD: kimimem
+    ECHOES_TEST_MYSQL_URL: mysql://kimi:kimimem@mysql:3306/echoes
+
+remote:mariadb:
+  extends: .remote
+  services:
+    - name: mariadb:11
+      alias: mariadb
+  variables:
+    MARIADB_ROOT_PASSWORD: kimimem
+    MARIADB_DATABASE: echoes
+    MARIADB_USER: kimi
+    MARIADB_PASSWORD: kimimem
+    ECHOES_TEST_MARIADB_URL: mariadb://kimi:kimimem@mariadb:3306/echoes

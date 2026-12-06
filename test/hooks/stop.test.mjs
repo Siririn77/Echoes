@@ -63,6 +63,13 @@ function tool(isError, output) {
   };
 }
 
+function toolCall(name, args, turnId = '1') {
+  return {
+    type: 'context.append_loop_event',
+    event: { type: 'tool.call', toolCallId: `call-${name}-${turnId}`, name, turnId, args },
+  };
+}
+
 function runStop(payload) {
   return runNode(path.join(repoRoot, 'hooks/stop.mjs'), {
     env: { KIMI_CODE_HOME: home },
@@ -145,6 +152,62 @@ test('repeated prompts are detected across transcripts in one session', () => {
   assert.equal(result.status, 0);
   const context = JSON.parse(result.stdout.trim()).hookSpecificOutput.additionalContext;
   assert.match(context, /asked something very similar/);
+});
+
+test('code edits trigger a project map update nudge', () => {
+  const transcript = writeTranscript('map-edit.jsonl', [
+    user('update the app'),
+    toolCall('Edit', { path: 'src/app.js' }),
+    assistant('Done.'),
+  ]);
+  const result = runStop({
+    session_id: 'stop-map',
+    cwd: projectDir,
+    transcript_path: transcript,
+  });
+  assert.equal(result.status, 0);
+  const context = JSON.parse(result.stdout.trim()).hookSpecificOutput.additionalContext;
+  assert.match(context, /<project_map_update>/);
+  assert.match(context, /src\/app\.js/);
+});
+
+test('prose edits do not trigger the project map nudge', () => {
+  const transcript = writeTranscript('map-prose.jsonl', [
+    user('update the docs'),
+    toolCall('Write', { path: 'README.md' }),
+    assistant('Done.'),
+  ]);
+  const result = runStop({
+    session_id: 'stop-map-prose',
+    cwd: projectDir,
+    transcript_path: transcript,
+  });
+  assert.equal(result.status, 0);
+  assert.equal(result.stdout.trim(), '');
+});
+
+test('memory mode does not emit failure evidence', () => {
+  const passiveHome = tempDir();
+  fs.mkdirSync(path.join(passiveHome, 'memory'), { recursive: true });
+  fs.writeFileSync(
+    path.join(passiveHome, 'memory', 'config.json'),
+    JSON.stringify({ storage: { driver: 'sqlite' }, mode: 'memory' }),
+    { mode: 0o600 },
+  );
+  const transcript = writeTranscript('passive-failure.jsonl', [
+    user('run the memory tests'),
+    tool(true, 'Command failed with exit code: 2.'),
+  ]);
+  const result = runNode(path.join(repoRoot, 'hooks/stop.mjs'), {
+    env: { KIMI_CODE_HOME: passiveHome },
+    input: JSON.stringify({
+      session_id: 'stop-passive',
+      cwd: projectDir,
+      transcript_path: transcript,
+    }),
+  });
+  assert.equal(result.status, 0);
+  assert.equal(result.stdout.trim(), '');
 });
 
 test('malformed transcripts fail open', () => {

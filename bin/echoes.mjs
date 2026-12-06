@@ -2,7 +2,8 @@
 import fs from 'node:fs';
 import { createInterface } from 'node:readline/promises';
 import { openDatabase, storageStatus, maskTarget } from '../lib/db.mjs';
-import { loadConfig } from '../lib/config.mjs';
+import { loadConfig, writeConfig } from '../lib/config.mjs';
+import { MEMORY_MODES, modeStatus } from '../lib/mode.mjs';
 import { dbPath, projectIdFromCwd } from '../lib/paths.mjs';
 import {
   addMemory,
@@ -19,6 +20,9 @@ import { searchMemories, findNearDuplicates } from '../lib/search.mjs';
 import { profileStatus } from '../lib/profile.mjs';
 import { readHandoff, clearHandoff } from '../lib/handoff.mjs';
 import { conflictReport } from '../lib/conflicts.mjs';
+import { runDoctor } from '../lib/doctor.mjs';
+import { memoryHistory } from '../lib/history.mjs';
+import { readProjectMap, clearProjectMap } from '../lib/project-map.mjs';
 import { runMaintenance, backupDatabase } from '../lib/maintenance.mjs';
 import {
   setupStorage,
@@ -30,7 +34,7 @@ import {
 
 const BOOLEAN_FLAGS = new Set([
   'json', 'hard', 'pinned', 'include-inactive', 'ssl', 'status', 'check', 'migrate',
-  'non-interactive', 'success', 'failure', 'clear',
+  'non-interactive', 'success', 'failure', 'clear', 'deep',
 ]);
 
 function parseFlags(args) {
@@ -84,7 +88,21 @@ function printMemories(memories) {
   for (const memory of memories) printMemoryLine(memory);
 }
 
-const [command, ...rest] = process.argv.slice(2);
+const COMMAND_ALIASES = Object.freeze({
+  embrace: 'map',
+  letgo: 'delete',
+  'let-go': 'delete',
+  whoami: 'profile',
+  baton: 'handoff',
+  pulse: 'doctor',
+  remember: 'add',
+  whisper: 'search',
+  story: 'stats',
+  confess: 'conflicts',
+});
+
+const [rawCommand, ...rest] = process.argv.slice(2);
+const command = COMMAND_ALIASES[String(rawCommand ?? '').toLowerCase()] || rawCommand;
 const { flags, positional } = parseFlags(rest);
 
 function context() {
@@ -327,6 +345,8 @@ Usage:
   echoes setup --status [--json]
   echoes setup --check [--json]
   echoes storage [--json]
+  echoes doctor [--deep] [--json]
+  echoes mode [memory|sovereign] [--json]
   echoes list [--scope global|project|session] [--kind K] [--status S] [--limit N] [--json]
   echoes search <query> [--limit N] [--kind K] [--json]
   echoes get <id...> [--json]
@@ -336,11 +356,13 @@ Usage:
   echoes stats [--json]
   echoes profile [--json]
   echoes handoff [--clear] [--json]
+  echoes map [--clear] [--json]
   echoes conflicts [--threshold N] [--limit N] [--json]
   echoes outcome <id> --success|--failure [--note N] [--json]
   echoes export [file] [--file F]
   echoes import <file.jsonl>
   echoes log [id] [--limit N] [--json]
+  echoes history [id] [--since ISO] [--limit N] [--json]
   echoes injections [--session S] [--limit N] [--json]
   echoes consolidate [--apply] [--threshold N] [--json]
   echoes backup [--keep N] [--json]
@@ -353,6 +375,17 @@ libSQL/Turso examples:
   echoes setup --driver libsql --url "libsql://db-name.turso.io" --token "..." --json
   echoes setup --driver libsql --url "file:/path/to/memory.db" --json
   ECHOES_LIBSQL_URL=... ECHOES_LIBSQL_AUTH_TOKEN=... echoes storage --json
+
+Whimsy:
+  echoes embrace  — build or refresh the project map (alias: map)
+  echoes letgo    — forget a memory by ID (alias: delete)
+  echoes whoami   — show the personality snapshot (alias: profile)
+  echoes baton    — save the session handoff (alias: handoff)
+  echoes pulse    — health check (alias: doctor)
+  echoes remember — save a memory (alias: add)
+  echoes whisper  — search memories (alias: search)
+  echoes story    — the story so far (alias: stats)
+  echoes confess  — review contradictions (alias: conflicts)
 `);
       return;
 
@@ -374,6 +407,70 @@ libSQL/Turso examples:
           process.exitCode = 1;
         }
       }
+      return;
+    }
+
+    case 'doctor': {
+      let db;
+      try {
+        db = await openDatabase();
+      } catch (error) {
+        const payload = { ok: false, error: error.message };
+        if (flags.json) printJson(payload);
+        else write(`FAIL  ${error.message}`);
+        process.exitCode = 1;
+        return;
+      }
+      try {
+        const report = await runDoctor(db, {
+          config: loadConfig(),
+          projectId: context().projectId,
+          deep: Boolean(flags.deep),
+        });
+        if (flags.json) printJson(report);
+        else {
+          write(`ok:      ${report.ok ? 'yes' : 'no'}`);
+          write(`driver:  ${report.driver}`);
+          write(`target:  ${report.target}`);
+          write(`schema:  ${report.schemaVersion} (expected ${report.expectedSchemaVersion})`);
+          write('');
+          for (const check of report.checks) {
+            write(`${check.ok ? 'ok  ' : 'FAIL'} ${check.name}: ${check.detail}`);
+          }
+          if (report.warnings.length > 0) {
+            write('');
+            write('warnings:');
+            for (const warning of report.warnings) write(`- ${warning}`);
+          }
+        }
+        if (!report.ok) process.exitCode = 1;
+      } finally {
+        await db.close();
+      }
+      return;
+    }
+
+    case 'mode': {
+      const requested = positional[0];
+      if (!requested) {
+        const status = modeStatus(loadConfig());
+        if (flags.json) printJson(status);
+        else {
+          write(`mode: ${status.mode} — ${status.label}`);
+          write(status.description);
+          write('');
+          write('memory     — optional memory aid: injection and tools, no auto-capture or learning nudges');
+          write('sovereign  — canonical memory: auto-capture, learning nudges, profile, map and handoff (default)');
+        }
+        return;
+      }
+      if (!MEMORY_MODES.includes(requested)) {
+        throw new Error('usage: echoes mode memory|sovereign [--json]');
+      }
+      const file = writeConfig({ mode: requested });
+      const status = modeStatus(loadConfig());
+      if (flags.json) printJson({ ...status, configFile: file });
+      else write(`mode: ${status.mode} — ${status.label} (saved to ${file})`);
       return;
     }
 
@@ -534,6 +631,29 @@ libSQL/Turso examples:
         return;
       }
 
+      case 'map': {
+        const ctx = context();
+        if (flags.clear) {
+          const result = await clearProjectMap(db, { projectId: ctx.projectId });
+          if (flags.json) printJson(result);
+          else write(result.cleared ? `cleared ${result.id}` : 'no project map');
+          return;
+        }
+        const map = await readProjectMap(db, {
+          projectId: ctx.projectId,
+          staleDays: loadConfig().projectMapStaleDays,
+        });
+        if (flags.json) printJson(map ?? { map: null });
+        else if (!map) write('no project map');
+        else {
+          write(`project map ${map.memory.id}${map.stale ? ' (stale)' : ''}`);
+          write(`updated: ${map.memory.updatedAt}`);
+          write('');
+          write(map.memory.body);
+        }
+        return;
+      }
+
       case 'conflicts': {
         const ctx = context();
         const report = await conflictReport(db, {
@@ -635,6 +755,29 @@ libSQL/Turso examples:
             process.stdout.write(`${row.seq} ${row.ts} ${row.action.padEnd(12)} ${row.memory_id || '-'} ${row.actor || ''}\n`);
           }
           if (rows.length === 0) process.stdout.write('no events\n');
+        }
+        return;
+      }
+
+      case 'history': {
+        const events = await memoryHistory(db, {
+          id: positional[0] || flags.id || null,
+          limit: numeric(flags.limit) ?? 50,
+          since: flags.since || null,
+        });
+        if (flags.json) printJson({ count: events.length, events });
+        else {
+          const clip = (value) => {
+            const text = JSON.stringify(value);
+            return text.length > 200 ? `${text.slice(0, 197)}…` : text;
+          };
+          for (const event of events) {
+            write(`${event.seq} ${event.ts} ${event.action.padEnd(12)} ${event.memoryId || '-'} ${event.actor || ''}`);
+            for (const change of event.changes) {
+              write(`  ${change.field}: ${clip(change.before)} -> ${clip(change.after)}`);
+            }
+          }
+          if (events.length === 0) write('no events');
         }
         return;
       }

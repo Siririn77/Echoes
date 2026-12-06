@@ -1,5 +1,6 @@
 import { openDatabase } from '../lib/db.mjs';
 import { loadConfig } from '../lib/config.mjs';
+import { applyMode } from '../lib/mode.mjs';
 import { projectIdFromCwd } from '../lib/paths.mjs';
 import { recordEpisode } from '../lib/episodes.mjs';
 import { addMemory } from '../lib/store.mjs';
@@ -14,6 +15,9 @@ import {
   claimFeedback,
   buildFailureFeedback,
 } from '../lib/evidence.mjs';
+import { projectMapUpdateNudge, isCodePath } from '../lib/project-map.mjs';
+
+const EDIT_TOOL_RE = /^(?:edit|write|multiedit|notebookedit|apply_patch|str_replace_editor)$/iu;
 
 async function readStdin() {
   let data = '';
@@ -29,6 +33,12 @@ function readEntries(transcriptPath) {
   } catch {
     return [];
   }
+}
+
+function turnEntries(entries, current) {
+  if (current) return entries.filter((entry) => entry.index > current.index);
+  const lastTurn = [...entries].reverse().find((entry) => entry.turnId != null)?.turnId;
+  return lastTurn != null ? entries.filter((entry) => entry.turnId === lastTurn) : entries;
 }
 
 try {
@@ -56,7 +66,7 @@ try {
     stopHookActive: Boolean(payload.stop_hook_active),
   });
 
-  const config = loadConfig();
+  const config = applyMode(loadConfig());
   if (config.autoCapture && userPrompt) {
     const candidates = extractCandidates(userPrompt, { max: config.autoCaptureMaxPerTurn });
     for (const candidate of candidates) {
@@ -87,16 +97,8 @@ try {
 
   let feedback = null;
   if (config.evidenceNudge && !payload.stop_hook_active) {
-    let turnTools;
-    if (current) {
-      turnTools = entries.filter((entry) => entry.kind === 'tool' && entry.index > current.index);
-    } else {
-      const lastTurn = [...entries].reverse()
-        .find((entry) => entry.kind === 'tool' && entry.turnId != null)?.turnId;
-      turnTools = lastTurn != null
-        ? entries.filter((entry) => entry.kind === 'tool' && entry.turnId === lastTurn)
-        : entries.filter((entry) => entry.kind === 'tool');
-    }
+    const turn = turnEntries(entries, current);
+    const turnTools = turn.filter((entry) => entry.kind === 'tool');
     const { signals, more } = collectFailureSignals(turnTools);
     const sessionPrompts = sessionId
       ? (await db.prepare(`SELECT user_prompt FROM episodes
@@ -124,10 +126,24 @@ try {
     }
   }
 
+  let mapNudge = null;
+  if (config.projectMapNudge && !payload.stop_hook_active) {
+    const turn = turnEntries(entries, current);
+    const edits = [...new Set(turn
+      .filter((entry) => entry.kind === 'tool_call'
+        && EDIT_TOOL_RE.test(String(entry.name ?? ''))
+        && isCodePath(entry.path))
+      .map((entry) => entry.path))];
+    if (edits.length > 0) mapNudge = projectMapUpdateNudge(edits);
+  }
+
   await db.close();
 
-  if (feedback) {
-    process.stdout.write(`${JSON.stringify({ hookSpecificOutput: { additionalContext: feedback } })}\n`);
+  const notices = [feedback, mapNudge].filter(Boolean);
+  if (notices.length > 0) {
+    process.stdout.write(`${JSON.stringify({
+      hookSpecificOutput: { additionalContext: notices.join('\n\n') },
+    })}\n`);
   }
 } catch (error) {
   console.error(`[echoes] stop hook failed: ${error.message}`);

@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import path from 'node:path';
 import { repoRoot, tempDir, runNode } from '../../scripts/test-helpers.mjs';
 
@@ -84,6 +85,22 @@ test('corrections win over confirmations', () => {
   const context = JSON.parse(result.stdout.trim()).hookSpecificOutput.additionalContext;
   assert.match(context, /purpose="correction"/);
   assert.doesNotMatch(context, /purpose="confirmation"/);
+});
+
+test('memory mode does not emit confirmation nudges', () => {
+  const passiveHome = tempDir();
+  fs.mkdirSync(path.join(passiveHome, 'memory'), { recursive: true });
+  fs.writeFileSync(
+    path.join(passiveHome, 'memory', 'config.json'),
+    JSON.stringify({ storage: { driver: 'sqlite' }, mode: 'memory' }),
+    { mode: 0o600 },
+  );
+  const result = runNode(path.join(repoRoot, 'hooks/user-prompt.mjs'), {
+    env: { KIMI_CODE_HOME: passiveHome },
+    input: JSON.stringify({ session_id: 's-mode', cwd: projectDir, prompt: 'Верно, именно так.' }),
+  });
+  assert.equal(result.status, 0);
+  assert.equal(result.stdout.trim(), '');
 });
 
 test('malformed input fails open', () => {

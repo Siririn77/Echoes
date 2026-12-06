@@ -11,9 +11,13 @@ import {
   listMemories,
   memoryStats,
   importMemory,
+  recordOutcome,
 } from '../../lib/store.mjs';
 import { searchMemories } from '../../lib/search.mjs';
 import { buildSessionStartContext, buildPromptContext } from '../../lib/inject.mjs';
+import { saveProfile, profileStatus } from '../../lib/profile.mjs';
+import { saveHandoff, readHandoff } from '../../lib/handoff.mjs';
+import { saveProjectMap, readProjectMap } from '../../lib/project-map.mjs';
 
 const BACKENDS = [
   { name: 'PostgreSQL', driver: 'postgres', env: 'ECHOES_TEST_PG_URL' },
@@ -146,6 +150,55 @@ for (const backend of BACKENDS) {
       const updated = await updateMemory(db, fresh.id, {}, { supersedes: [superseded.id] });
       assert.deepEqual(updated.superseded, [superseded.id]);
       assert.equal((await getMemories(db, [superseded.id]))[0].status, 'superseded');
+
+      const profile = await saveProfile(db, {
+        user: `Test ${token}: staff engineer.`,
+        agent: `Test ${token}: concise assistant.`,
+        workstyle: `Test ${token}: direct answers.`,
+      });
+      profile.saved.forEach((entry) => ids.add(entry.id));
+      assert.equal(profile.complete, true);
+      assert.equal((await profileStatus(db)).complete, true);
+
+      const map = await saveProjectMap(db, {
+        projectId,
+        body: `# Project map ${token}\n## Layout\nsrc/ — entry points`,
+      });
+      ids.add(map.memory.id);
+      assert.equal(map.memory.key, 'project.map');
+      assert.equal((await readProjectMap(db, { projectId })).memory.id, map.memory.id);
+
+      const handoff = await saveHandoff(db, {
+        projectId,
+        body: `Goal: finish ${token}.\nNext: run tests.`,
+      });
+      ids.add(handoff.memory.id);
+      assert.equal((await readHandoff(db, { projectId })).memory.id, handoff.memory.id);
+
+      const lesson = remember((await addMemory(db, {
+        body: `Test ${token}: the first retry failed before the cache was cleared.`,
+        title: `Test ${token} lesson`,
+        kind: 'lesson',
+        scope: 'project',
+        projectId,
+        importance: 0.5,
+      })).memory);
+      await recordOutcome(db, main.id, { outcome: 'success', note: 'helped' });
+      await recordOutcome(db, lesson.id, { outcome: 'failure', note: 'misled' });
+      assert.equal((await getMemories(db, [main.id]))[0].successCount, 1);
+      assert.equal((await getMemories(db, [lesson.id]))[0].failureCount, 1);
+
+      const session2 = await buildSessionStartContext(db, {
+        sessionId,
+        projectId,
+        projectName: 'RemoteDemo',
+        config,
+      });
+      assert.ok(session2.context.includes('<project_map'), 'project map was not injected');
+      assert.ok(session2.context.includes(`src/ — entry points`), 'project map body missing');
+      assert.ok(session2.context.includes('<session_handoff'), 'handoff was not injected');
+      assert.ok(session2.context.includes(`Goal: finish ${token}.`), 'handoff body missing');
+      assert.ok(session2.context.includes(`Test ${token}: staff engineer.`), 'profile was not injected');
 
       const listed = await listMemories(db, { projectId, status: 'active', limit: 100 });
       assert.ok(listed.some((row) => row.id === fresh.id));

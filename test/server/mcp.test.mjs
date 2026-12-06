@@ -72,7 +72,7 @@ test('initialize negotiates a supported protocol', async () => {
 test('tools/list exposes the memory tool surface', async () => {
   const { tools } = await client.request('tools/list', {});
   const names = tools.map((tool) => tool.name);
-  for (const name of ['memory_add', 'memory_update', 'memory_delete', 'memory_search', 'memory_get', 'memory_list', 'memory_stats', 'memory_outcome', 'memory_profile', 'memory_handoff', 'memory_conflicts', 'memory_episodes', 'memory_distilled', 'memory_export']) {
+  for (const name of ['memory_add', 'memory_update', 'memory_delete', 'memory_search', 'memory_get', 'memory_list', 'memory_stats', 'memory_outcome', 'memory_profile', 'memory_handoff', 'memory_conflicts', 'memory_history', 'memory_project_map', 'memory_mode', 'memory_episodes', 'memory_distilled', 'memory_export']) {
     assert.ok(names.includes(name), `missing ${name}`);
   }
 });
@@ -306,6 +306,52 @@ test('memory_conflicts finds opposite-polarity memories', async () => {
     (pair.a.id === positive.memory.id && pair.b.id === negative.memory.id)
     || (pair.a.id === negative.memory.id && pair.b.id === positive.memory.id)
   )));
+});
+
+test('memory_project_map saves, reads and clears the project map', async () => {
+  const saved = await client.callTool('memory_project_map', {
+    action: 'save',
+    body: '# Project map\n## Layout\nlib/ — core',
+  });
+  assert.equal(saved.memory.key, 'project.map');
+  assert.equal(saved.memory.pinned, true);
+
+  const got = await client.callTool('memory_project_map', {});
+  assert.equal(got.memory.id, saved.memory.id);
+  assert.equal(got.memory.body.includes('lib/ — core'), true);
+
+  const cleared = await client.callTool('memory_project_map', { action: 'clear' });
+  assert.equal(cleared.cleared, true);
+});
+
+test('memory_history returns events for a changed memory', async () => {
+  const added = await client.callTool('memory_add', {
+    content: 'History target old.',
+    title: 'History target',
+    scope: 'global',
+  });
+  await client.callTool('memory_update', {
+    id: added.memory.id,
+    title: 'History target new',
+    content: 'History target new body.',
+  });
+
+  const history = await client.callTool('memory_history', { id: added.memory.id });
+  assert.ok(history.count >= 2);
+  assert.ok(history.events.some((event) => event.action === 'update'
+    && event.changes.some((change) => change.field === 'title')));
+});
+
+test('memory_mode reads and sets the mode', async () => {
+  const initial = await client.callTool('memory_mode', {});
+  assert.equal(initial.mode, 'sovereign');
+
+  const set = await client.callTool('memory_mode', { action: 'set', mode: 'memory' });
+  assert.equal(set.mode, 'memory');
+  assert.equal((await client.callTool('memory_mode', {})).mode, 'memory');
+
+  const back = await client.callTool('memory_mode', { action: 'set', mode: 'sovereign' });
+  assert.equal(back.mode, 'sovereign');
 });
 
 test('unknown tools return a tool error, not a crash', async () => {

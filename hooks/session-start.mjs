@@ -1,9 +1,11 @@
 import { fileURLToPath } from 'node:url';
 import { openDatabase, storageStatus } from '../lib/db.mjs';
 import { loadConfig } from '../lib/config.mjs';
+import { applyMode, modeBlock } from '../lib/mode.mjs';
 import { projectIdentity, writeActiveProject } from '../lib/paths.mjs';
 import { buildSessionStartContext } from '../lib/inject.mjs';
 import { profileStatus, profileNudge } from '../lib/profile.mjs';
+import { readProjectMap, projectMapNudge } from '../lib/project-map.mjs';
 
 async function readStdin() {
   let data = '';
@@ -17,13 +19,15 @@ function setupNotice() {
     '<memory_setup_required>',
     'Echoes has no storage backend configured yet. Ask the user which database to use before saving anything:',
     '  1) SQLite — local file, no server (default)',
-    '  2) PostgreSQL — remote server',
-    '  3) MySQL — remote server',
-    '  4) MariaDB — remote server',
+    '  2) libSQL/Turso — remote SQLite or a local libSQL file',
+    '  3) PostgreSQL — remote server',
+    '  4) MySQL — remote server',
+    '  5) MariaDB — remote server',
     'Then run the setup wizard in a terminal:',
     `  node "${script}" setup`,
     'Non-interactive form (after the user answers):',
     `  node "${script}" setup --driver sqlite --json`,
+    `  node "${script}" setup --driver libsql --url libsql://db-name.turso.io --token TOKEN --json`,
     `  node "${script}" setup --driver postgres --url postgres://user:pass@host:5432/db --json`,
     'Do not choose for the user and do not invent credentials. SQLite keeps working in the meantime.',
     '</memory_setup_required>',
@@ -46,7 +50,7 @@ try {
   let context = null;
   try {
     const db = await openDatabase();
-    const config = loadConfig();
+    const config = applyMode(loadConfig());
     const built = await buildSessionStartContext(db, {
       sessionId,
       projectId: project.projectId,
@@ -56,6 +60,11 @@ try {
       config,
     });
     context = built.context;
+
+    if (status.configured) {
+      const modeNotice = modeBlock(config.mode);
+      context = context ? `${context}\n\n${modeNotice}` : modeNotice;
+    }
 
     if (config.distillNudgeThreshold > 0) {
       const rawCount = Number((await db.prepare("SELECT COUNT(*) AS n FROM episodes WHERE status = 'raw'").get()).n);
@@ -73,6 +82,16 @@ try {
       const profile = await profileStatus(db);
       if (!profile.complete) {
         const nudge = profileNudge(profile);
+        context = context ? `${context}\n\n${nudge}` : nudge;
+      }
+    }
+    if (status.configured && config.projectMapNudge) {
+      const map = await readProjectMap(db, {
+        projectId: project.projectId,
+        staleDays: config.projectMapStaleDays,
+      });
+      if (!map) {
+        const nudge = projectMapNudge();
         context = context ? `${context}\n\n${nudge}` : nudge;
       }
     }

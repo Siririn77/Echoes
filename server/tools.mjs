@@ -17,7 +17,10 @@ import { listEpisodes, markEpisodesDistilled } from '../lib/episodes.mjs';
 import { profileStatus, saveProfile } from '../lib/profile.mjs';
 import { readHandoff, saveHandoff, clearHandoff, composeHandoff } from '../lib/handoff.mjs';
 import { conflictReport } from '../lib/conflicts.mjs';
-import { loadConfig } from '../lib/config.mjs';
+import { loadConfig, writeConfig } from '../lib/config.mjs';
+import { MEMORY_MODES, modeStatus } from '../lib/mode.mjs';
+import { memoryHistory } from '../lib/history.mjs';
+import { readProjectMap, saveProjectMap, clearProjectMap } from '../lib/project-map.mjs';
 import { MEMORY_KINDS, MEMORY_STATUSES, LINK_RELATIONS } from '../lib/scope.mjs';
 
 let dbPromise = null;
@@ -286,6 +289,48 @@ async function memoryConflicts(args) {
   });
 }
 
+async function memoryHistoryTool(args) {
+  const events = await memoryHistory(await database(), {
+    id: args.id || null,
+    limit: args.limit,
+    since: args.since || null,
+  });
+  return { count: events.length, events };
+}
+
+async function memoryProjectMap(args) {
+  const context = resolveContext(args);
+  const db = await database();
+  if (args.action === 'clear') {
+    return clearProjectMap(db, { projectId: context.projectId });
+  }
+  if (args.action === 'save') {
+    if (!args.body) throw new Error('project map body is required');
+    return saveProjectMap(db, {
+      projectId: context.projectId,
+      body: args.body,
+      title: args.title || `Project map: ${context.projectName || context.projectId}`,
+      source: { path: context.cwd, agent: args.agent || null },
+      actor: args.agent || 'agent',
+    });
+  }
+  const map = await readProjectMap(db, {
+    projectId: context.projectId,
+    staleDays: loadConfig().projectMapStaleDays,
+  });
+  return map ?? { memory: null, stale: false, ageDays: null };
+}
+
+async function memoryMode(args) {
+  if (args.action === 'set') {
+    const mode = String(args.mode || '');
+    if (!MEMORY_MODES.includes(mode)) throw new Error('mode must be memory or sovereign');
+    writeConfig({ mode });
+    return modeStatus(loadConfig());
+  }
+  return modeStatus(loadConfig());
+}
+
 async function memoryProject() {
   const context = resolveContext({});
   const db = await database();
@@ -440,6 +485,9 @@ const HANDLERS = {
   memory_profile: memoryProfile,
   memory_handoff: memoryHandoff,
   memory_conflicts: memoryConflicts,
+  memory_history: memoryHistoryTool,
+  memory_project_map: memoryProjectMap,
+  memory_mode: memoryMode,
   memory_project: memoryProject,
   memory_episodes: memoryEpisodes,
   memory_distilled: memoryDistilled,
@@ -662,6 +710,45 @@ export const TOOLS = [
         scan_limit: { type: 'number', minimum: 20, maximum: 1000 },
         threshold: { type: 'number', minimum: 0.3, maximum: 0.95 },
         cwd: { type: 'string', description: 'Project directory override; normally omit.' },
+      },
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'memory_history',
+    description: 'Show audit history for a memory or recent changes: action, actor, timestamp and a field-level before/after diff. Use it to explain why a memory changed.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        id: { type: 'string', description: 'Memory ID; omit for recent changes across all memories.' },
+        limit: { type: 'number', minimum: 1, maximum: 500 },
+        since: { type: 'string', description: 'ISO timestamp; only events at or after this time.' },
+      },
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'memory_project_map',
+    description: 'Read, save or clear the compact project map: what lives where, how it works, entry points, commands, dependencies and verification. get returns the map and staleness; save writes the full markdown body; clear removes it. Build it before deep navigation and update it when architecture or behavior changes.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        action: { type: 'string', enum: ['get', 'save', 'clear'], description: 'get (default) reads; save writes; clear removes.' },
+        body: { type: 'string', description: 'Full markdown project map, at most about 6000 characters.' },
+        title: { type: 'string' },
+        cwd: { type: 'string', description: 'Project directory override; normally omit.' },
+      },
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'memory_mode',
+    description: 'Read or set the memory aggressiveness mode. memory = optional memory aid with injection and tools only; sovereign = canonical memory with auto-capture and learning nudges. Only change it when the user explicitly asks.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        action: { type: 'string', enum: ['get', 'set'], description: 'get (default) reads; set writes the mode.' },
+        mode: { type: 'string', enum: ['memory', 'sovereign'] },
       },
       additionalProperties: false,
     },

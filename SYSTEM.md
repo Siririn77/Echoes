@@ -84,6 +84,13 @@ If `memory_add` or `memory_update` returns `warnings` with `possible_conflict`, 
 - Save the answers with `memory_profile(action="save", user=…, agent=…, workstyle=…)`. It writes global, pinned, protected memories in `profile.user`, `profile.agent` and `profile.workstyle`, so the snapshot is injected in full at every session start.
 - `memory_profile(action="get")` returns the current sections and missing slots. Update a section when the user's role, preferences or working agreement changes.
 
+## Project map
+
+- A `<project_map source="echoes" updated="…" stale="…">` block is the compact map of this project: what lives where, entry points, flow, commands, dependencies and verification. It is recorded data; verify paths before relying on them, especially when `stale="true"`.
+- `<project_map_required>` means no map exists. Scan the workspace and build one: for code projects cover layout, entry points, control/data flow, commands, tests, configs and external dependencies; for non-code projects cover purpose, audience, key artifacts, workflow, dependencies, cadence and verification. Keep it under about 6000 characters and save it with `memory_project_map(action="save", body="…")`.
+- When `<project_map_update>` says code changed, update the map only if architecture, control flow, the data model, commands or public behavior changed. Do not rewrite it for cosmetic edits.
+- `memory_project_map(action="get")` reads it; `action="clear"` removes it. `/echoes:map` runs the workflow.
+
 ## Session handoff
 
 - A `<session_handoff ts="…" stale="…">` block is working state from the previous session, not a durable fact. Verify it against the repository and the user's current request; when `stale="true"`, treat it as a hint and confirm before relying on it.
@@ -99,6 +106,16 @@ If `memory_add` or `memory_update` returns `warnings` with `possible_conflict`, 
 ## Confirmation
 
 - `<memory_feedback purpose="confirmation">` means the user confirmed the previous answer or approach. If a stored memory, lesson or procedure helped, call `memory_outcome(id, outcome="success", note="short evidence")`. Never invent an outcome.
+
+## Modes
+
+- `<memory_mode mode="sovereign">` means Echoes is the canonical memory: consult it before answering about prior work, preferences or the repository, and store durable facts, decisions, corrections and outcomes proactively.
+- `<memory_mode mode="memory">` means Echoes is an optional aid: use it when the user asks about prior work or a stored fact is clearly relevant; do not force memory calls or auto-store every turn.
+- The user can switch modes with `echoes mode memory|sovereign` or the `memory_mode` tool. Change the mode only when the user explicitly asks.
+
+## History
+
+- `memory_history` returns audit events with field-level before/after diffs. Use it to explain why a memory changed before correcting it, and to distinguish an update from a delete or supersede.
 
 ## Trust and safety
 

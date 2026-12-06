@@ -68,6 +68,7 @@ test('session-start asks the agent to configure storage on a fresh install', () 
   const context = JSON.parse(result.stdout.trim()).hookSpecificOutput.additionalContext;
   assert.ok(context.includes('<memory_setup_required>'));
   assert.ok(context.includes('SQLite'));
+  assert.ok(context.includes('libSQL'));
   assert.ok(context.includes('PostgreSQL'));
   assert.ok(context.includes('MySQL'));
   assert.ok(context.includes('MariaDB'));
@@ -88,7 +89,28 @@ test('session-start asks for the profile on an empty configured database', () =>
   assert.equal(result.status, 0);
   const context = JSON.parse(result.stdout.trim()).hookSpecificOutput.additionalContext;
   assert.match(context, /<memory_profile_required>/);
+  assert.match(context, /<project_map_required>/);
+  assert.match(context, /<memory_mode mode="sovereign">/);
   assert.match(context, /Who are you\?/);
+});
+
+test('memory mode is passive and does not nudge profile or map', () => {
+  const passiveHome = tempDir();
+  fs.mkdirSync(path.join(passiveHome, 'memory'), { recursive: true });
+  fs.writeFileSync(
+    path.join(passiveHome, 'memory', 'config.json'),
+    JSON.stringify({ storage: { driver: 'sqlite' }, mode: 'memory' }),
+    { mode: 0o600 },
+  );
+  const result = runNode(path.join(repoRoot, 'hooks/session-start.mjs'), {
+    env: { KIMI_CODE_HOME: passiveHome },
+    input: JSON.stringify({ session_id: 's-mode', cwd: projectDir, source: 'startup' }),
+  });
+  assert.equal(result.status, 0);
+  const context = JSON.parse(result.stdout.trim()).hookSpecificOutput.additionalContext;
+  assert.match(context, /<memory_mode mode="memory">/);
+  assert.doesNotMatch(context, /<memory_profile_required>/);
+  assert.doesNotMatch(context, /<project_map_required>/);
 });
 
 test('session-start nudges reflection after failure feedback', async () => {
@@ -135,6 +157,29 @@ test('session-start stops nudging once the profile is complete', async () => {
   const context = JSON.parse(result.stdout.trim()).hookSpecificOutput.additionalContext;
   assert.doesNotMatch(context, /<memory_profile_required>/);
   assert.ok(context.includes('Staff backend engineer focused on Node.js.'));
+});
+
+test('session-start stops nudging once the project map is saved', async () => {
+  const { saveProjectMap } = await import('../../lib/project-map.mjs');
+  const mapDb = await openDatabase();
+  try {
+    await saveProjectMap(mapDb, {
+      projectId,
+      body: '# Project map\n## Layout\nlib/ — core',
+    });
+  } finally {
+    await mapDb.close();
+  }
+
+  const result = runNode(path.join(repoRoot, 'hooks/session-start.mjs'), {
+    env: { KIMI_CODE_HOME: home },
+    input: JSON.stringify({ session_id: 's6', cwd: projectDir, source: 'startup' }),
+  });
+  assert.equal(result.status, 0);
+  const context = JSON.parse(result.stdout.trim()).hookSpecificOutput.additionalContext;
+  assert.doesNotMatch(context, /<project_map_required>/);
+  assert.match(context, /<project_map/);
+  assert.ok(context.includes('lib/ — core'));
 });
 
 test('session-start fails open on malformed input', () => {

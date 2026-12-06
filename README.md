@@ -179,6 +179,24 @@ Legacy `KIMI_MEMORY_DRIVER`, `KIMI_MEMORY_DATABASE_URL`, `KIMI_MEMORY_URL`, `KIM
 
 Passwords and libSQL auth tokens are never printed by the CLI; `memory_storage` masks them in its output.
 
+## Aggressiveness modes
+
+`config.json` has a top-level `mode`:
+
+| Mode | Behavior |
+|---|---|
+| `sovereign` (default) | Echoes is the canonical memory: full injection, auto-capture, failure evidence, confirmation, profile/map/handoff nudges. |
+| `memory` | Optional memory aid: injection and tools only; no auto-capture or learning nudges; compact budgets. |
+
+Switch with `echoes mode memory|sovereign`, or `memory_mode` from an agent. `SessionStart` injects `<memory_mode mode="…">` so the agent knows whether to consult memory proactively. Fine-grained flags still apply in sovereign; memory mode applies a fixed passive preset.
+
+```json
+{
+  "mode": "memory",
+  "storage": { "driver": "sqlite" }
+}
+```
+
 ## What gets injected
 
 At session start the hook emits a block like:
@@ -206,6 +224,8 @@ M:ab12cd34ef — Deployment uses Docker Compose in /srv/app
 Before each user prompt, request-relevant entries may be injected as `M:<id> — description · scope` lines only. When the prompt looks like a correction, the hook adds a `<memory_feedback>` block asking the agent to fix the wrong memory and record the outcome. When it looks like a confirmation, the hook asks the agent to record a success outcome instead.
 
 If a project handoff exists, a `<session_handoff>` block is injected before `<main_memories>`. It is working state from the previous session, not a durable fact; a `stale="true"` attribute means it should be verified.
+
+A compact project map is injected first as `<project_map>`. It describes what lives where, how the project works, commands and verification, so the agent can navigate without re-reading everything. A `stale="true"` attribute means the map should be refreshed.
 
 ## Learning from outcomes
 
@@ -244,6 +264,24 @@ At the end of a task, `/echoes:handoff` (or `memory_handoff(action="save", …)`
 
 A confirmation phrase ("верно", "exactly", "正确", …) triggers `<memory_feedback purpose="confirmation">`, which asks the agent to record `memory_outcome(success)` for the memory that helped. Correction phrases take precedence when both appear.
 
+## Project map
+
+Each project can have a compact map stored in the `project.map` slot: what lives where, entry points, control and data flow, commands, dependencies, conventions and verification. `SessionStart` injects it before the handoff and main memories as `<project_map>`; after `projectMapStaleDays` (30 by default) it is marked `stale="true"`.
+
+- `/echoes:map` scans the workspace and saves or refreshes the map.
+- `memory_project_map` is the agent-facing tool (`action="get"|"save"|"clear"`).
+- `echoes map [--clear] [--json]` reads or clears it from the CLI.
+- When a code edit is detected in a turn, `Stop` adds `<project_map_update>`: update the map only if architecture, control flow, data model, commands or public behavior changed.
+- For non-code projects the same command uses generic sections: purpose, audience, key artifacts, workflow, dependencies, cadence and verification.
+
+The map is capped at about 6000 characters and is protected from decay and archival.
+
+## Doctor, history and pruning
+
+- `echoes doctor [--deep] [--json]` checks connection, schema version, permissions, profile, handoff, project map, backups, failed memories and raw episodes; `--deep` also scans contradictions.
+- `memory_history` (MCP) and `echoes history [id] [--since ISO] [--json]` return audit events with field-level before/after diffs.
+- `maintenance` prunes old `events` (90 days), `injections` (30 days) and episodes (30/90 days).
+
 ## Project scopes
 
 At `SessionStart` the plugin resolves the project from the session's `cwd`:
@@ -272,7 +310,7 @@ Simplified and traditional Chinese are stored and searched as written; cross-scr
 
 ## Tools
 
-`memory_add`, `memory_update`, `memory_delete`, `memory_search`, `memory_get`, `memory_expand`, `memory_list`, `memory_link`, `memory_stats`, `memory_outcome`, `memory_profile`, `memory_handoff`, `memory_conflicts`, `memory_project`, `memory_storage`, `memory_episodes`, `memory_distilled`, `memory_export`, `memory_injections`, `memory_consolidate`.
+`memory_add`, `memory_update`, `memory_delete`, `memory_search`, `memory_get`, `memory_expand`, `memory_list`, `memory_link`, `memory_stats`, `memory_outcome`, `memory_profile`, `memory_handoff`, `memory_conflicts`, `memory_history`, `memory_project_map`, `memory_mode`, `memory_project`, `memory_storage`, `memory_episodes`, `memory_distilled`, `memory_export`, `memory_injections`, `memory_consolidate`.
 
 ## CLI
 
@@ -280,21 +318,49 @@ Simplified and traditional Chinese are stored and searched as written; cross-scr
 echoes setup [--driver …] [--url …] [--host …] [--port …] [--database …] [--user …] [--password …] [--token …] [--ssl] [--migrate] [--json]
 echoes setup --status|--check [--json]
 echoes storage [--json]
-echoes list|search|get|add|edit|delete|stats|profile|handoff|conflicts|outcome|export|import|log|injections|consolidate|backup|maintain|vacuum
+echoes list|search|get|add|edit|delete|stats|profile|handoff|map|conflicts|history|outcome|export|import|log|injections|consolidate|backup|maintain|vacuum
+echoes doctor [--deep] [--json]
+echoes mode [memory|sovereign] [--json]
 echoes outcome <id> --success|--failure [--note N]
 ```
 
 The old `memoryctl` binary stays as a silent alias, so existing scripts keep working.
 
+### Whimsy
+
+Canonical names stay stable for scripts. These aliases are sugar:
+
+| Alias | Canonical | What it does |
+|---|---|---|
+| `echoes embrace` | `echoes map` | build or refresh the project map |
+| `echoes letgo <id>` | `echoes delete <id>` | forget a memory |
+| `echoes whoami` | `echoes profile` | show the personality snapshot |
+| `echoes baton` | `echoes handoff` | save the session handoff |
+| `echoes pulse` | `echoes doctor` | health check |
+| `echoes remember` | `echoes add` | save a memory |
+| `echoes whisper` | `echoes search` | search memories |
+| `echoes story` | `echoes stats` | the story so far |
+| `echoes confess` | `echoes conflicts` | review contradictions |
+
+Slash-command aliases: `/echoes:embrace`, `/echoes:letgo`, `/echoes:whoami`, `/echoes:baton`, `/echoes:pulse`, `/echoes:story`. `echoes help` lists the whimsy block.
+
 ## Testing
 
 ```
 npm test          # SQLite and local libSQL unit, hook, MCP and end-to-end tests
+npm run test:parallel  # same suite with an explicit 4-file concurrency cap
+npm run test:serial    # one file at a time for debugging shared-state failures
 npm run verify    # manifest, injection, Chinese search, MCP and CLI smoke checks
 npm run test:remote
+
+Node's test runner already runs test files in parallel; tests inside a file stay sequential because they share a temporary home, database or MCP server. A `.gitlab-ci.yml` runs the unit job plus three parallel remote jobs for PostgreSQL, MySQL and MariaDB.
 ```
 
 `test:remote` starts `postgres:16`, `mysql:8` and `mariadb:11` with Docker, runs the adapter scenario against each, then removes the containers. Without Docker it skips. To use existing servers instead, set `ECHOES_TEST_PG_URL`, `ECHOES_TEST_MYSQL_URL` and `ECHOES_TEST_MARIADB_URL`. The same scenario also runs against `ECHOES_TEST_LIBSQL_URL` (with `ECHOES_TEST_LIBSQL_TOKEN` when needed), `ECHOES_TEST_COCKROACH_URL` and `ECHOES_TEST_YUGABYTE_URL`; these are env-gated and never start containers automatically.
+
+## License
+
+MIT. Use it, fork it, embed it, sell it, change it — just keep the copyright notice. Echoes is a contribution to everyone.
 
 ## Notes and limits
 
@@ -306,6 +372,9 @@ npm run test:remote
 - Secrets are redacted before insertion: PEM keys, GitLab/GitHub/Slack/Stripe/Google/AWS tokens, JWTs, bearer tokens, connection-string passwords and a conservative high-entropy check. Detection is heuristic; never store credentials intentionally.
 - Contradiction detection is heuristic: it compares polarity and character-gram similarity, so it can flag a false pair or miss a subtle one. Review before superseding; protected rules always require the user's confirmation.
 - A session handoff is working state with a TTL, not a durable fact. It is marked `stale="true"` after `handoffStaleDays` and should be verified before use.
+- A project map is capped at about 6000 characters, protected from decay, and marked `stale="true"` after `projectMapStaleDays`; the `Stop` hook nudges when code or config files change.
+- Audit `events` and `injections` are pruned after 90 and 30 days; episodes are pruned after 30/90 days.
+- `echoes doctor [--deep]` is the health-check entry point; `memory_history` and `echoes history` explain field-level changes.
 - Confirmation detection is phrase-based; a correction phrase takes precedence when both appear.
 - Outcome learning is local and agent-driven: hooks only detect signals and inject instructions; reflection and consolidation happen through the `memory_*` tools and `/echoes:reflect`, not through silent LLM calls. Failure detection is heuristic: it reads structured tool errors, exit codes, test summaries and repeated prompts, so an unusual failure can be missed and an unrelated failure can still be surfaced. The agent decides what to record.
 - The SQLite driver is marked experimental by Node; the warning on stderr is expected.
