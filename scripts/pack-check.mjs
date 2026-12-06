@@ -31,6 +31,7 @@ const required = [
   'SYSTEM.md',
   'README.md',
   'LICENSE',
+  'CHANGELOG.md',
   'bin/echoes.mjs',
   'bin/hook.mjs',
   'lib/hosts.mjs',
@@ -41,6 +42,8 @@ const required = [
   'locales/en-US.json',
   'assets/banner.webp',
   'assets/logo-round.png',
+  'assets/demo.gif',
+  'assets/demo-poster.webp',
 ];
 const forbidden = ['test/', 'node_modules/', '.tower/', '.git/', '.kimi-code/'];
 

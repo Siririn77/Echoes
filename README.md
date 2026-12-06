@@ -14,6 +14,14 @@ Echoes is a persistent memory layer for **coding agents**: Kimi Code first, then
 
 > *Memory is the water we leave behind: every session ripples into the next.*
 
+## See it in motion
+
+<p align="center">
+  <img src="assets/demo.gif" alt="Echoes demo: add two memories, restart the session, and the context returns" width="88%">
+</p>
+
+A real CLI capture: add two memories, start a fresh session, and the same context comes back. The commands are the generated demo script, not a mock-up.
+
 Memories survive sessions and are injected into the model context automatically:
 
 - **Main memories** (pinned or importance >= 0.8) are injected in full at session start.
@@ -535,6 +543,12 @@ Node's test runner already runs test files in parallel; tests inside a file stay
 ```
 
 `test:remote` starts `postgres:16`, `mysql:8` and `mariadb:11` with Docker, runs the adapter scenario against each, then removes the containers. Without Docker it skips. To use existing servers instead, set `ECHOES_TEST_PG_URL`, `ECHOES_TEST_MYSQL_URL` and `ECHOES_TEST_MARIADB_URL`. The same scenario also runs against `ECHOES_TEST_LIBSQL_URL` (with `ECHOES_TEST_LIBSQL_TOKEN` when needed), `ECHOES_TEST_COCKROACH_URL` and `ECHOES_TEST_YUGABYTE_URL`; these are env-gated and never start containers automatically.
+
+## Launch
+
+- [Changelog](CHANGELOG.md) — what changed in 0.20.0 and what is intentionally out of scope.
+- [Launch copy](docs/launch.md) — ready-to-post text for Hacker News, Reddit, X and GitLab releases.
+- [Demo GIF](assets/demo.gif) — the 25-second memory loop.
 
 ## Brand
 

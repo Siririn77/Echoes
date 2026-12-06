@@ -17,7 +17,11 @@
     "bench:write": "node bench/run.mjs --write",
     "test:hosts": "node scripts/test-hosts.mjs",
     "pack:check": "node scripts/pack-check.mjs",
-    "perf:100k": "node scripts/perf-100k.mjs"
+    "perf:100k": "node scripts/perf-100k.mjs",
+    "demo:capture": "node scripts/demo-capture.mjs",
+    "demo:render": "python3 scripts/render-demo.py",
+    "demo": "npm run demo:capture && npm run demo:render",
+    "prepublishOnly": "npm test && npm run verify && npm run pack:check"
   },
   "dependencies": {
     "@libsql/client": "^0.18.0",
@@ -43,7 +47,8 @@
     "LICENSE",
     "kimi.plugin.json",
     "docs",
-    "assets"
+    "assets",
+    "CHANGELOG.md"
   ],
   "repository": {
     "type": "git",
