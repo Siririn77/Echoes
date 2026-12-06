@@ -6,6 +6,7 @@ A local, persistent memory plugin for Kimi Code. Memories live in SQLite and are
 - **Secondary memories** follow as a long catalogue of `M:<id> — description` lines, so the model knows what exists without paying for every full text.
 - The agent can expand any entry with `memory_get` or any number of entries with `memory_expand`, and add, edit or delete entries with dedicated tools.
 - **Hybrid retrieval** combines FTS5 BM25, a trigram index for CJK, and character-gram similarity for Russian inflection and fuzzy matches.
+- **Project detection**: at session start the plugin resolves the git root, remote and project name, then injects project-scoped memories in a dedicated `<project_scope>` section ahead of `<global_scope>`.
 - **Typed slots** (`key`) keep configuration-like facts from drifting: one active value per key and scope.
 - **Automatic capture** extracts high-precision facts from user turns, tagged `trust: auto`.
 - **Safety rails**: secret redaction, suspicious-content detection, trust levels, TTL, soft deletes and an audit log.
@@ -21,6 +22,22 @@ Memory works in any language. Search is tuned for:
 - **Mixed text**: Latin words go through BM25 while CJK spans go through the trigram and bigram paths.
 
 Simplified and traditional Chinese are stored and searched as written; cross-script matching is not performed.
+
+## Project detection and scopes
+
+At `SessionStart` the plugin resolves the project from the session's `cwd`:
+
+- git root (`git rev-parse --show-toplevel`), so subdirectories map to the same project;
+- origin remote URL when present, used for a stable project ID;
+- project name from the remote repository name, falling back to the root directory name.
+
+Injection groups memories by scope:
+
+1. `<project_scope name="...">` — only this project;
+2. `<global_scope>` — every project;
+3. `<session_scope>` — current session only.
+
+The secondary budget is split between the groups, so a long project list cannot hide global preferences. The agent is instructed to save repository facts as `project`, cross-project user preferences as `global`, and to **ask the user when it cannot tell** rather than guess. `memory_project` returns the detected project and scope counts.
 
 ## Install
 
@@ -77,6 +94,7 @@ Before each user prompt, request-relevant entries may be injected as `M:<id> —
 | `memory_list` | Browse by scope, kind and status |
 | `memory_link` | Relate two memories |
 | `memory_stats` | Counts and database size |
+| `memory_project` | Detected project ID, name, root, remote, and scope counts |
 | `memory_episodes` | Recent raw session episodes |
 | `memory_distilled` | Mark episodes as processed |
 | `memory_export` | JSONL backup |

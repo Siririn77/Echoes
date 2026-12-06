@@ -1,6 +1,6 @@
 import { openDatabase } from '../lib/db.mjs';
 import { loadConfig } from '../lib/config.mjs';
-import { projectIdFromCwd, readActiveProject } from '../lib/paths.mjs';
+import { projectIdentity, readActiveProject } from '../lib/paths.mjs';
 import { buildPromptContext } from '../lib/inject.mjs';
 
 async function readStdin() {
@@ -24,14 +24,17 @@ try {
   if (prompt.trim().length >= 8) {
     const marker = readActiveProject();
     const cwd = payload.cwd || marker?.cwd || process.cwd();
-    const projectId = marker?.projectId || projectIdFromCwd(cwd);
+    const project = marker?.projectId
+      ? { projectId: marker.projectId, name: marker.name || null }
+      : projectIdentity(cwd);
     const sessionId = payload.session_id || payload.sessionId || marker?.sessionId || null;
 
     const db = openDatabase();
     const config = loadConfig();
     const { context } = buildPromptContext(db, {
       sessionId,
-      projectId,
+      projectId: project.projectId,
+      projectName: project.name,
       prompt,
       config,
     });

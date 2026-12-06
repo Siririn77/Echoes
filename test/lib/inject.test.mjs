@@ -61,7 +61,7 @@ test('core budget truncates a single oversized main memory', () => {
   });
   const result = buildSessionStartContext(tiny, { ...context, config: { ...config, coreMaxChars: 80 } });
   assert.ok(result.context.includes('…'));
-  assert.ok(result.context.length < 400);
+  assert.ok(result.context.length < 700);
   tiny.close();
 });
 
@@ -157,6 +157,26 @@ test('auto trust is labelled in main memories', () => {
   }).memory;
   const result = buildSessionStartContext(db, { ...context, config });
   assert.ok(result.context.includes(`${auto.id} | fact | project:${projectId} | auto`));
+});
+
+test('project and global secondary memories are grouped and labelled', () => {
+  const globalPreference = add('A global preference.', 'Global preference', {
+    scope: 'global',
+    importance: 0.5,
+  });
+  const projectFact = add('A project-specific fact.', 'Project fact', { importance: 0.5 });
+
+  const result = buildSessionStartContext(db, {
+    ...context,
+    projectName: 'DemoProject',
+    config,
+  });
+  assert.ok(result.context.includes('project_name="DemoProject"'));
+  assert.ok(result.context.includes('<project_scope name="DemoProject">'));
+  assert.ok(result.context.includes('<global_scope>'));
+  assert.ok(result.context.indexOf('<project_scope') < result.context.indexOf('<global_scope>'));
+  assert.ok(result.context.includes(`${projectFact.id} — Project fact`));
+  assert.ok(result.context.includes(`${globalPreference.id} — Global preference`));
 });
 
 test.after(() => db.close());

@@ -209,6 +209,15 @@ test('memory_injections and memory_consolidate respond', async () => {
   assert.ok(Array.isArray(injections.injections));
 });
 
+test('memory_project reports the detected project and scope counts', async () => {
+  const project = await client.callTool('memory_project', {});
+  assert.match(project.scope, /^project:[0-9a-f]{12}$/);
+  assert.equal(typeof project.name, 'string');
+  assert.equal(typeof project.projectMemories, 'number');
+  assert.equal(typeof project.globalMemories, 'number');
+  assert.equal(project.scope, `project:${project.projectId}`);
+});
+
 test('unknown tools return a tool error, not a crash', async () => {
   const result = await client.request('tools/call', { name: 'nope', arguments: {} });
   assert.equal(result.isError, true);

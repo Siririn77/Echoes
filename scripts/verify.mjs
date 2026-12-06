@@ -92,6 +92,8 @@ check('session-start hook emits main text and secondary id lines', () => {
   assert(result.status === 0, result.stderr);
   const context = JSON.parse(result.stdout.trim()).hookSpecificOutput.additionalContext;
   assert(context.includes(main.body), 'main body missing');
+  assert(context.includes('project_name="'), 'project name missing');
+  assert(context.includes('<project_scope'), 'project scope section missing');
   assert(context.indexOf('<main_memories>') < context.indexOf('<secondary_memories'), 'wrong section order');
   for (const memory of secondary) {
     assert(context.includes(`${memory.id} — ${memory.title}`), `missing ${memory.id}`);

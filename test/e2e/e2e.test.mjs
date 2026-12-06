@@ -17,7 +17,7 @@ const projectId = projectIdFromCwd(projectDir);
 fs.mkdirSync(path.join(home, 'memory'), { recursive: true });
 fs.writeFileSync(
   path.join(home, 'memory', 'config.json'),
-  JSON.stringify({ secondaryLimit: 5, promptTopK: 3, autoCapture: false }),
+  JSON.stringify({ secondaryLimit: 10, promptTopK: 3, autoCapture: false }),
 );
 
 const db = openDatabase();
@@ -55,6 +55,13 @@ const chinese = addMemory(db, {
   projectId,
   importance: 0.6,
 }).memory;
+
+const globalPreference = addMemory(db, {
+  body: 'The user prefers dark mode in terminals.',
+  title: 'Dark mode',
+  scope: 'global',
+  importance: 0.5,
+}).memory;
 db.close();
 
 function hook(name, payload) {
@@ -73,9 +80,13 @@ test('session start injects main full text and a long secondary catalogue', () =
   assert.ok(context.indexOf('<main_memories>') < context.indexOf('<secondary_memories'));
 
   const lines = context.match(/^M:[0-9a-f]{12} — .+$/gm) || [];
-  assert.equal(lines.length, 5);
+  assert.equal(lines.length, 7);
+  assert.ok(context.includes('project_name="'));
+  assert.ok(context.includes('<project_scope name="'));
+  assert.ok(context.includes('<global_scope>'));
   assert.ok(context.includes(`${terraform.id} — ${terraform.title}`));
   assert.ok(context.includes(`${chinese.id} — ${chinese.title}`));
+  assert.ok(context.includes(`${globalPreference.id} — ${globalPreference.title}`));
   assert.match(context, /more memories not shown/);
   assert.ok(!context.includes('Routine project fact 0.'));
 });
@@ -156,7 +167,7 @@ test('cli export contains the seeded memories', () => {
   });
   assert.equal(result.status, 0, result.stderr);
   const lines = fs.readFileSync(file, 'utf8').split('\n').filter(Boolean);
-  assert.ok(lines.length >= 8);
+  assert.ok(lines.length >= 9);
   const ids = lines.map((line) => JSON.parse(line).id);
   assert.ok(ids.includes(main.id));
   assert.ok(ids.includes(terraform.id));

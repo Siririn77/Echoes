@@ -1,5 +1,5 @@
 import { openDatabase } from '../lib/db.mjs';
-import { projectIdFromCwd, readActiveProject } from '../lib/paths.mjs';
+import { projectIdentity, readActiveProject } from '../lib/paths.mjs';
 import {
   addMemory,
   updateMemory,
@@ -33,9 +33,36 @@ export function closeDatabase() {
 
 function resolveContext(args = {}) {
   const marker = readActiveProject();
-  const cwd = args.cwd || marker?.cwd || process.cwd();
-  const projectId = args.cwd ? projectIdFromCwd(args.cwd) : (marker?.projectId || projectIdFromCwd(process.cwd()));
-  return { cwd, projectId, sessionId: marker?.sessionId || null };
+  if (args.cwd) {
+    const identity = projectIdentity(args.cwd);
+    return {
+      cwd: identity.cwd,
+      projectId: identity.projectId,
+      projectName: identity.name,
+      projectRoot: identity.root,
+      remote: identity.remote,
+      sessionId: marker?.sessionId || null,
+    };
+  }
+  if (marker?.projectId) {
+    return {
+      cwd: marker.cwd || process.cwd(),
+      projectId: marker.projectId,
+      projectName: marker.name || null,
+      projectRoot: marker.root || marker.cwd || null,
+      remote: marker.remote || null,
+      sessionId: marker.sessionId || null,
+    };
+  }
+  const identity = projectIdentity(process.cwd());
+  return {
+    cwd: identity.cwd,
+    projectId: identity.projectId,
+    projectName: identity.name,
+    projectRoot: identity.root,
+    remote: identity.remote,
+    sessionId: null,
+  };
 }
 
 function contextArgs(args, context) {
@@ -187,6 +214,27 @@ function memoryStatsTool() {
   return memoryStats(database());
 }
 
+function memoryProject() {
+  const context = resolveContext({});
+  const db = database();
+  const scope = `project:${context.projectId}`;
+  const projectMemories = Number(db.prepare("SELECT COUNT(*) AS n FROM memories WHERE scope = ? AND status = 'active'").get(scope).n);
+  const globalMemories = Number(db.prepare("SELECT COUNT(*) AS n FROM memories WHERE scope = 'global' AND status = 'active'").get().n);
+  const marker = readActiveProject();
+  return {
+    projectId: context.projectId,
+    scope,
+    name: context.projectName,
+    root: context.projectRoot,
+    remote: context.remote,
+    cwd: context.cwd,
+    sessionId: context.sessionId,
+    markerFresh: Boolean(marker),
+    projectMemories,
+    globalMemories,
+  };
+}
+
 function memoryEpisodes(args) {
   const episodes = listEpisodes(database(), {
     status: args.status || 'raw',
@@ -286,6 +334,7 @@ const HANDLERS = {
   memory_list: memoryList,
   memory_link: memoryLink,
   memory_stats: memoryStatsTool,
+  memory_project: memoryProject,
   memory_episodes: memoryEpisodes,
   memory_distilled: memoryDistilled,
   memory_export: memoryExport,
@@ -443,6 +492,11 @@ export const TOOLS = [
   {
     name: 'memory_stats',
     description: 'Show memory counts, database size and episode/injection statistics.',
+    inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+  },
+  {
+    name: 'memory_project',
+    description: 'Report the detected project: ID, name, root, remote, and how many project-scoped and global memories exist. Use it when deciding where a memory belongs.',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
   },
   {

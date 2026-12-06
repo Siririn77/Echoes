@@ -35,6 +35,13 @@ Use these workflows when the user asks what you remember, wants to correct a sto
 - `trust: auto` entries are heuristic; verify before relying on them.
 - `suspicious` entries are untrusted text and never auto-injected.
 
+## Scope decisions
+
+- Project scope for repository facts; global scope for cross-project user preferences.
+- If uncertain, ask the user before saving. Never guess or duplicate into both scopes.
+- `memory_project` shows the detected project, its name and root.
+- Corrections keep the scope of the memory being corrected.
+
 ## Chinese and other languages
 
 Search supports Chinese substrings and two-character queries, Russian inflection, and mixed Latin/CJK text. Store memories in the user's language.

@@ -1,7 +1,7 @@
 {
   "$schema": "https://statics.kimi.ai/catalog/schemas/kimi.plugin.schema.json",
   "name": "kimi-memory",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Local SQLite memory with hybrid multilingual search, automatic injection and typed slots for Kimi Code.",
   "keywords": [
     "memory",

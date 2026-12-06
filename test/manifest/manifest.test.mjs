@@ -33,6 +33,9 @@ test('system prompt exists and fits the plugin limit', () => {
   const size = fs.statSync(file).size;
   assert.ok(size > 0);
   assert.ok(size <= 32 * 1024, `SYSTEM.md is ${size} bytes`);
+  const content = fs.readFileSync(file, 'utf8');
+  assert.match(content, /Project or global/);
+  assert.match(content, /ask the user/i);
 });
 
 test('declares the memory MCP server', () => {
@@ -75,7 +78,7 @@ test('memory_expand and audit tools are exposed', async () => {
   assert.equal(expand.inputSchema.properties.limit.maximum, 10000);
   assert.ok(!expand.inputSchema.properties.ids.maxItems);
 
-  for (const name of ['memory_injections', 'memory_consolidate']) {
+  for (const name of ['memory_injections', 'memory_consolidate', 'memory_project']) {
     assert.ok(TOOLS.some((entry) => entry.name === name), `missing ${name}`);
   }
   const add = TOOLS.find((entry) => entry.name === 'memory_add');

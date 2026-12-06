@@ -1,6 +1,6 @@
 import { openDatabase } from '../lib/db.mjs';
 import { loadConfig } from '../lib/config.mjs';
-import { projectIdFromCwd, writeActiveProject } from '../lib/paths.mjs';
+import { projectIdentity, writeActiveProject } from '../lib/paths.mjs';
 import { buildSessionStartContext } from '../lib/inject.mjs';
 
 async function readStdin() {
@@ -14,15 +14,17 @@ try {
   const payload = raw.trim() ? JSON.parse(raw) : {};
   const cwd = payload.cwd || process.cwd();
   const sessionId = payload.session_id || payload.sessionId || null;
-  const projectId = projectIdFromCwd(cwd);
+  const project = projectIdentity(cwd);
 
-  writeActiveProject({ cwd, projectId, sessionId });
+  writeActiveProject({ ...project, sessionId });
 
   const db = openDatabase();
   const config = loadConfig();
   const built = buildSessionStartContext(db, {
     sessionId,
-    projectId,
+    projectId: project.projectId,
+    projectName: project.name,
+    projectRoot: project.root,
     cwd,
     config,
   });
