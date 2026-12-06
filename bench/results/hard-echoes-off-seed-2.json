@@ -16,6 +16,10 @@
     "embeddedMemories": 1000,
     "coverage": 1
   },
+  "fusion": {
+    "k": 60,
+    "chunkMaxChars": 480
+  },
   "hashes": {
     "anchors": "51f25c316734d6b5fc27a239c825b9c4d4cd1581863b5b4a1decfe29469bc3f3",
     "queries": "ba0b633058a19b4d7b4ef80cc1667d6c8754a3162eadc3244feebf9916a693fb",
@@ -204,8 +208,8 @@
     }
   },
   "latencyMs": {
-    "mean": 149.7,
-    "p50": 145.9,
+    "mean": 150.3,
+    "p50": 146.3,
     "p95": 175.2
   },
   "rows": [

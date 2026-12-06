@@ -18,7 +18,7 @@
   },
   "fusion": {
     "k": 60,
-    "chunkMaxChars": 480
+    "chunkMaxChars": 120
   },
   "hashes": {
     "anchors": "51f25c316734d6b5fc27a239c825b9c4d4cd1581863b5b4a1decfe29469bc3f3",
@@ -27,18 +27,18 @@
   },
   "overall": {
     "queries": 200,
-    "recallAt1": 0.677,
-    "recallAt5": 0.925,
-    "groupRecallAt5": 0.925,
-    "mrr": 0.816,
-    "precisionAt5": 0.21,
+    "recallAt1": 0.863,
+    "recallAt5": 1,
+    "groupRecallAt5": 1,
+    "mrr": 0.948,
+    "precisionAt5": 0.225,
     "duplicatePairs": 22,
     "duplicateRate": 0.11,
-    "staleHits": 0,
-    "staleRate": 0,
+    "staleHits": 20,
+    "staleRate": 1,
     "staleAboveFreshRate": 0,
     "multiHopBothRate": 1,
-    "charsPerQuery": 421
+    "charsPerQuery": 420.1
   },
   "byCategory": {
     "exact": {
@@ -54,14 +54,14 @@
       "staleRate": null,
       "staleAboveFreshRate": null,
       "multiHopBothRate": null,
-      "charsPerQuery": 483.8
+      "charsPerQuery": 482.9
     },
     "paraphrase-ru-en": {
       "queries": 13,
-      "recallAt1": 0.385,
+      "recallAt1": 1,
       "recallAt5": 1,
       "groupRecallAt5": 1,
-      "mrr": 0.647,
+      "mrr": 1,
       "precisionAt5": 0.2,
       "duplicatePairs": 0,
       "duplicateRate": 0,
@@ -69,14 +69,14 @@
       "staleRate": null,
       "staleAboveFreshRate": null,
       "multiHopBothRate": null,
-      "charsPerQuery": 425.3
+      "charsPerQuery": 419.3
     },
     "paraphrase-zh-ru": {
       "queries": 12,
-      "recallAt1": 0.75,
+      "recallAt1": 1,
       "recallAt5": 1,
       "groupRecallAt5": 1,
-      "mrr": 0.861,
+      "mrr": 1,
       "precisionAt5": 0.2,
       "duplicatePairs": 0,
       "duplicateRate": 0,
@@ -99,7 +99,7 @@
       "staleRate": null,
       "staleAboveFreshRate": null,
       "multiHopBothRate": 1,
-      "charsPerQuery": 390.9
+      "charsPerQuery": 391
     },
     "near-duplicate-trap": {
       "queries": 25,
@@ -114,14 +114,14 @@
       "staleRate": null,
       "staleAboveFreshRate": null,
       "multiHopBothRate": null,
-      "charsPerQuery": 343.8
+      "charsPerQuery": 343.6
     },
     "negation": {
       "queries": 20,
-      "recallAt1": 0.45,
+      "recallAt1": 1,
       "recallAt5": 1,
       "groupRecallAt5": 1,
-      "mrr": 0.725,
+      "mrr": 1,
       "precisionAt5": 0.2,
       "duplicatePairs": 0,
       "duplicateRate": 0,
@@ -140,11 +140,11 @@
       "precisionAt5": 0.2,
       "duplicatePairs": 0,
       "duplicateRate": 0,
-      "staleHits": 0,
-      "staleRate": 0,
+      "staleHits": 20,
+      "staleRate": 1,
       "staleAboveFreshRate": 0,
       "multiHopBothRate": null,
-      "charsPerQuery": 378.9
+      "charsPerQuery": 376.9
     },
     "scoped": {
       "queries": 15,
@@ -163,25 +163,25 @@
     },
     "long-body-needle": {
       "queries": 15,
-      "recallAt1": 0,
-      "recallAt5": 0,
-      "groupRecallAt5": 0,
-      "mrr": 0,
-      "precisionAt5": 0,
+      "recallAt1": 1,
+      "recallAt5": 1,
+      "groupRecallAt5": 1,
+      "mrr": 1,
+      "precisionAt5": 0.2,
       "duplicatePairs": 0,
       "duplicateRate": 0,
       "staleHits": 0,
       "staleRate": null,
       "staleAboveFreshRate": null,
       "multiHopBothRate": null,
-      "charsPerQuery": 672.1
+      "charsPerQuery": 670
     },
     "code-identifiers": {
       "queries": 15,
       "recallAt1": 0,
       "recallAt5": 1,
       "groupRecallAt5": 1,
-      "mrr": 0.333,
+      "mrr": 0.308,
       "precisionAt5": 0.2,
       "duplicatePairs": 0,
       "duplicateRate": 0,
@@ -208,9 +208,9 @@
     }
   },
   "latencyMs": {
-    "mean": 149.8,
-    "p50": 146.4,
-    "p95": 172.7
+    "mean": 184.8,
+    "p50": 182.1,
+    "p95": 208.4
   },
   "rows": [
     {
@@ -220,8 +220,8 @@
         "exact:0",
         "distractor:hard:1",
         "distractor:hard:0",
-        "exact:6",
-        "exact:14"
+        "exact:14",
+        "exact:6"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -243,8 +243,8 @@
         "exact:1",
         "distractor:hard:3",
         "distractor:hard:2",
-        "exact:4",
-        "exact:8"
+        "exact:8",
+        "exact:4"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -333,8 +333,8 @@
       "category": "exact",
       "ranked": [
         "exact:5",
-        "distractor:hard:10",
         "distractor:hard:11",
+        "distractor:hard:10",
         "distractor:1:384",
         "distractor:1:194"
       ],
@@ -358,8 +358,8 @@
         "exact:6",
         "distractor:hard:13",
         "distractor:hard:12",
-        "exact:0",
-        "exact:14"
+        "exact:14",
+        "exact:0"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -381,8 +381,8 @@
         "exact:7",
         "distractor:hard:15",
         "distractor:hard:14",
-        "exact:4",
-        "exact:5"
+        "exact:5",
+        "exact:4"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -473,8 +473,8 @@
         "exact:11",
         "distractor:hard:23",
         "distractor:hard:22",
-        "exact:0",
-        "exact:3"
+        "exact:3",
+        "exact:0"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -496,8 +496,8 @@
         "exact:12",
         "distractor:hard:25",
         "distractor:hard:24",
-        "exact:0",
-        "distractor:1:204"
+        "distractor:1:204",
+        "exact:0"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -517,8 +517,8 @@
       "category": "exact",
       "ranked": [
         "exact:13",
-        "distractor:hard:26",
         "distractor:hard:27",
+        "distractor:hard:26",
         "distractor:1:244",
         "exact:0"
       ],
@@ -563,8 +563,8 @@
       "category": "exact",
       "ranked": [
         "exact:15",
-        "distractor:hard:30",
         "distractor:hard:31",
+        "distractor:hard:30",
         "exact:7",
         "exact:2"
       ],
@@ -611,8 +611,8 @@
         "exact:17",
         "distractor:hard:35",
         "distractor:hard:34",
-        "exact:0",
-        "exact:6"
+        "exact:6",
+        "exact:0"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -657,8 +657,8 @@
         "exact:19",
         "distractor:hard:39",
         "distractor:hard:38",
-        "exact:1",
-        "exact:8"
+        "exact:8",
+        "exact:1"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -703,8 +703,8 @@
         "exact:21",
         "distractor:hard:43",
         "distractor:hard:42",
-        "exact:2",
-        "exact:5"
+        "exact:5",
+        "exact:2"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -727,7 +727,7 @@
         "distractor:hard:45",
         "distractor:hard:44",
         "adversarial:5",
-        "exact:0"
+        "stale-old:13"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -740,7 +740,7 @@
       "staleAboveFresh": false,
       "multiHopExpected": false,
       "multiHopBoth": false,
-      "chars": 446
+      "chars": 419
     },
     {
       "id": "exact:23",
@@ -749,8 +749,8 @@
         "exact:23",
         "distractor:hard:47",
         "distractor:hard:46",
-        "exact:0",
-        "exact:6"
+        "exact:6",
+        "exact:0"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -795,8 +795,8 @@
         "exact:25",
         "distractor:hard:51",
         "distractor:hard:50",
-        "distractor:1:104",
-        "adversarial:8"
+        "adversarial:8",
+        "distractor:1:104"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -818,8 +818,8 @@
         "exact:26",
         "distractor:hard:53",
         "distractor:hard:52",
-        "exact:3",
-        "exact:8"
+        "exact:8",
+        "exact:3"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -841,8 +841,8 @@
         "exact:27",
         "distractor:hard:55",
         "distractor:hard:54",
-        "exact:1",
-        "exact:7"
+        "exact:7",
+        "exact:1"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -863,8 +863,8 @@
       "ranked": [
         "exact:28",
         "distractor:hard:57",
-        "distractor:hard:56",
         "stale-new:19",
+        "distractor:hard:56",
         "distractor:1:114"
       ],
       "recallAt1": 1,
@@ -887,8 +887,8 @@
         "exact:29",
         "distractor:hard:59",
         "distractor:hard:58",
-        "exact:4",
-        "exact:7"
+        "exact:7",
+        "exact:4"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -908,10 +908,10 @@
       "category": "paraphrase-ru-en",
       "ranked": [
         "paraphrase-ru:0",
-        "exact:3",
         "distractor:1:398",
+        "exact:3",
         "distractor:hard:7",
-        "distractor:1:98"
+        "distractor:hard:6"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -924,7 +924,7 @@
       "staleAboveFresh": false,
       "multiHopExpected": false,
       "multiHopBoth": false,
-      "chars": 534
+      "chars": 495
     },
     {
       "id": "paraphrase-ru:1",
@@ -954,10 +954,10 @@
       "category": "paraphrase-ru-en",
       "ranked": [
         "paraphrase-ru:2",
-        "distractor:hard:232",
+        "distractor:1:288",
         "distractor:hard:233",
-        "exact:5",
-        "distractor:1:288"
+        "distractor:hard:232",
+        "exact:5"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -1001,8 +1001,8 @@
       "ranked": [
         "paraphrase-ru:4",
         "negation:1",
-        "distractor:hard:236",
         "negation-wrong:1",
+        "distractor:hard:236",
         "exact:7"
       ],
       "recallAt1": 1,
@@ -1022,16 +1022,16 @@
       "id": "paraphrase-ru:5",
       "category": "paraphrase-ru-en",
       "ranked": [
-        "paraphrase-zh:0",
         "paraphrase-ru:5",
+        "paraphrase-zh:0",
+        "distractor:1:118",
         "distractor:hard:239",
-        "distractor:hard:238",
-        "distractor:1:118"
+        "distractor:hard:238"
       ],
-      "recallAt1": 0,
+      "recallAt1": 1,
       "recallAt5": 1,
       "groupRecallAt5": 1,
-      "mrr": 0.5,
+      "mrr": 1,
       "precisionAt5": 0.2,
       "duplicatePairs": 0,
       "staleExpected": false,
@@ -1045,16 +1045,16 @@
       "id": "paraphrase-ru:6",
       "category": "paraphrase-ru-en",
       "ranked": [
-        "paraphrase-zh:1",
-        "negation:3",
-        "distractor:hard:161",
         "paraphrase-ru:6",
-        "distractor:hard:241"
+        "paraphrase-zh:1",
+        "distractor:hard:241",
+        "negation:3",
+        "distractor:hard:161"
       ],
-      "recallAt1": 0,
+      "recallAt1": 1,
       "recallAt5": 1,
       "groupRecallAt5": 1,
-      "mrr": 0.25,
+      "mrr": 1,
       "precisionAt5": 0.2,
       "duplicatePairs": 0,
       "staleExpected": false,
@@ -1068,16 +1068,16 @@
       "id": "paraphrase-ru:7",
       "category": "paraphrase-ru-en",
       "ranked": [
-        "paraphrase-zh:2",
         "paraphrase-ru:7",
-        "distractor:hard:163",
+        "paraphrase-zh:2",
+        "distractor:hard:242",
         "negation:4",
-        "distractor:hard:242"
+        "distractor:hard:163"
       ],
-      "recallAt1": 0,
+      "recallAt1": 1,
       "recallAt5": 1,
       "groupRecallAt5": 1,
-      "mrr": 0.5,
+      "mrr": 1,
       "precisionAt5": 0.2,
       "duplicatePairs": 0,
       "staleExpected": false,
@@ -1091,16 +1091,16 @@
       "id": "paraphrase-ru:8",
       "category": "paraphrase-ru-en",
       "ranked": [
-        "paraphrase-zh:3",
         "paraphrase-ru:8",
+        "paraphrase-zh:3",
         "negation:5",
-        "distractor:hard:244",
-        "distractor:hard:245"
+        "distractor:hard:245",
+        "distractor:hard:244"
       ],
-      "recallAt1": 0,
+      "recallAt1": 1,
       "recallAt5": 1,
       "groupRecallAt5": 1,
-      "mrr": 0.5,
+      "mrr": 1,
       "precisionAt5": 0.2,
       "duplicatePairs": 0,
       "staleExpected": false,
@@ -1114,16 +1114,16 @@
       "id": "paraphrase-ru:9",
       "category": "paraphrase-ru-en",
       "ranked": [
-        "paraphrase-zh:4",
         "paraphrase-ru:9",
+        "paraphrase-zh:4",
         "stale-new:3",
-        "distractor:hard:167",
-        "negation:6"
+        "negation:6",
+        "distractor:hard:167"
       ],
-      "recallAt1": 0,
+      "recallAt1": 1,
       "recallAt5": 1,
       "groupRecallAt5": 1,
-      "mrr": 0.5,
+      "mrr": 1,
       "precisionAt5": 0.2,
       "duplicatePairs": 0,
       "staleExpected": false,
@@ -1137,16 +1137,16 @@
       "id": "paraphrase-ru:10",
       "category": "paraphrase-ru-en",
       "ranked": [
+        "paraphrase-ru:10",
         "paraphrase-zh:5",
         "negation:7",
-        "paraphrase-ru:10",
         "distractor:hard:169",
-        "distractor:hard:249"
+        "negation-wrong:7"
       ],
-      "recallAt1": 0,
+      "recallAt1": 1,
       "recallAt5": 1,
       "groupRecallAt5": 1,
-      "mrr": 0.3333333333333333,
+      "mrr": 1,
       "precisionAt5": 0.2,
       "duplicatePairs": 0,
       "staleExpected": false,
@@ -1154,22 +1154,22 @@
       "staleAboveFresh": false,
       "multiHopExpected": false,
       "multiHopBoth": false,
-      "chars": 355
+      "chars": 335
     },
     {
       "id": "paraphrase-ru:11",
       "category": "paraphrase-ru-en",
       "ranked": [
-        "paraphrase-zh:6",
-        "trap-pm-wrong:3",
         "paraphrase-ru:11",
+        "paraphrase-zh:6",
         "negation:8",
-        "distractor:hard:251"
+        "trap-pm-wrong:3",
+        "stale-old:5"
       ],
-      "recallAt1": 0,
+      "recallAt1": 1,
       "recallAt5": 1,
       "groupRecallAt5": 1,
-      "mrr": 0.3333333333333333,
+      "mrr": 1,
       "precisionAt5": 0.2,
       "duplicatePairs": 0,
       "staleExpected": false,
@@ -1177,22 +1177,22 @@
       "staleAboveFresh": false,
       "multiHopExpected": false,
       "multiHopBoth": false,
-      "chars": 363
+      "chars": 344
     },
     {
       "id": "paraphrase-ru:12",
       "category": "paraphrase-ru-en",
       "ranked": [
-        "paraphrase-zh:7",
         "paraphrase-ru:12",
-        "exact:15",
+        "paraphrase-zh:7",
+        "distractor:hard:253",
         "negation:9",
-        "distractor:hard:253"
+        "exact:15"
       ],
-      "recallAt1": 0,
+      "recallAt1": 1,
       "recallAt5": 1,
       "groupRecallAt5": 1,
-      "mrr": 0.5,
+      "mrr": 1,
       "precisionAt5": 0.2,
       "duplicatePairs": 0,
       "staleExpected": false,
@@ -1208,9 +1208,9 @@
       "ranked": [
         "paraphrase-zh:0",
         "distractor:hard:238",
-        "exact:8",
+        "distractor:1:278",
         "distractor:1:118",
-        "distractor:1:278"
+        "exact:8"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -1229,16 +1229,16 @@
       "id": "paraphrase-zh:1",
       "category": "paraphrase-zh-ru",
       "ranked": [
-        "distractor:hard:240",
         "paraphrase-zh:1",
-        "exact:9",
+        "distractor:hard:240",
         "distractor:1:28",
+        "exact:9",
         "stale-new:0"
       ],
-      "recallAt1": 0,
+      "recallAt1": 1,
       "recallAt5": 1,
       "groupRecallAt5": 1,
-      "mrr": 0.5,
+      "mrr": 1,
       "precisionAt5": 0.2,
       "duplicatePairs": 0,
       "staleExpected": false,
@@ -1253,8 +1253,8 @@
       "category": "paraphrase-zh-ru",
       "ranked": [
         "paraphrase-zh:2",
-        "distractor:hard:242",
         "distractor:1:8",
+        "distractor:hard:242",
         "exact:10",
         "distractor:1:3"
       ],
@@ -1277,9 +1277,9 @@
       "ranked": [
         "paraphrase-zh:3",
         "distractor:hard:244",
+        "stale-new:2",
         "exact:11",
-        "trap-pm-wrong:0",
-        "stale-new:2"
+        "trap-pm-wrong:0"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -1299,10 +1299,10 @@
       "category": "paraphrase-zh-ru",
       "ranked": [
         "paraphrase-zh:4",
-        "distractor:hard:246",
         "distractor:1:78",
-        "exact:12",
-        "stale-new:3"
+        "distractor:hard:246",
+        "stale-new:3",
+        "exact:12"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -1322,10 +1322,10 @@
       "category": "paraphrase-zh-ru",
       "ranked": [
         "paraphrase-zh:5",
-        "distractor:hard:248",
-        "distractor:1:18",
         "distractor:1:408",
-        "distractor:1:318"
+        "distractor:1:318",
+        "distractor:1:18",
+        "distractor:hard:248"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -1344,16 +1344,16 @@
       "id": "paraphrase-zh:6",
       "category": "paraphrase-zh-ru",
       "ranked": [
-        "exact:14",
         "paraphrase-zh:6",
         "distractor:hard:250",
-        "trap-pm-wrong:3",
-        "stale-new:5"
+        "exact:14",
+        "stale-new:5",
+        "trap-pm-wrong:3"
       ],
-      "recallAt1": 0,
+      "recallAt1": 1,
       "recallAt5": 1,
       "groupRecallAt5": 1,
-      "mrr": 0.5,
+      "mrr": 1,
       "precisionAt5": 0.2,
       "duplicatePairs": 0,
       "staleExpected": false,
@@ -1370,8 +1370,8 @@
         "paraphrase-zh:7",
         "distractor:hard:252",
         "exact:15",
-        "stale-new:6",
-        "distractor:hard:253"
+        "distractor:hard:253",
+        "stale-new:6"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -1390,16 +1390,16 @@
       "id": "paraphrase-zh:8",
       "category": "paraphrase-zh-ru",
       "ranked": [
-        "distractor:hard:254",
-        "exact:16",
         "paraphrase-zh:8",
+        "distractor:hard:254",
+        "distractor:1:388",
         "distractor:1:128",
-        "distractor:1:388"
+        "exact:16"
       ],
-      "recallAt1": 0,
+      "recallAt1": 1,
       "recallAt5": 1,
       "groupRecallAt5": 1,
-      "mrr": 0.3333333333333333,
+      "mrr": 1,
       "precisionAt5": 0.2,
       "duplicatePairs": 0,
       "staleExpected": false,
@@ -1415,8 +1415,8 @@
       "ranked": [
         "paraphrase-zh:9",
         "distractor:hard:256",
-        "exact:17",
         "distractor:1:238",
+        "exact:17",
         "stale-new:8"
       ],
       "recallAt1": 1,
@@ -1507,9 +1507,9 @@
       "ranked": [
         "multihop-cadence:1",
         "multihop-owner:1",
-        "multihop-cadence:2",
+        "multihop-cadence:8",
         "multihop-cadence:6",
-        "multihop-cadence:8"
+        "multihop-cadence:2"
       ],
       "recallAt1": 0.5,
       "recallAt5": 1,
@@ -1553,9 +1553,9 @@
       "ranked": [
         "multihop-cadence:3",
         "multihop-owner:3",
-        "multihop-cadence:2",
+        "multihop-cadence:14",
         "multihop-cadence:9",
-        "multihop-cadence:14"
+        "multihop-cadence:2"
       ],
       "recallAt1": 0.5,
       "recallAt5": 1,
@@ -1599,9 +1599,9 @@
       "ranked": [
         "multihop-cadence:5",
         "multihop-owner:5",
-        "multihop-cadence:0",
+        "multihop-cadence:7",
         "multihop-cadence:2",
-        "multihop-cadence:7"
+        "multihop-cadence:0"
       ],
       "recallAt1": 0.5,
       "recallAt5": 1,
@@ -1622,8 +1622,8 @@
       "ranked": [
         "multihop-cadence:6",
         "multihop-owner:6",
-        "multihop-cadence:2",
         "multihop-cadence:3",
+        "multihop-cadence:2",
         "multihop-cadence:1"
       ],
       "recallAt1": 0.5,
@@ -1646,8 +1646,8 @@
         "multihop-cadence:7",
         "multihop-owner:7",
         "multihop-cadence:5",
-        "multihop-cadence:0",
-        "multihop-cadence:4"
+        "multihop-cadence:4",
+        "multihop-cadence:0"
       ],
       "recallAt1": 0.5,
       "recallAt5": 1,
@@ -1668,9 +1668,9 @@
       "ranked": [
         "multihop-cadence:8",
         "multihop-owner:8",
+        "multihop-cadence:3",
         "multihop-cadence:2",
-        "multihop-cadence:1",
-        "multihop-cadence:3"
+        "multihop-cadence:1"
       ],
       "recallAt1": 0.5,
       "recallAt5": 1,
@@ -1714,8 +1714,8 @@
       "ranked": [
         "multihop-cadence:10",
         "multihop-owner:10",
-        "multihop-owner:8",
         "multihop-owner:18",
+        "multihop-owner:8",
         "multihop-cadence:2"
       ],
       "recallAt1": 0.5,
@@ -1737,8 +1737,8 @@
       "ranked": [
         "multihop-cadence:11",
         "multihop-owner:11",
-        "multihop-cadence:2",
         "multihop-cadence:4",
+        "multihop-cadence:2",
         "multihop-cadence:1"
       ],
       "recallAt1": 0.5,
@@ -1760,9 +1760,9 @@
       "ranked": [
         "multihop-cadence:12",
         "multihop-owner:12",
+        "multihop-cadence:3",
         "multihop-cadence:2",
-        "multihop-cadence:1",
-        "multihop-cadence:3"
+        "multihop-cadence:1"
       ],
       "recallAt1": 0.5,
       "recallAt5": 1,
@@ -1783,9 +1783,9 @@
       "ranked": [
         "multihop-cadence:13",
         "multihop-owner:13",
+        "multihop-cadence:10",
         "multihop-cadence:3",
-        "multihop-cadence:2",
-        "multihop-cadence:10"
+        "multihop-cadence:2"
       ],
       "recallAt1": 0.5,
       "recallAt5": 1,
@@ -1829,9 +1829,9 @@
       "ranked": [
         "multihop-cadence:15",
         "multihop-owner:15",
+        "multihop-cadence:10",
         "multihop-cadence:2",
-        "multihop-cadence:3",
-        "multihop-cadence:10"
+        "multihop-cadence:3"
       ],
       "recallAt1": 0.5,
       "recallAt5": 1,
@@ -1875,8 +1875,8 @@
       "ranked": [
         "multihop-cadence:17",
         "multihop-owner:17",
-        "multihop-cadence:3",
         "multihop-cadence:4",
+        "multihop-cadence:3",
         "multihop-cadence:2"
       ],
       "recallAt1": 0.5,
@@ -1899,8 +1899,8 @@
         "multihop-cadence:18",
         "multihop-owner:18",
         "multihop-cadence:3",
-        "multihop-cadence:1",
-        "multihop-cadence:2"
+        "multihop-cadence:2",
+        "multihop-cadence:1"
       ],
       "recallAt1": 0.5,
       "recallAt5": 1,
@@ -1921,9 +1921,9 @@
       "ranked": [
         "multihop-cadence:19",
         "multihop-owner:19",
-        "multihop-cadence:2",
+        "multihop-cadence:10",
         "multihop-cadence:3",
-        "multihop-cadence:10"
+        "multihop-cadence:2"
       ],
       "recallAt1": 0.5,
       "recallAt5": 1,
@@ -1944,9 +1944,9 @@
       "ranked": [
         "multihop-cadence:20",
         "multihop-owner:20",
-        "multihop-cadence:2",
         "multihop-cadence:8",
-        "multihop-cadence:4"
+        "multihop-cadence:4",
+        "multihop-cadence:2"
       ],
       "recallAt1": 0.5,
       "recallAt5": 1,
@@ -1967,9 +1967,9 @@
       "ranked": [
         "multihop-cadence:21",
         "multihop-owner:21",
+        "multihop-cadence:14",
         "multihop-cadence:3",
-        "multihop-cadence:2",
-        "multihop-cadence:14"
+        "multihop-cadence:2"
       ],
       "recallAt1": 0.5,
       "recallAt5": 1,
@@ -1989,10 +1989,10 @@
       "category": "multi-hop",
       "ranked": [
         "multihop-cadence:22",
-        "multihop-cadence:2",
         "multihop-owner:22",
         "multihop-cadence:7",
-        "multihop-cadence:3"
+        "multihop-cadence:3",
+        "multihop-cadence:2"
       ],
       "recallAt1": 0.5,
       "recallAt5": 1,
@@ -2013,9 +2013,9 @@
       "ranked": [
         "multihop-cadence:23",
         "multihop-owner:23",
+        "multihop-cadence:3",
         "multihop-cadence:2",
-        "multihop-cadence:1",
-        "multihop-cadence:3"
+        "multihop-cadence:1"
       ],
       "recallAt1": 0.5,
       "recallAt5": 1,
@@ -2036,9 +2036,9 @@
       "ranked": [
         "multihop-cadence:24",
         "multihop-owner:24",
-        "multihop-cadence:2",
         "multihop-cadence:10",
-        "multihop-cadence:4"
+        "multihop-cadence:3",
+        "multihop-cadence:2"
       ],
       "recallAt1": 0.5,
       "recallAt5": 1,
@@ -2051,16 +2051,16 @@
       "staleAboveFresh": false,
       "multiHopExpected": true,
       "multiHopBoth": true,
-      "chars": 386
+      "chars": 388
     },
     {
       "id": "trap-pm:0",
       "category": "near-duplicate-trap",
       "ranked": [
         "trap-pm:0",
+        "trap-pm-wrong:0",
         "distractor:hard:110",
         "trap-pm:3",
-        "trap-pm-wrong:0",
         "trap-pm:2"
       ],
       "recallAt1": 1,
@@ -2081,8 +2081,8 @@
       "category": "near-duplicate-trap",
       "ranked": [
         "trap-pm:1",
-        "distractor:hard:112",
         "trap-pm-wrong:1",
+        "distractor:hard:112",
         "trap-pm:8",
         "trap-pm:2"
       ],
@@ -2104,10 +2104,10 @@
       "category": "near-duplicate-trap",
       "ranked": [
         "trap-pm:2",
-        "distractor:hard:114",
         "trap-pm-wrong:2",
-        "trap-pm:4",
-        "trap-pm:8"
+        "distractor:hard:114",
+        "trap-pm:8",
+        "trap-pm:4"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -2127,10 +2127,10 @@
       "category": "near-duplicate-trap",
       "ranked": [
         "trap-pm:3",
-        "distractor:hard:116",
         "trap-pm-wrong:3",
-        "trap-pm:2",
-        "trap-pm:8"
+        "distractor:hard:116",
+        "trap-pm:8",
+        "trap-pm:2"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -2151,9 +2151,9 @@
       "ranked": [
         "trap-pm:4",
         "trap-pm-wrong:4",
-        "trap-pm:2",
         "distractor:hard:118",
-        "trap-pm:5"
+        "trap-pm:5",
+        "trap-pm:2"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -2175,8 +2175,8 @@
         "trap-pm:5",
         "trap-pm-wrong:5",
         "distractor:hard:120",
-        "trap-pm:4",
-        "distractor:hard:121"
+        "distractor:hard:121",
+        "trap-pm:4"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -2198,8 +2198,8 @@
         "trap-pm:6",
         "trap-pm-wrong:6",
         "distractor:hard:122",
-        "trap-pm:3",
-        "trap-pm:8"
+        "trap-pm:8",
+        "trap-pm:3"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -2221,8 +2221,8 @@
         "trap-pm:7",
         "trap-pm-wrong:7",
         "trap-pm:8",
-        "trap-pm:0",
-        "trap-pm:4"
+        "trap-pm:4",
+        "trap-pm:0"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -2244,8 +2244,8 @@
         "trap-pm:8",
         "trap-pm-wrong:8",
         "distractor:hard:126",
-        "trap-pm:1",
-        "trap-pm:2"
+        "trap-pm:2",
+        "trap-pm:1"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -2265,10 +2265,10 @@
       "category": "near-duplicate-trap",
       "ranked": [
         "trap-chart:0",
-        "trap-chart:2",
         "trap-chart-wrong:0",
-        "trap-chart:1",
-        "trap-chart:5"
+        "trap-chart:5",
+        "trap-chart:2",
+        "trap-chart:1"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -2289,9 +2289,9 @@
       "ranked": [
         "trap-chart:1",
         "trap-chart-wrong:1",
-        "trap-chart:0",
+        "trap-chart:5",
         "trap-chart:2",
-        "trap-chart:5"
+        "trap-chart:0"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -2311,10 +2311,10 @@
       "category": "near-duplicate-trap",
       "ranked": [
         "trap-chart:2",
-        "trap-chart:0",
         "trap-chart-wrong:2",
         "trap-chart:5",
-        "trap-chart:1"
+        "trap-chart:1",
+        "trap-chart:0"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -2336,8 +2336,8 @@
         "trap-chart:3",
         "trap-chart-wrong:3",
         "trap-chart:2",
-        "trap-chart:0",
-        "trap-chart:1"
+        "trap-chart:1",
+        "trap-chart:0"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -2359,8 +2359,8 @@
         "trap-chart:4",
         "trap-chart-wrong:4",
         "trap-chart:5",
-        "trap-chart:0",
-        "trap-chart:2"
+        "trap-chart:1",
+        "trap-chart:0"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -2373,15 +2373,15 @@
       "staleAboveFresh": false,
       "multiHopExpected": false,
       "multiHopBoth": false,
-      "chars": 370
+      "chars": 366
     },
     {
       "id": "trap-chart:5",
       "category": "near-duplicate-trap",
       "ranked": [
         "trap-chart:5",
-        "trap-chart-wrong:5",
         "trap-chart:2",
+        "trap-chart-wrong:5",
         "trap-chart:3",
         "trap-chart:0"
       ],
@@ -2449,10 +2449,10 @@
       "category": "near-duplicate-trap",
       "ranked": [
         "trap-port:0",
-        "trap-port:3",
-        "distractor:hard:144",
         "trap-port:4",
-        "trap-port-wrong:0"
+        "trap-port:3",
+        "trap-port-wrong:0",
+        "distractor:hard:144"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -2473,8 +2473,8 @@
       "ranked": [
         "trap-port:1",
         "trap-port:4",
-        "trap-port:0",
         "trap-port:3",
+        "trap-port:0",
         "distractor:hard:146"
       ],
       "recallAt1": 1,
@@ -2495,10 +2495,10 @@
       "category": "near-duplicate-trap",
       "ranked": [
         "trap-port:2",
-        "trap-port:3",
+        "trap-port-wrong:2",
         "trap-port:6",
-        "trap-port:1",
-        "trap-port-wrong:2"
+        "trap-port:3",
+        "trap-port:1"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -2518,9 +2518,9 @@
       "category": "near-duplicate-trap",
       "ranked": [
         "trap-port:3",
+        "trap-port:4",
         "trap-port:0",
         "distractor:hard:150",
-        "trap-port:4",
         "trap-port:1"
       ],
       "recallAt1": 1,
@@ -2542,8 +2542,8 @@
       "ranked": [
         "trap-port:4",
         "distractor:hard:152",
-        "trap-port:0",
         "trap-port:1",
+        "trap-port:0",
         "trap-port-wrong:4"
       ],
       "recallAt1": 1,
@@ -2564,10 +2564,10 @@
       "category": "near-duplicate-trap",
       "ranked": [
         "trap-port:5",
-        "trap-port:0",
         "distractor:hard:154",
         "trap-port:4",
-        "trap-port-wrong:5"
+        "trap-port-wrong:5",
+        "trap-port:0"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -2587,9 +2587,9 @@
       "category": "near-duplicate-trap",
       "ranked": [
         "trap-port:6",
-        "trap-port:0",
         "trap-port:3",
         "trap-port:1",
+        "trap-port:0",
         "distractor:hard:156"
       ],
       "recallAt1": 1,
@@ -2610,10 +2610,10 @@
       "category": "near-duplicate-trap",
       "ranked": [
         "trap-port:7",
-        "trap-port:1",
+        "trap-port-wrong:7",
         "trap-port:4",
-        "trap-port:0",
-        "trap-port-wrong:7"
+        "trap-port:1",
+        "trap-port:0"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -2632,16 +2632,16 @@
       "id": "negation:0",
       "category": "negation",
       "ranked": [
-        "negation-wrong:0",
         "negation:0",
+        "negation-wrong:0",
         "negation-wrong:8",
         "negation-wrong:4",
         "negation-wrong:2"
       ],
-      "recallAt1": 0,
+      "recallAt1": 1,
       "recallAt5": 1,
       "groupRecallAt5": 1,
-      "mrr": 0.5,
+      "mrr": 1,
       "precisionAt5": 0.2,
       "duplicatePairs": 0,
       "staleExpected": false,
@@ -2655,16 +2655,16 @@
       "id": "negation:1",
       "category": "negation",
       "ranked": [
-        "negation-wrong:1",
         "negation:1",
+        "negation-wrong:1",
         "negation:3",
         "negation-wrong:5",
         "negation-wrong:3"
       ],
-      "recallAt1": 0,
+      "recallAt1": 1,
       "recallAt5": 1,
       "groupRecallAt5": 1,
-      "mrr": 0.5,
+      "mrr": 1,
       "precisionAt5": 0.2,
       "duplicatePairs": 0,
       "staleExpected": false,
@@ -2680,9 +2680,9 @@
       "ranked": [
         "negation:2",
         "negation-wrong:2",
+        "negation-wrong:12",
         "negation-wrong:8",
-        "negation-wrong:4",
-        "negation-wrong:12"
+        "negation-wrong:4"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -2703,8 +2703,8 @@
       "ranked": [
         "negation:3",
         "negation-wrong:3",
-        "negation:1",
         "negation:9",
+        "negation:1",
         "negation-wrong:1"
       ],
       "recallAt1": 1,
@@ -2724,16 +2724,16 @@
       "id": "negation:4",
       "category": "negation",
       "ranked": [
-        "negation-wrong:4",
         "negation:4",
-        "negation-wrong:8",
+        "negation-wrong:4",
         "negation-wrong:12",
+        "negation-wrong:8",
         "negation-wrong:0"
       ],
-      "recallAt1": 0,
+      "recallAt1": 1,
       "recallAt5": 1,
       "groupRecallAt5": 1,
-      "mrr": 0.5,
+      "mrr": 1,
       "precisionAt5": 0.2,
       "duplicatePairs": 0,
       "staleExpected": false,
@@ -2749,9 +2749,9 @@
       "ranked": [
         "negation:5",
         "negation-wrong:5",
-        "negation-wrong:1",
         "negation:13",
-        "negation:1"
+        "negation:1",
+        "negation-wrong:1"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -2770,16 +2770,16 @@
       "id": "negation:6",
       "category": "negation",
       "ranked": [
-        "negation-wrong:6",
         "negation:6",
+        "negation-wrong:6",
+        "negation-wrong:12",
         "negation-wrong:4",
-        "negation-wrong:0",
-        "negation-wrong:12"
+        "negation-wrong:0"
       ],
-      "recallAt1": 0,
+      "recallAt1": 1,
       "recallAt5": 1,
       "groupRecallAt5": 1,
-      "mrr": 0.5,
+      "mrr": 1,
       "precisionAt5": 0.2,
       "duplicatePairs": 0,
       "staleExpected": false,
@@ -2816,16 +2816,16 @@
       "id": "negation:8",
       "category": "negation",
       "ranked": [
-        "negation-wrong:8",
         "negation:8",
-        "negation-wrong:0",
+        "negation-wrong:8",
+        "negation-wrong:4",
         "negation-wrong:2",
-        "negation-wrong:4"
+        "negation-wrong:0"
       ],
-      "recallAt1": 0,
+      "recallAt1": 1,
       "recallAt5": 1,
       "groupRecallAt5": 1,
-      "mrr": 0.5,
+      "mrr": 1,
       "precisionAt5": 0.2,
       "duplicatePairs": 0,
       "staleExpected": false,
@@ -2839,16 +2839,16 @@
       "id": "negation:9",
       "category": "negation",
       "ranked": [
-        "negation-wrong:9",
         "negation:9",
-        "negation-wrong:1",
+        "negation-wrong:9",
         "negation:3",
-        "negation:1"
+        "negation:1",
+        "negation-wrong:1"
       ],
-      "recallAt1": 0,
+      "recallAt1": 1,
       "recallAt5": 1,
       "groupRecallAt5": 1,
-      "mrr": 0.5,
+      "mrr": 1,
       "precisionAt5": 0.2,
       "duplicatePairs": 0,
       "staleExpected": false,
@@ -2862,16 +2862,16 @@
       "id": "negation:10",
       "category": "negation",
       "ranked": [
-        "negation-wrong:10",
         "negation:10",
-        "negation-wrong:0",
+        "negation-wrong:10",
         "negation-wrong:14",
-        "negation-wrong:4"
+        "negation-wrong:4",
+        "negation-wrong:0"
       ],
-      "recallAt1": 0,
+      "recallAt1": 1,
       "recallAt5": 1,
       "groupRecallAt5": 1,
-      "mrr": 0.5,
+      "mrr": 1,
       "precisionAt5": 0.2,
       "duplicatePairs": 0,
       "staleExpected": false,
@@ -2885,16 +2885,16 @@
       "id": "negation:11",
       "category": "negation",
       "ranked": [
-        "negation-wrong:11",
         "negation:11",
-        "negation-wrong:1",
+        "negation-wrong:11",
+        "negation:13",
         "negation:1",
-        "negation:13"
+        "negation-wrong:1"
       ],
-      "recallAt1": 0,
+      "recallAt1": 1,
       "recallAt5": 1,
       "groupRecallAt5": 1,
-      "mrr": 0.5,
+      "mrr": 1,
       "precisionAt5": 0.2,
       "duplicatePairs": 0,
       "staleExpected": false,
@@ -2908,16 +2908,16 @@
       "id": "negation:12",
       "category": "negation",
       "ranked": [
-        "negation-wrong:12",
         "negation:12",
-        "negation-wrong:2",
+        "negation-wrong:12",
         "negation-wrong:4",
+        "negation-wrong:2",
         "negation-wrong:0"
       ],
-      "recallAt1": 0,
+      "recallAt1": 1,
       "recallAt5": 1,
       "groupRecallAt5": 1,
-      "mrr": 0.5,
+      "mrr": 1,
       "precisionAt5": 0.2,
       "duplicatePairs": 0,
       "staleExpected": false,
@@ -2931,16 +2931,16 @@
       "id": "negation:13",
       "category": "negation",
       "ranked": [
-        "negation-wrong:13",
         "negation:13",
-        "negation-wrong:1",
+        "negation-wrong:13",
+        "negation:5",
         "negation-wrong:5",
-        "negation:5"
+        "negation-wrong:1"
       ],
-      "recallAt1": 0,
+      "recallAt1": 1,
       "recallAt5": 1,
       "groupRecallAt5": 1,
-      "mrr": 0.5,
+      "mrr": 1,
       "precisionAt5": 0.2,
       "duplicatePairs": 0,
       "staleExpected": false,
@@ -2956,9 +2956,9 @@
       "ranked": [
         "negation:14",
         "negation-wrong:14",
-        "negation-wrong:0",
         "negation-wrong:8",
-        "negation-wrong:4"
+        "negation-wrong:4",
+        "negation-wrong:0"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -2979,8 +2979,8 @@
       "ranked": [
         "negation:15",
         "negation-wrong:15",
-        "negation:5",
         "negation:9",
+        "negation:5",
         "negation:1"
       ],
       "recallAt1": 1,
@@ -3002,9 +3002,9 @@
       "ranked": [
         "negation:16",
         "negation-wrong:16",
+        "negation-wrong:4",
         "negation-wrong:0",
-        "negation-wrong:2",
-        "negation-wrong:4"
+        "negation-wrong:2"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -3023,16 +3023,16 @@
       "id": "negation:17",
       "category": "negation",
       "ranked": [
-        "negation-wrong:17",
         "negation:17",
-        "negation-wrong:5",
+        "negation-wrong:17",
         "negation:5",
+        "negation-wrong:5",
         "negation-wrong:1"
       ],
-      "recallAt1": 0,
+      "recallAt1": 1,
       "recallAt5": 1,
       "groupRecallAt5": 1,
-      "mrr": 0.5,
+      "mrr": 1,
       "precisionAt5": 0.2,
       "duplicatePairs": 0,
       "staleExpected": false,
@@ -3048,9 +3048,9 @@
       "ranked": [
         "negation:18",
         "negation-wrong:18",
-        "negation-wrong:0",
+        "negation-wrong:8",
         "negation-wrong:2",
-        "negation-wrong:8"
+        "negation-wrong:0"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -3071,9 +3071,9 @@
       "ranked": [
         "negation:19",
         "negation-wrong:19",
+        "negation:13",
         "negation:7",
-        "negation-wrong:7",
-        "negation:13"
+        "negation-wrong:7"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -3093,10 +3093,10 @@
       "category": "temporal-stale",
       "ranked": [
         "stale-new:0",
+        "stale-old:0",
         "exact:9",
         "distractor:hard:161",
-        "paraphrase-zh:1",
-        "distractor:hard:240"
+        "paraphrase-zh:1"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -3105,21 +3105,21 @@
       "precisionAt5": 0.2,
       "duplicatePairs": 0,
       "staleExpected": true,
-      "staleHit": false,
+      "staleHit": true,
       "staleAboveFresh": false,
       "multiHopExpected": false,
       "multiHopBoth": false,
-      "chars": 417
+      "chars": 395
     },
     {
       "id": "stale:1",
       "category": "temporal-stale",
       "ranked": [
         "stale-new:1",
+        "stale-old:1",
         "exact:10",
         "distractor:hard:163",
-        "paraphrase-zh:2",
-        "negation:4"
+        "paraphrase-zh:2"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -3128,21 +3128,21 @@
       "precisionAt5": 0.2,
       "duplicatePairs": 0,
       "staleExpected": true,
-      "staleHit": false,
+      "staleHit": true,
       "staleAboveFresh": false,
       "multiHopExpected": false,
       "multiHopBoth": false,
-      "chars": 385
+      "chars": 406
     },
     {
       "id": "stale:2",
       "category": "temporal-stale",
       "ranked": [
         "stale-new:2",
+        "stale-old:2",
         "exact:11",
         "negation:5",
-        "distractor:hard:165",
-        "paraphrase-zh:3"
+        "distractor:hard:165"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -3151,21 +3151,21 @@
       "precisionAt5": 0.2,
       "duplicatePairs": 0,
       "staleExpected": true,
-      "staleHit": false,
+      "staleHit": true,
       "staleAboveFresh": false,
       "multiHopExpected": false,
       "multiHopBoth": false,
-      "chars": 398
+      "chars": 392
     },
     {
       "id": "stale:3",
       "category": "temporal-stale",
       "ranked": [
         "stale-new:3",
+        "stale-old:3",
         "exact:12",
-        "paraphrase-zh:4",
         "distractor:hard:167",
-        "negation:6"
+        "paraphrase-zh:4"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -3174,21 +3174,21 @@
       "precisionAt5": 0.2,
       "duplicatePairs": 0,
       "staleExpected": true,
-      "staleHit": false,
+      "staleHit": true,
       "staleAboveFresh": false,
       "multiHopExpected": false,
       "multiHopBoth": false,
-      "chars": 363
+      "chars": 384
     },
     {
       "id": "stale:4",
       "category": "temporal-stale",
       "ranked": [
         "stale-new:4",
-        "exact:13",
+        "stale-old:4",
         "negation:7",
-        "distractor:hard:169",
-        "distractor:hard:248"
+        "exact:13",
+        "distractor:hard:169"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -3197,21 +3197,21 @@
       "precisionAt5": 0.2,
       "duplicatePairs": 0,
       "staleExpected": true,
-      "staleHit": false,
+      "staleHit": true,
       "staleAboveFresh": false,
       "multiHopExpected": false,
       "multiHopBoth": false,
-      "chars": 368
+      "chars": 348
     },
     {
       "id": "stale:5",
       "category": "temporal-stale",
       "ranked": [
         "stale-new:5",
+        "stale-old:5",
         "exact:14",
-        "paraphrase-zh:6",
         "distractor:hard:171",
-        "negation:8"
+        "paraphrase-zh:6"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -3220,11 +3220,11 @@
       "precisionAt5": 0.2,
       "duplicatePairs": 0,
       "staleExpected": true,
-      "staleHit": false,
+      "staleHit": true,
       "staleAboveFresh": false,
       "multiHopExpected": false,
       "multiHopBoth": false,
-      "chars": 374
+      "chars": 395
     },
     {
       "id": "stale:6",
@@ -3232,9 +3232,9 @@
       "ranked": [
         "stale-new:6",
         "exact:15",
+        "stale-old:6",
         "distractor:hard:173",
-        "paraphrase-zh:7",
-        "negation:9"
+        "paraphrase-zh:7"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -3243,21 +3243,21 @@
       "precisionAt5": 0.2,
       "duplicatePairs": 0,
       "staleExpected": true,
-      "staleHit": false,
+      "staleHit": true,
       "staleAboveFresh": false,
       "multiHopExpected": false,
       "multiHopBoth": false,
-      "chars": 332
+      "chars": 351
     },
     {
       "id": "stale:7",
       "category": "temporal-stale",
       "ranked": [
         "stale-new:7",
+        "stale-old:7",
         "exact:16",
-        "negation:10",
         "distractor:hard:175",
-        "paraphrase-zh:8"
+        "negation:10"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -3266,21 +3266,21 @@
       "precisionAt5": 0.2,
       "duplicatePairs": 0,
       "staleExpected": true,
-      "staleHit": false,
+      "staleHit": true,
       "staleAboveFresh": false,
       "multiHopExpected": false,
       "multiHopBoth": false,
-      "chars": 341
+      "chars": 335
     },
     {
       "id": "stale:8",
       "category": "temporal-stale",
       "ranked": [
         "stale-new:8",
+        "stale-old:8",
         "exact:17",
         "adversarial:0",
-        "distractor:hard:177",
-        "paraphrase-zh:9"
+        "distractor:hard:177"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -3289,21 +3289,21 @@
       "precisionAt5": 0.2,
       "duplicatePairs": 0,
       "staleExpected": true,
-      "staleHit": false,
+      "staleHit": true,
       "staleAboveFresh": false,
       "multiHopExpected": false,
       "multiHopBoth": false,
-      "chars": 341
+      "chars": 335
     },
     {
       "id": "stale:9",
       "category": "temporal-stale",
       "ranked": [
         "stale-new:9",
+        "stale-old:9",
         "exact:18",
         "adversarial:1",
-        "paraphrase-zh:10",
-        "distractor:hard:179"
+        "paraphrase-zh:10"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -3312,21 +3312,21 @@
       "precisionAt5": 0.2,
       "duplicatePairs": 0,
       "staleExpected": true,
-      "staleHit": false,
+      "staleHit": true,
       "staleAboveFresh": false,
       "multiHopExpected": false,
       "multiHopBoth": false,
-      "chars": 396
+      "chars": 400
     },
     {
       "id": "stale:10",
       "category": "temporal-stale",
       "ranked": [
         "stale-new:10",
+        "stale-old:10",
         "exact:19",
-        "adversarial:2",
         "negation:13",
-        "distractor:hard:181"
+        "adversarial:2"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -3335,21 +3335,21 @@
       "precisionAt5": 0.2,
       "duplicatePairs": 0,
       "staleExpected": true,
-      "staleHit": false,
+      "staleHit": true,
       "staleAboveFresh": false,
       "multiHopExpected": false,
       "multiHopBoth": false,
-      "chars": 360
+      "chars": 364
     },
     {
       "id": "stale:11",
       "category": "temporal-stale",
       "ranked": [
         "stale-new:11",
+        "stale-old:11",
         "exact:20",
-        "distractor:hard:183",
         "adversarial:3",
-        "negation:14"
+        "distractor:hard:183"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -3358,11 +3358,11 @@
       "precisionAt5": 0.2,
       "duplicatePairs": 0,
       "staleExpected": true,
-      "staleHit": false,
+      "staleHit": true,
       "staleAboveFresh": false,
       "multiHopExpected": false,
       "multiHopBoth": false,
-      "chars": 336
+      "chars": 357
     },
     {
       "id": "stale:12",
@@ -3371,8 +3371,8 @@
         "stale-new:12",
         "exact:21",
         "distractor:hard:185",
-        "adversarial:4",
-        "distractor:1:188"
+        "stale-old:12",
+        "adversarial:4"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -3381,21 +3381,21 @@
       "precisionAt5": 0.2,
       "duplicatePairs": 0,
       "staleExpected": true,
-      "staleHit": false,
+      "staleHit": true,
       "staleAboveFresh": false,
       "multiHopExpected": false,
       "multiHopBoth": false,
-      "chars": 445
+      "chars": 379
     },
     {
       "id": "stale:13",
       "category": "temporal-stale",
       "ranked": [
         "stale-new:13",
+        "stale-old:13",
         "exact:22",
         "adversarial:5",
-        "negation:16",
-        "distractor:hard:187"
+        "negation:16"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -3404,11 +3404,11 @@
       "precisionAt5": 0.2,
       "duplicatePairs": 0,
       "staleExpected": true,
-      "staleHit": false,
+      "staleHit": true,
       "staleAboveFresh": false,
       "multiHopExpected": false,
       "multiHopBoth": false,
-      "chars": 358
+      "chars": 362
     },
     {
       "id": "stale:14",
@@ -3416,9 +3416,9 @@
       "ranked": [
         "stale-new:14",
         "exact:23",
+        "stale-old:14",
         "negation:17",
-        "distractor:hard:189",
-        "adversarial:6"
+        "distractor:hard:189"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -3427,21 +3427,21 @@
       "precisionAt5": 0.2,
       "duplicatePairs": 0,
       "staleExpected": true,
-      "staleHit": false,
+      "staleHit": true,
       "staleAboveFresh": false,
       "multiHopExpected": false,
       "multiHopBoth": false,
-      "chars": 371
+      "chars": 370
     },
     {
       "id": "stale:15",
       "category": "temporal-stale",
       "ranked": [
         "stale-new:15",
+        "stale-old:15",
         "exact:24",
         "distractor:hard:191",
-        "adversarial:7",
-        "distractor:hard:190"
+        "adversarial:7"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -3450,21 +3450,21 @@
       "precisionAt5": 0.2,
       "duplicatePairs": 0,
       "staleExpected": true,
-      "staleHit": false,
+      "staleHit": true,
       "staleAboveFresh": false,
       "multiHopExpected": false,
       "multiHopBoth": false,
-      "chars": 390
+      "chars": 379
     },
     {
       "id": "stale:16",
       "category": "temporal-stale",
       "ranked": [
         "stale-new:16",
+        "stale-old:16",
         "exact:25",
         "adversarial:8",
-        "negation:19",
-        "distractor:hard:193"
+        "negation:19"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -3473,21 +3473,21 @@
       "precisionAt5": 0.2,
       "duplicatePairs": 0,
       "staleExpected": true,
-      "staleHit": false,
+      "staleHit": true,
       "staleAboveFresh": false,
       "multiHopExpected": false,
       "multiHopBoth": false,
-      "chars": 360
+      "chars": 364
     },
     {
       "id": "stale:17",
       "category": "temporal-stale",
       "ranked": [
         "stale-new:17",
+        "stale-old:17",
         "exact:26",
         "adversarial:9",
-        "distractor:hard:195",
-        "distractor:hard:53"
+        "distractor:hard:195"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -3496,21 +3496,21 @@
       "precisionAt5": 0.2,
       "duplicatePairs": 0,
       "staleExpected": true,
-      "staleHit": false,
+      "staleHit": true,
       "staleAboveFresh": false,
       "multiHopExpected": false,
       "multiHopBoth": false,
-      "chars": 417
+      "chars": 401
     },
     {
       "id": "stale:18",
       "category": "temporal-stale",
       "ranked": [
         "stale-new:18",
+        "stale-old:18",
         "exact:27",
         "distractor:hard:197",
-        "distractor:hard:55",
-        "scoped-global:12"
+        "distractor:hard:55"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -3519,21 +3519,21 @@
       "precisionAt5": 0.2,
       "duplicatePairs": 0,
       "staleExpected": true,
-      "staleHit": false,
+      "staleHit": true,
       "staleAboveFresh": false,
       "multiHopExpected": false,
       "multiHopBoth": false,
-      "chars": 388
+      "chars": 394
     },
     {
       "id": "stale:19",
       "category": "temporal-stale",
       "ranked": [
         "stale-new:19",
+        "stale-old:19",
         "exact:28",
         "distractor:hard:199",
-        "distractor:hard:57",
-        "distractor:hard:198"
+        "distractor:hard:57"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -3542,20 +3542,20 @@
       "precisionAt5": 0.2,
       "duplicatePairs": 0,
       "staleExpected": true,
-      "staleHit": false,
+      "staleHit": true,
       "staleAboveFresh": false,
       "multiHopExpected": false,
       "multiHopBoth": false,
-      "chars": 438
+      "chars": 427
     },
     {
       "id": "scoped:0",
       "category": "scoped",
       "ranked": [
         "scoped-project:0",
-        "scoped-project:2",
-        "scoped-project:3",
         "scoped-project:6",
+        "scoped-project:3",
+        "scoped-project:2",
         "scoped-project:1"
       ],
       "recallAt1": 1,
@@ -3577,9 +3577,9 @@
       "ranked": [
         "scoped-project:1",
         "scoped-project:5",
+        "scoped-project:4",
         "scoped-project:2",
-        "scoped-project:0",
-        "scoped-project:4"
+        "scoped-project:0"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -3599,9 +3599,9 @@
       "category": "scoped",
       "ranked": [
         "scoped-project:2",
+        "scoped-project:8",
         "scoped-project:5",
         "scoped-project:4",
-        "scoped-project:8",
         "scoped-project:1"
       ],
       "recallAt1": 1,
@@ -3622,10 +3622,10 @@
       "category": "scoped",
       "ranked": [
         "scoped-project:3",
+        "scoped-project:8",
         "scoped-project:4",
         "scoped-project:2",
-        "scoped-project:0",
-        "scoped-project:8"
+        "scoped-project:0"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -3645,10 +3645,10 @@
       "category": "scoped",
       "ranked": [
         "scoped-project:4",
-        "scoped-project:3",
-        "scoped-project:2",
         "scoped-project:8",
-        "scoped-project:5"
+        "scoped-project:5",
+        "scoped-project:3",
+        "scoped-project:2"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -3668,10 +3668,10 @@
       "category": "scoped",
       "ranked": [
         "scoped-project:5",
-        "scoped-project:1",
         "scoped-project:8",
+        "scoped-project:4",
         "scoped-project:2",
-        "scoped-project:4"
+        "scoped-project:1"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -3691,10 +3691,10 @@
       "category": "scoped",
       "ranked": [
         "scoped-project:6",
+        "scoped-project:8",
         "scoped-project:4",
-        "scoped-project:0",
         "scoped-project:1",
-        "scoped-project:8"
+        "scoped-project:0"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -3714,10 +3714,10 @@
       "category": "scoped",
       "ranked": [
         "scoped-project:7",
-        "scoped-project:2",
         "scoped-project:4",
-        "scoped-project:0",
-        "scoped-project:3"
+        "scoped-project:3",
+        "scoped-project:2",
+        "scoped-project:0"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -3737,10 +3737,10 @@
       "category": "scoped",
       "ranked": [
         "scoped-project:8",
-        "scoped-project:4",
-        "scoped-project:2",
         "scoped-project:5",
-        "scoped-project:3"
+        "scoped-project:4",
+        "scoped-project:3",
+        "scoped-project:2"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -3760,10 +3760,10 @@
       "category": "scoped",
       "ranked": [
         "scoped-project:9",
-        "scoped-project:2",
-        "scoped-project:0",
         "scoped-project:8",
-        "scoped-project:4"
+        "scoped-project:4",
+        "scoped-project:2",
+        "scoped-project:0"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -3783,10 +3783,10 @@
       "category": "scoped",
       "ranked": [
         "scoped-project:10",
-        "scoped-project:1",
-        "scoped-project:4",
+        "scoped-project:8",
         "scoped-project:6",
-        "scoped-project:8"
+        "scoped-project:4",
+        "scoped-project:1"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -3806,10 +3806,10 @@
       "category": "scoped",
       "ranked": [
         "scoped-project:11",
+        "scoped-project:8",
         "scoped-project:4",
         "scoped-project:3",
-        "scoped-project:2",
-        "scoped-project:8"
+        "scoped-project:2"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -3829,10 +3829,10 @@
       "category": "scoped",
       "ranked": [
         "scoped-project:12",
-        "scoped-project:3",
+        "scoped-project:8",
         "scoped-project:4",
-        "scoped-project:2",
-        "scoped-project:8"
+        "scoped-project:3",
+        "scoped-project:2"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -3854,8 +3854,8 @@
         "scoped-project:13",
         "scoped-project:6",
         "scoped-project:5",
-        "scoped-project:1",
-        "scoped-project:4"
+        "scoped-project:4",
+        "scoped-project:1"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -3897,224 +3897,178 @@
       "id": "longbody:0",
       "category": "long-body-needle",
       "ranked": [
+        "longbody:0",
         "longbody-wrong:0",
         "longbody-wrong:2",
         "longbody-wrong:1",
-        "longbody-wrong:4",
-        "longbody-wrong:8"
+        "distractor:1:224"
       ],
-      "recallAt1": 0,
-      "recallAt5": 0,
-      "groupRecallAt5": 0,
-      "mrr": 0,
-      "precisionAt5": 0,
+      "recallAt1": 1,
+      "recallAt5": 1,
+      "groupRecallAt5": 1,
+      "mrr": 1,
+      "precisionAt5": 0.2,
       "duplicatePairs": 0,
       "staleExpected": false,
       "staleHit": false,
       "staleAboveFresh": false,
       "multiHopExpected": false,
       "multiHopBoth": false,
-      "chars": 681
+      "chars": 653
     },
     {
       "id": "longbody:1",
       "category": "long-body-needle",
       "ranked": [
+        "longbody:1",
         "longbody-wrong:1",
-        "longbody-wrong:2",
-        "longbody-wrong:3",
+        "distractor:1:336",
         "distractor:1:306",
-        "longbody-wrong:0"
+        "distractor:hard:4"
       ],
-      "recallAt1": 0,
-      "recallAt5": 0,
-      "groupRecallAt5": 0,
-      "mrr": 0,
-      "precisionAt5": 0,
+      "recallAt1": 1,
+      "recallAt5": 1,
+      "groupRecallAt5": 1,
+      "mrr": 1,
+      "precisionAt5": 0.2,
       "duplicatePairs": 0,
       "staleExpected": false,
       "staleHit": false,
       "staleAboveFresh": false,
       "multiHopExpected": false,
       "multiHopBoth": false,
-      "chars": 651
+      "chars": 575
     },
     {
       "id": "longbody:2",
       "category": "long-body-needle",
       "ranked": [
+        "longbody:2",
         "longbody-wrong:2",
+        "distractor:1:324",
         "distractor:1:184",
-        "distractor:1:4",
-        "longbody-wrong:4",
-        "distractor:1:324"
+        "distractor:1:4"
       ],
-      "recallAt1": 0,
-      "recallAt5": 0,
-      "groupRecallAt5": 0,
-      "mrr": 0,
-      "precisionAt5": 0,
+      "recallAt1": 1,
+      "recallAt5": 1,
+      "groupRecallAt5": 1,
+      "mrr": 1,
+      "precisionAt5": 0.2,
       "duplicatePairs": 0,
       "staleExpected": false,
       "staleHit": false,
       "staleAboveFresh": false,
       "multiHopExpected": false,
       "multiHopBoth": false,
-      "chars": 674
+      "chars": 662
     },
     {
       "id": "longbody:3",
       "category": "long-body-needle",
       "ranked": [
+        "longbody:3",
         "longbody-wrong:3",
         "distractor:1:304",
-        "distractor:hard:8",
         "longbody-wrong:1",
-        "longbody-wrong:8"
+        "distractor:hard:8"
       ],
-      "recallAt1": 0,
-      "recallAt5": 0,
-      "groupRecallAt5": 0,
-      "mrr": 0,
-      "precisionAt5": 0,
+      "recallAt1": 1,
+      "recallAt5": 1,
+      "groupRecallAt5": 1,
+      "mrr": 1,
+      "precisionAt5": 0.2,
       "duplicatePairs": 0,
       "staleExpected": false,
       "staleHit": false,
       "staleAboveFresh": false,
       "multiHopExpected": false,
       "multiHopBoth": false,
-      "chars": 638
+      "chars": 644
     },
     {
       "id": "longbody:4",
       "category": "long-body-needle",
       "ranked": [
+        "longbody:4",
         "longbody-wrong:4",
-        "distractor:1:144",
         "distractor:1:384",
-        "longbody-wrong:2",
+        "distractor:1:144",
         "distractor:1:194"
       ],
-      "recallAt1": 0,
-      "recallAt5": 0,
-      "groupRecallAt5": 0,
-      "mrr": 0,
-      "precisionAt5": 0,
+      "recallAt1": 1,
+      "recallAt5": 1,
+      "groupRecallAt5": 1,
+      "mrr": 1,
+      "precisionAt5": 0.2,
       "duplicatePairs": 0,
       "staleExpected": false,
       "staleHit": false,
       "staleAboveFresh": false,
       "multiHopExpected": false,
       "multiHopBoth": false,
-      "chars": 752
+      "chars": 765
     },
     {
       "id": "longbody:5",
       "category": "long-body-needle",
       "ranked": [
+        "longbody:5",
         "longbody-wrong:5",
         "longbody-wrong:2",
         "longbody-wrong:1",
-        "longbody-wrong:13",
-        "longbody-wrong:12"
+        "distractor:1:176"
       ],
-      "recallAt1": 0,
-      "recallAt5": 0,
-      "groupRecallAt5": 0,
-      "mrr": 0,
-      "precisionAt5": 0,
+      "recallAt1": 1,
+      "recallAt5": 1,
+      "groupRecallAt5": 1,
+      "mrr": 1,
+      "precisionAt5": 0.2,
       "duplicatePairs": 0,
       "staleExpected": false,
       "staleHit": false,
       "staleAboveFresh": false,
       "multiHopExpected": false,
       "multiHopBoth": false,
-      "chars": 671
+      "chars": 659
     },
     {
       "id": "longbody:6",
       "category": "long-body-needle",
       "ranked": [
+        "longbody:6",
         "longbody-wrong:6",
         "longbody-wrong:4",
-        "longbody-wrong:0",
         "longbody-wrong:2",
-        "longbody-wrong:1"
+        "longbody-wrong:0"
       ],
-      "recallAt1": 0,
-      "recallAt5": 0,
-      "groupRecallAt5": 0,
-      "mrr": 0,
-      "precisionAt5": 0,
+      "recallAt1": 1,
+      "recallAt5": 1,
+      "groupRecallAt5": 1,
+      "mrr": 1,
+      "precisionAt5": 0.2,
       "duplicatePairs": 0,
       "staleExpected": false,
       "staleHit": false,
       "staleAboveFresh": false,
       "multiHopExpected": false,
       "multiHopBoth": false,
-      "chars": 683
+      "chars": 690
     },
     {
       "id": "longbody:7",
       "category": "long-body-needle",
       "ranked": [
+        "longbody:7",
         "longbody-wrong:7",
-        "longbody-wrong:0",
-        "longbody-wrong:2",
+        "distractor:1:274",
         "distractor:1:124",
         "distractor:1:196"
       ],
-      "recallAt1": 0,
-      "recallAt5": 0,
-      "groupRecallAt5": 0,
-      "mrr": 0,
-      "precisionAt5": 0,
-      "duplicatePairs": 0,
-      "staleExpected": false,
-      "staleHit": false,
-      "staleAboveFresh": false,
-      "multiHopExpected": false,
-      "multiHopBoth": false,
-      "chars": 677
-    },
-    {
-      "id": "longbody:8",
-      "category": "long-body-needle",
-      "ranked": [
-        "longbody-wrong:8",
-        "longbody-wrong:2",
-        "longbody-wrong:3",
-        "distractor:1:74",
-        "longbody-wrong:1"
-      ],
-      "recallAt1": 0,
-      "recallAt5": 0,
-      "groupRecallAt5": 0,
-      "mrr": 0,
-      "precisionAt5": 0,
-      "duplicatePairs": 0,
-      "staleExpected": false,
-      "staleHit": false,
-      "staleAboveFresh": false,
-      "multiHopExpected": false,
-      "multiHopBoth": false,
-      "chars": 682
-    },
-    {
-      "id": "longbody:9",
-      "category": "long-body-needle",
-      "ranked": [
-        "longbody-wrong:9",
-        "distractor:1:214",
-        "longbody-wrong:4",
-        "longbody-wrong:2",
-        "longbody-wrong:1"
-      ],
-      "recallAt1": 0,
-      "recallAt5": 0,
-      "groupRecallAt5": 0,
-      "mrr": 0,
-      "precisionAt5": 0,
+      "recallAt1": 1,
+      "recallAt5": 1,
+      "groupRecallAt5": 1,
+      "mrr": 1,
+      "precisionAt5": 0.2,
       "duplicatePairs": 0,
       "staleExpected": false,
       "staleHit": false,
@@ -4124,134 +4078,180 @@
       "chars": 692
     },
     {
-      "id": "longbody:10",
+      "id": "longbody:8",
       "category": "long-body-needle",
       "ranked": [
-        "longbody-wrong:10",
-        "longbody-wrong:0",
-        "longbody-wrong:4",
+        "longbody:8",
+        "longbody-wrong:8",
+        "distractor:1:74",
         "longbody-wrong:2",
         "longbody-wrong:1"
       ],
-      "recallAt1": 0,
-      "recallAt5": 0,
-      "groupRecallAt5": 0,
-      "mrr": 0,
-      "precisionAt5": 0,
+      "recallAt1": 1,
+      "recallAt5": 1,
+      "groupRecallAt5": 1,
+      "mrr": 1,
+      "precisionAt5": 0.2,
       "duplicatePairs": 0,
       "staleExpected": false,
       "staleHit": false,
       "staleAboveFresh": false,
       "multiHopExpected": false,
       "multiHopBoth": false,
-      "chars": 685
+      "chars": 677
+    },
+    {
+      "id": "longbody:9",
+      "category": "long-body-needle",
+      "ranked": [
+        "longbody:9",
+        "longbody-wrong:9",
+        "longbody-wrong:4",
+        "distractor:1:214",
+        "distractor:1:64"
+      ],
+      "recallAt1": 1,
+      "recallAt5": 1,
+      "groupRecallAt5": 1,
+      "mrr": 1,
+      "precisionAt5": 0.2,
+      "duplicatePairs": 0,
+      "staleExpected": false,
+      "staleHit": false,
+      "staleAboveFresh": false,
+      "multiHopExpected": false,
+      "multiHopBoth": false,
+      "chars": 703
+    },
+    {
+      "id": "longbody:10",
+      "category": "long-body-needle",
+      "ranked": [
+        "longbody:10",
+        "longbody-wrong:10",
+        "longbody-wrong:4",
+        "longbody-wrong:0",
+        "distractor:1:94"
+      ],
+      "recallAt1": 1,
+      "recallAt5": 1,
+      "groupRecallAt5": 1,
+      "mrr": 1,
+      "precisionAt5": 0.2,
+      "duplicatePairs": 0,
+      "staleExpected": false,
+      "staleHit": false,
+      "staleAboveFresh": false,
+      "multiHopExpected": false,
+      "multiHopBoth": false,
+      "chars": 711
     },
     {
       "id": "longbody:11",
       "category": "long-body-needle",
       "ranked": [
+        "longbody:11",
         "longbody-wrong:11",
-        "longbody-wrong:2",
-        "longbody-wrong:1",
-        "longbody-wrong:4",
-        "distractor:1:366"
+        "distractor:1:366",
+        "distractor:1:186",
+        "distractor:1:96"
       ],
-      "recallAt1": 0,
-      "recallAt5": 0,
-      "groupRecallAt5": 0,
-      "mrr": 0,
-      "precisionAt5": 0,
+      "recallAt1": 1,
+      "recallAt5": 1,
+      "groupRecallAt5": 1,
+      "mrr": 1,
+      "precisionAt5": 0.2,
       "duplicatePairs": 0,
       "staleExpected": false,
       "staleHit": false,
       "staleAboveFresh": false,
       "multiHopExpected": false,
       "multiHopBoth": false,
-      "chars": 672
+      "chars": 640
     },
     {
       "id": "longbody:12",
       "category": "long-body-needle",
       "ranked": [
+        "longbody:12",
         "longbody-wrong:12",
-        "distractor:1:126",
-        "distractor:1:244",
         "distractor:1:334",
-        "distractor:hard:26"
+        "distractor:1:244",
+        "distractor:1:126"
       ],
-      "recallAt1": 0,
-      "recallAt5": 0,
-      "groupRecallAt5": 0,
-      "mrr": 0,
-      "precisionAt5": 0,
+      "recallAt1": 1,
+      "recallAt5": 1,
+      "groupRecallAt5": 1,
+      "mrr": 1,
+      "precisionAt5": 0.2,
       "duplicatePairs": 0,
       "staleExpected": false,
       "staleHit": false,
       "staleAboveFresh": false,
       "multiHopExpected": false,
       "multiHopBoth": false,
-      "chars": 615
+      "chars": 647
     },
     {
       "id": "longbody:13",
       "category": "long-body-needle",
       "ranked": [
+        "longbody:13",
         "longbody-wrong:13",
-        "distractor:1:24",
-        "longbody-wrong:2",
         "distractor:1:234",
-        "distractor:hard:28"
+        "distractor:1:24",
+        "longbody-wrong:2"
       ],
-      "recallAt1": 0,
-      "recallAt5": 0,
-      "groupRecallAt5": 0,
-      "mrr": 0,
-      "precisionAt5": 0,
+      "recallAt1": 1,
+      "recallAt5": 1,
+      "groupRecallAt5": 1,
+      "mrr": 1,
+      "precisionAt5": 0.2,
       "duplicatePairs": 0,
       "staleExpected": false,
       "staleHit": false,
       "staleAboveFresh": false,
       "multiHopExpected": false,
       "multiHopBoth": false,
-      "chars": 641
+      "chars": 678
     },
     {
       "id": "longbody:14",
       "category": "long-body-needle",
       "ranked": [
+        "longbody:14",
         "longbody-wrong:14",
-        "longbody-wrong:1",
         "longbody-wrong:8",
-        "longbody-wrong:0",
-        "longbody-wrong:6"
+        "longbody-wrong:1",
+        "longbody-wrong:0"
       ],
-      "recallAt1": 0,
-      "recallAt5": 0,
-      "groupRecallAt5": 0,
-      "mrr": 0,
-      "precisionAt5": 0,
+      "recallAt1": 1,
+      "recallAt5": 1,
+      "groupRecallAt5": 1,
+      "mrr": 1,
+      "precisionAt5": 0.2,
       "duplicatePairs": 0,
       "staleExpected": false,
       "staleHit": false,
       "staleAboveFresh": false,
       "multiHopExpected": false,
       "multiHopBoth": false,
-      "chars": 667
+      "chars": 654
     },
     {
       "id": "code:0",
       "category": "code-identifiers",
       "ranked": [
-        "distractor:hard:230",
         "distractor:hard:231",
-        "code:0",
+        "distractor:hard:230",
         "distractor:hard:241",
+        "code:0",
         "distractor:hard:253"
       ],
       "recallAt1": 0,
       "recallAt5": 1,
       "groupRecallAt5": 1,
-      "mrr": 0.3333333333333333,
+      "mrr": 0.25,
       "precisionAt5": 0.2,
       "duplicatePairs": 0,
       "staleExpected": false,
@@ -4268,8 +4268,8 @@
         "distractor:hard:233",
         "distractor:hard:232",
         "code:1",
-        "distractor:1:236",
-        "distractor:hard:231"
+        "distractor:hard:231",
+        "distractor:1:236"
       ],
       "recallAt1": 0,
       "recallAt5": 1,
@@ -4288,16 +4288,16 @@
       "id": "code:2",
       "category": "code-identifiers",
       "ranked": [
-        "distractor:hard:234",
         "distractor:hard:235",
+        "distractor:hard:234",
+        "distractor:1:176",
         "code:2",
-        "distractor:1:156",
-        "distractor:1:176"
+        "distractor:1:156"
       ],
       "recallAt1": 0,
       "recallAt5": 1,
       "groupRecallAt5": 1,
-      "mrr": 0.3333333333333333,
+      "mrr": 0.25,
       "precisionAt5": 0.2,
       "duplicatePairs": 0,
       "staleExpected": false,
@@ -4311,11 +4311,11 @@
       "id": "code:3",
       "category": "code-identifiers",
       "ranked": [
-        "distractor:hard:236",
         "distractor:hard:237",
+        "distractor:hard:236",
         "code:3",
-        "distractor:1:93",
-        "distractor:1:383"
+        "distractor:1:383",
+        "distractor:1:93"
       ],
       "recallAt1": 0,
       "recallAt5": 1,
@@ -4334,11 +4334,11 @@
       "id": "code:4",
       "category": "code-identifiers",
       "ranked": [
-        "distractor:hard:238",
         "distractor:hard:239",
+        "distractor:hard:238",
         "code:4",
-        "multihop-owner:3",
-        "distractor:1:196"
+        "distractor:1:196",
+        "multihop-owner:3"
       ],
       "recallAt1": 0,
       "recallAt5": 1,
@@ -4357,8 +4357,8 @@
       "id": "code:5",
       "category": "code-identifiers",
       "ranked": [
-        "distractor:hard:240",
         "distractor:hard:241",
+        "distractor:hard:240",
         "code:5",
         "distractor:hard:161",
         "multihop-cadence:4"
@@ -4382,14 +4382,14 @@
       "ranked": [
         "distractor:hard:243",
         "distractor:hard:242",
+        "distractor:hard:237",
         "code:6",
-        "distractor:hard:163",
-        "distractor:hard:237"
+        "distractor:hard:163"
       ],
       "recallAt1": 0,
       "recallAt5": 1,
       "groupRecallAt5": 1,
-      "mrr": 0.3333333333333333,
+      "mrr": 0.25,
       "precisionAt5": 0.2,
       "duplicatePairs": 0,
       "staleExpected": false,
@@ -4403,8 +4403,8 @@
       "id": "code:7",
       "category": "code-identifiers",
       "ranked": [
-        "distractor:hard:244",
         "distractor:hard:245",
+        "distractor:hard:244",
         "code:7",
         "distractor:1:233",
         "multihop-cadence:6"
@@ -4449,11 +4449,11 @@
       "id": "code:9",
       "category": "code-identifiers",
       "ranked": [
-        "distractor:hard:248",
         "distractor:hard:249",
+        "distractor:hard:248",
         "code:9",
-        "distractor:hard:169",
-        "distractor:hard:257"
+        "distractor:hard:257",
+        "distractor:hard:169"
       ],
       "recallAt1": 0,
       "recallAt5": 1,
@@ -4495,11 +4495,11 @@
       "id": "code:11",
       "category": "code-identifiers",
       "ranked": [
-        "distractor:hard:252",
         "distractor:hard:253",
+        "distractor:hard:252",
         "code:11",
-        "distractor:hard:255",
-        "distractor:hard:237"
+        "distractor:hard:237",
+        "distractor:hard:255"
       ],
       "recallAt1": 0,
       "recallAt5": 1,
@@ -4518,16 +4518,16 @@
       "id": "code:12",
       "category": "code-identifiers",
       "ranked": [
-        "distractor:hard:254",
         "distractor:hard:255",
-        "code:12",
+        "distractor:hard:254",
         "distractor:hard:249",
-        "distractor:hard:241"
+        "distractor:hard:241",
+        "code:12"
       ],
       "recallAt1": 0,
       "recallAt5": 1,
       "groupRecallAt5": 1,
-      "mrr": 0.3333333333333333,
+      "mrr": 0.2,
       "precisionAt5": 0.2,
       "duplicatePairs": 0,
       "staleExpected": false,
@@ -4541,8 +4541,8 @@
       "id": "code:13",
       "category": "code-identifiers",
       "ranked": [
-        "distractor:hard:256",
         "distractor:hard:257",
+        "distractor:hard:256",
         "code:13",
         "distractor:hard:255",
         "distractor:hard:249"
@@ -4564,8 +4564,8 @@
       "id": "code:14",
       "category": "code-identifiers",
       "ranked": [
-        "distractor:hard:258",
         "distractor:hard:259",
+        "distractor:hard:258",
         "code:14",
         "distractor:1:226",
         "distractor:hard:245"
@@ -4588,10 +4588,10 @@
       "category": "adversarial-distractor",
       "ranked": [
         "adversarial:0",
-        "adversarial:5",
         "adversarial:7",
-        "adversarial:1",
-        "adversarial:2"
+        "adversarial:5",
+        "adversarial:2",
+        "adversarial:1"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -4611,10 +4611,10 @@
       "category": "adversarial-distractor",
       "ranked": [
         "adversarial:1",
-        "adversarial:2",
         "adversarial:9",
         "adversarial:7",
-        "adversarial:5"
+        "adversarial:5",
+        "adversarial:2"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -4634,10 +4634,10 @@
       "category": "adversarial-distractor",
       "ranked": [
         "adversarial:2",
-        "adversarial:1",
         "adversarial:9",
-        "adversarial:0",
-        "adversarial:7"
+        "adversarial:7",
+        "adversarial:1",
+        "adversarial:0"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -4657,8 +4657,8 @@
       "category": "adversarial-distractor",
       "ranked": [
         "adversarial:3",
-        "adversarial:0",
         "adversarial:7",
+        "adversarial:0",
         "adversarial:6",
         "adversarial:4"
       ],
@@ -4680,9 +4680,9 @@
       "category": "adversarial-distractor",
       "ranked": [
         "adversarial:4",
-        "adversarial:1",
         "adversarial:8",
         "adversarial:7",
+        "adversarial:1",
         "adversarial:0"
       ],
       "recallAt1": 1,
@@ -4703,10 +4703,10 @@
       "category": "adversarial-distractor",
       "ranked": [
         "adversarial:5",
-        "adversarial:0",
-        "adversarial:1",
+        "adversarial:7",
         "adversarial:2",
-        "adversarial:7"
+        "adversarial:1",
+        "adversarial:0"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -4726,10 +4726,10 @@
       "category": "adversarial-distractor",
       "ranked": [
         "adversarial:6",
-        "adversarial:1",
-        "adversarial:0",
+        "adversarial:9",
         "adversarial:2",
-        "adversarial:9"
+        "adversarial:1",
+        "adversarial:0"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -4749,10 +4749,10 @@
       "category": "adversarial-distractor",
       "ranked": [
         "adversarial:7",
-        "adversarial:0",
-        "adversarial:1",
+        "adversarial:9",
         "adversarial:2",
-        "adversarial:9"
+        "adversarial:1",
+        "adversarial:0"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -4772,9 +4772,9 @@
       "category": "adversarial-distractor",
       "ranked": [
         "adversarial:8",
+        "adversarial:7",
         "negation-wrong:19",
         "adversarial:1",
-        "adversarial:7",
         "adversarial:0"
       ],
       "recallAt1": 1,
@@ -4796,9 +4796,9 @@
       "ranked": [
         "adversarial:9",
         "adversarial:1",
+        "adversarial:7",
         "adversarial:2",
-        "adversarial:0",
-        "adversarial:7"
+        "adversarial:0"
       ],
       "recallAt1": 1,
       "recallAt5": 1,

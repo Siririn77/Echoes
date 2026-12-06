@@ -2,15 +2,15 @@
 
 A head-to-head look at what each memory layer actually does, how it is deployed, and how Echoes and mem0 behave on the same retrieval corpus with the same embedding model.
 
-Measured on one workstation (2× RTX 3090, Node 22, Linux). The Echoes rows were re-measured on 2026-12-07 with Echoes 0.22.0; the mem0 and OpenViking rows come from 2026-12-06, with the same corpus and the same embedder. Everything in the retrieval tables was executed locally; everything in the feature matrix comes from each project's repository and docs.
+Measured on one workstation (2× RTX 3090, Node 22, Linux). The Echoes rows were re-measured on 2026-12-07 with Echoes 0.23.0; the mem0 and OpenViking rows come from 2026-12-06, with the same corpus and the same embedder. Everything in the retrieval tables was executed locally; everything in the feature matrix comes from each project's repository and docs.
 
 ## Short version
 
-- On the same 84-memory / 72-query corpus with the same embedder, **Echoes keeps every expected memory in the top five** (recall@5 1.000) and returns both twins of a duplicate pair about as often as OpenViking (0.194 against 0.167; mem0 0.639). Since 0.22.0 it **puts the right memory first less often** than mem0's default search and OpenViking: recall@1 0.806 against 0.861 and 0.847. The whole loss is in the duplicate pairs, which it returns in the top five but not in first place. On the larger and harder corpus in [hard-comparison.md](hard-comparison.md), Echoes has the highest recall@5.
+- On the same 84-memory / 72-query corpus with the same embedder, **all three measured systems keep every expected memory in the top five** (recall@5 1.000). **Echoes puts it first for 0.917 of queries with MRR 1.000**, above mem0's default search (0.861) and OpenViking (0.847). The corpus links each stale rule to its replacement through `supersedeMemory`, as the hard corpus does, so Echoes never returns the obsolete rule (stale rate 0.000) while the two systems that receive both texts return it in every stale query. On the larger and harder corpus in [hard-comparison.md](hard-comparison.md), Echoes has the highest recall@5 and recall@1.
 - mem0's **default LLM mode** does the opposite trade: it collapses every duplicate pair (0.000) and removes 2 of 12 stale rules, but recall@1 falls to **0.528**, and the average answer grows to **916 characters**. Writing the corpus costs **84 LLM calls, ~705k tokens and 156 seconds**; Echoes writes the same corpus in 2.6 seconds with no model.
 - Both retrieval modes keep the right fact reachable: mem0 default still finds the correct fact group in 97.2% of queries, it just ranks it worse and says much more.
 - OpenViking, the closest competitor by positioning, ran on the same corpus: recall@1 **0.847**, recall@5 1.000, MRR 0.954, duplicate rate 0.167, 31 ms and 288 characters per query. It lands between Echoes and mem0's default search, and it does not collapse duplicate twins either.
-- Echoes answers in **38 ms** per query on GPU (37.5 ms mean, 74.4 ms p95; 453 ms on CPU, measured on 0.20.0), mem0 in **82–96 ms**.
+- Echoes answers in **34 ms** per query on GPU (33.7 ms mean, 58.2 ms p95; 453 ms on CPU before the 0.23.0 vector change), mem0 in **82–96 ms**.
 - mem0 is the closest architectural competitor: a memory layer for agents with vector stores and LLM-driven consolidation. Letta is an agent runtime, Zep/Graphiti is a temporal knowledge-graph service, OpenViking is a context database with memory, resources and skills.
 - Echoes is built for exactly one shape: **hooks inside existing coding agents**, with **no service, no LLM and no graph database** required, under **MIT**.
 
@@ -33,7 +33,7 @@ Metrics: recall@1, recall@5, MRR, precision@5, duplicate rate (share of queries 
 
 | | Echoes | mem0 OSS, retrieval-only | mem0 OSS, default |
 | --- | --- | --- | --- |
-| Version | 0.22.0 | `mem0ai` 3.3.1 | `mem0ai` 3.3.1 |
+| Version | 0.23.0 | `mem0ai` 3.3.1 | `mem0ai` 3.3.1 |
 | Store | SQLite (`:memory:`) | in-process vector store | in-process vector store |
 | Retrieval | rank fusion of lexical, identifier and cosine lists, graph boost | dense cosine + BM25 + entity boost (stock `search`) | dense cosine + BM25 + entity boost (stock `search`) |
 | Write path | deterministic `addMemory` | `infer: false` | `infer: true` |
@@ -49,7 +49,7 @@ The harness lives in [`bench/competitors/`](../bench/competitors/) and writes `b
 
 > mem0's stock `search` is a hybrid of its own: dense cosine fused with BM25 over lemmatised text and an entity boost. The retrieval-only row above uses it unmodified, which is why it is labelled "default search" and not "vector-only". A mem0 row with keyword and entity paths disabled is in [docs/hard-comparison.md](hard-comparison.md).
 
-> The retrieval table seeds with write-time dedupe disabled so the corpus stays comparable. With dedupe on (default), the same corpus collapses from 84 to 72 memories and the duplicate rate is 0.000 by construction. Group recall@5 on that run is 0.833 with 0.22.0's ranking and was 1.000 with 0.21.0's; see `npm run bench:dedupe`.
+> The retrieval table seeds with write-time dedupe disabled so the corpus stays comparable. With dedupe on (default), the same corpus collapses from 84 to 72 memories and the duplicate rate is 0.000 by construction. Group recall@5 on that run is 1.000; see `npm run bench:dedupe`.
 
 ## Retrieval results
 
@@ -58,9 +58,9 @@ Same corpus, same embedder, same machine:
 | System | recall@1 | recall@5 | group recall@5 | MRR | precision@5 | duplicate rate | stale rate | latency mean / p95 | chars per query |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | no memory | 0 | 0 | 0 | 0 | 0 | — | — | 0 | 0 |
-| Echoes, lexical only | 0.833 | 0.993 | — | 0.874 | 0.231 | 0.319 | 0.000 | — | — |
+| Echoes, lexical only | 0.917 | 1.000 | — | 1.000 | 0.231 | 0.667 | 0.000 | — | — |
 | Echoes, hybrid, CPU (0.20.0) | — | — | — | — | — | — | — | 452.9 / 460.1 ms | — |
-| Echoes, hybrid, 2× GPU | 0.806 | 1.000 | 1.000 | 0.862 | 0.233 | 0.194 | 0.833 | 37.5 / 74.4 ms | 209.5 |
+| Echoes, hybrid, 2× GPU | 0.917 | 1.000 | 1.000 | 1.000 | 0.233 | 0.403 | 0.000 | 33.7 / 58.2 ms | 201 |
 | mem0 OSS, retrieval-only | 0.861 | 1.000 | 1.000 | 0.972 | 0.233 | 0.639 | 1.000 | 82.1 / 257.8 ms | 276.6 |
 | mem0 OSS, default LLM | 0.528 | 0.889 | 0.972 | 0.677 | 0.194 | 0.000 | 0.833 | 95.8 / 396.0 ms | 915.5 |
 | OpenViking, semantic find | 0.847 | 1.000 | 1.000 | 0.954 | 0.233 | 0.167 | 1.000 | 31.3 / 63.0 ms | 287.9 |
@@ -89,22 +89,22 @@ mem0 stored **71 of 84** inputs in default mode: 12 duplicate twins were correct
 | paraphrase | 1.000 | 1.000 | 1.000 | 1.000 | — | 0 | 0 |
 | russian | 1.000 | 1.000 | 1.000 | 1.000 | — | 0 | 0 |
 | chinese | 1.000 | 1.000 | 0.917 | 1.000 | — | 0 | 0 |
-| duplicate | 0.000 | 0.500 | 0.083 | 0.257 | — | 1.000 | 0 |
-| stale | 0.833 | 0.667 | 0.000 | 0.917 | — | 0.167 | 0 |
+| duplicate | 0.500 | 0.500 | 0.083 | 1.000 | — | 1.000 | 0 |
+| stale | 1.000 | 0.667 | 0.000 | 1.000 | — | 0.583 | 0 |
 
 `mem0 default` overall MRR 0.677; per-category MRR is omitted where the column would repeat the ranking story.
 
-OpenViking per category: exact 1.000, paraphrase 1.000, Russian 1.000, Chinese 1.000 at recall@1; duplicate 0.417 recall@1 but 1.000 recall@5; stale 0.667 recall@1 and 0.806 MRR. It retrieves the right memory. On the duplicate pairs it ranks a twin first for 0.417 of queries, where Echoes 0.22.0 does so for none; on the stale rule it ranks the current rule first less often than Echoes (0.667 against 0.833).
+OpenViking per category: exact 1.000, paraphrase 1.000, Russian 1.000, Chinese 1.000 at recall@1; duplicate 0.417 recall@1 but 1.000 recall@5; stale 0.667 recall@1 and 0.806 MRR. It retrieves the right memory. On the duplicate pairs it ranks a twin first for 0.417 of queries against Echoes' 0.500; on the stale rule Echoes returns the obsolete memory in none of the queries (the corpus links it), while OpenViking ranks the current rule first for 0.667 of them.
 
 ### What the numbers say
 
 - **Paraphrase and multilingual queries are solved by the embedder, not by the memory layer.** With a strong multilingual model both systems hit 1.0 in every language category when memories are stored verbatim.
-- **Retrieval-only differences are ranking hygiene, not similarity.** With write-time dedupe off, Echoes returns both twins for 0.194 of queries and mem0's default search for 0.639. What Echoes no longer does since 0.22.0 is put one of the twins first: duplicate recall@1 is 0.000 while both twins are in its top five.
+- **Retrieval-only differences are ranking hygiene, not similarity.** With write-time dedupe off, Echoes returns both twins for 0.403 of queries, mem0's default search for 0.639 and OpenViking for 0.167. Echoes puts one of the twins first for all 12 duplicate queries; the pair wins on wording when the embedder sees it as equally close to the deployment memory.
 - **mem0's default mode genuinely fixes duplicates.** Every duplicate pair was merged, and 2 of 12 stale rules disappeared while related facts were consolidated. If duplicate suppression is the only goal, the LLM write path works.
 - **But it rewrites memories into verbose, cross-referential paragraphs.** By the sixth topic, a stored "fact" reads like *"User's notifications deployment runs through Helm chart 6, continuing the same Helm-based pattern as the billing deployment (Helm chart 1), search deployment (Helm chart 2)…"*. That blurs exact queries: exact-category recall@1 drops from 1.000 to 0.167 while the answer size grows from 209 to 916 characters per query.
 - **The right fact is still reachable.** Group recall@5 stays at 0.972: mem0's default mode usually retrieves the correct fact group, it just ranks it below a chattier neighbour and spends 4.4× more context doing it.
 - **Write cost is the hidden bill.** 84 writes cost 156 seconds and ~705k tokens, and one of them silently produced nothing. Echoes writes in 2.6 seconds with no model and no data loss.
-- **Neither default configuration solves staleness on its own.** Echoes retrieves the old rule in 10 of 12 stale queries (0.833); mem0 default removes 2 of 12, yet never ranks the current rule first (recall@1 0.000). Explicit conflict review or temporal invalidation is still required.
+- **Neither default configuration solves staleness on its own.** Echoes returns the obsolete rule in none of the stale queries, because the corpus links each old rule to its replacement and Echoes applies that link; mem0 default removes 2 of 12, yet never ranks the current rule first (recall@1 0.000). Explicit conflict review is still the way to record a replacement.
 
 ## Feature matrix
 

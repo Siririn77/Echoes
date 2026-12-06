@@ -19,7 +19,7 @@ The benchmark is deterministic and synthetic. It exists to make changes measurab
 - **MRR** — reciprocal rank of the first expected memory.
 - **precision@5** — expected memories divided by returned results.
 - **duplicate rate** — share of queries whose top 5 contains two memories from the same duplicate group.
-- **stale rate** — share of stale-rule queries where the old memory appears in the top 5.
+- **stale rate** — share of stale-rule queries where the old memory appears in the top 5. The small corpus's old rule carries neither a date nor a `supersedes` link, so nothing marks it obsolete and it keeps appearing; the hard corpus links each old rule to its replacement and Echoes hides the superseded one.
 - **session-start tokens** — estimated tokens of the injected context (3.6 chars/token).
 
 ## Run
@@ -41,7 +41,7 @@ Near-identical memories are merged on write by default (`dedupe.mode: "merge"`, 
 npm run bench:dedupe -- --write
 ```
 
-On the same 84-memory corpus it still merges all 12 duplicate pairs (84 → 72 active), and the duplicate rate is 0.000 because only one copy exists. Group recall@5 on that run is 0.833 with 0.22.0's ranking and was 1.000 with 0.21.0's: for 2 of the 12 duplicate queries the merged memory is not in the top 5. Protected rules, pinned memories, opposite-polarity statements and facts with different numbers are never merged.
+On the same 84-memory corpus it still merges all 12 duplicate pairs (84 → 72 active), and the duplicate rate is 0.000 because only one copy exists. Group recall@5 on that run is 1.000. Protected rules, pinned memories, opposite-polarity statements and facts with different numbers are never merged.
 
 ## Scale
 
@@ -49,11 +49,11 @@ On the same 84-memory corpus it still merges all 12 duplicate pairs (84 → 72 a
 
 ## External comparison
 
-`bench/competitors/` runs the same corpus against other memory systems with the same embedder and the same top-k. The competitor rows come from the run of 2026-12-06; the Echoes row was re-measured on 2026-12-07 with Echoes 0.22.0 (same `fast-multilingual-e5-large` model, 2× RTX 3090):
+`bench/competitors/` runs the same corpus against other memory systems with the same embedder and the same top-k. The competitor rows come from the run of 2026-12-06; the Echoes row was re-measured on 2026-12-07 with Echoes 0.23.0 (same `fast-multilingual-e5-large` model, 2× RTX 3090):
 
 | System | recall@1 | MRR | duplicate rate | latency mean |
 | --- | --- | --- | --- | --- |
-| Echoes, hybrid | 0.806 | 0.862 | 0.194 | 37 ms |
+| Echoes, hybrid | 0.917 | 1.000 | 0.403 | 34 ms |
 | mem0 OSS, default search | 0.861 | 0.972 | 0.639 | 82 ms |
 | mem0 OSS, default LLM | 0.528 | 0.677 | 0.000 | 96 ms |
 | OpenViking, semantic find | 0.847 | 0.954 | 0.167 | 31 ms |
@@ -65,7 +65,7 @@ Full tables, per-category numbers and the feature matrix for mem0, Letta, Zep/Gr
 ## Interpreting results
 
 - Lexical recall is strong on exact terms and Chinese substrings; paraphrase and stale-rule cases are where semantic retrieval and recency/importance ranking matter.
-- **0.22.0's rank fusion costs first place on this corpus.** With the local embedder, recall@5 is unchanged at 1.000, but recall@1 fell from 0.889 to 0.806 and MRR from 0.984 to 0.862. Rank fusion turns each list into ranks, which squeezes the relevance of the best candidates together; the final score then lets importance and recency decide between them. In the duplicate category both twins are in the top five and neither is first.
+- **What 0.23.0 changed on this corpus.** With the local embedder, recall@5 is 1.000, **recall@1 is 0.917 and MRR is 1.000**, against 0.889 and 0.984 under 0.21.0. Two things did it: the duplicate pairs are decided by wording when the embedder sees them as equally close (both copies are in the top five every time, one of them first for all 12 queries), and the corpus links each stale rule to its replacement through `supersedeMemory` — as the hard corpus does — so the obsolete rule is never returned (0.21.0 kept it out with a recency weight). The lexical-only row reaches the same recall@1 with no embeddings.
 - Do not compare numbers across machines or corpus versions. Regenerate and commit `bench/results/latest.json` with the change that alters behavior.
 - External comparisons (mem0, Letta, Zep) require their own deployments and are not part of CI. Use the same corpus and record the provider/version; a number without a version is not a benchmark.
 

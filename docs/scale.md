@@ -15,7 +15,7 @@ How search behaves when the database grows from a thousand memories to a hundred
 
 ## Results
 
-**Update for 0.22.0 (2026-12-07).** Re-measured at 1,000 and 10,000 memories with the same synthetic vectors: lexical p50 12.2 ms and 31.2 ms, hybrid full-scan p50 37.4 ms and 269.8 ms, unchanged within noise. Recall@5 is not: 0.5 at 1,000 and 0.2 at 10,000 for the full scan (0.5 and 0.2 with the 5,000-row cap), against 1.000 at both sizes in the table below. The table was measured on 0.21.0; 100,000 memories were not re-run. The cause is the final ranking of 0.22.0: candidates from different lists are fused as ranks, which brings the best candidates' relevance scores close together, so importance (random in this benchmark) decides the order among them more than the match does.
+**Update for 0.23.0 (2026-12-07).** Re-measured at 1,000 and 10,000 memories with the same synthetic vectors: lexical p50 12.1 ms and 31.0 ms, hybrid full-scan p50 37.5 ms and 270.4 ms, unchanged within noise. Recall@5 is back to 1.000 at both sizes for the full scan (1.000 and 0.550 with the 5,000-row cap), the same as the table below. 0.22.0 reported 0.5 and 0.2 here because its final score let importance — random in this benchmark — decide the order among candidates the embedder saw as equally close; 0.23.0 orders by match and breaks ties on importance only when the match is equal. 100,000 memories were not re-run.
 
 | Memories | DB size | RSS | Lexical p50/p95 | Hybrid full p50/p95 | Recall@5 full | Hybrid capped p50 | Recall@5 capped | Session start p50 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |

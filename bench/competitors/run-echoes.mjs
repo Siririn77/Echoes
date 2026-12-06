@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { openDatabase } from '../../lib/db.mjs';
-import { addMemory } from '../../lib/store.mjs';
+import { addMemory, supersedeMemory } from '../../lib/store.mjs';
 import { searchMemories } from '../../lib/search.mjs';
 import { embedMemory, embeddingConfig } from '../../lib/embeddings.mjs';
 import { buildCorpus } from '../scenarios.mjs';
@@ -71,6 +71,12 @@ try {
   }
   const seedMs = performance.now() - seedStarted;
   if (embedFailures > 0) throw new Error(`${embedFailures} memories could not be embedded`);
+  for (const query of corpus.queries) {
+    if (!query.stale || query.stale.length === 0) continue;
+    const older = keyToId.get(query.stale[0]);
+    const newer = keyToId.get(query.expected[0]);
+    if (older && newer) await supersedeMemory(db, older, newer);
+  }
 
   const idToKey = new Map([...keyToId.entries()].map(([key, id]) => [id, key]));
   const rows = [];

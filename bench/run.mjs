@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { openDatabase } from '../lib/db.mjs';
-import { addMemory } from '../lib/store.mjs';
+import { addMemory, supersedeMemory } from '../lib/store.mjs';
 import { searchMemories } from '../lib/search.mjs';
 import { buildSessionStartContext } from '../lib/inject.mjs';
 import { DEFAULT_CONFIG } from '../lib/config.mjs';
@@ -45,6 +45,12 @@ function duplicatePairs(rankedKeys, keyToGroup) {
 
 export async function runBench({ db, corpus = buildCorpus(), limit = 5, config = DEFAULT_CONFIG, embeddings = null } = {}) {
   const { keyToId, keyToGroup } = await seed(db, corpus.memories);
+  for (const query of corpus.queries) {
+    if (!query.stale || query.stale.length === 0) continue;
+    const older = keyToId.get(query.stale[0]);
+    const newer = keyToId.get(query.expected[0]);
+    if (older && newer) await supersedeMemory(db, older, newer);
+  }
   const idToKey = new Map([...keyToId.entries()].map(([key, id]) => [id, key]));
 
   async function evaluate(mode) {

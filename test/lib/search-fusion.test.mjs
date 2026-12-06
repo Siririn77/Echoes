@@ -108,3 +108,107 @@ test('positive twin ranks before its negated twin', async () => {
     embedder.server.close();
   }
 });
+
+test('meaning decides the order even when importance disagrees', async () => {
+  const embedder = await fakeEmbedder({
+    'billing deploy tool': [1, 0, 0],
+    'billing deploy tool\nbilling ships with a Kubernetes rollout.': [1, 0, 0],
+    'billing deploy notes\nbilling deployment notes mention the deploy tool.': [0.8, 0.6, 0],
+  });
+  const db = await openDatabase(':memory:');
+  const config = { enabled: true, provider: 'openai', url: embedder.url, model: 'fake', minSimilarity: 0, scanLimit: 100 };
+  try {
+    const right = await addMemory(db, { body: 'billing ships with a Kubernetes rollout.', title: 'billing deploy tool', scope: 'global', importance: 0.2 });
+    const popular = await addMemory(db, { body: 'billing deployment notes mention the deploy tool.', title: 'billing deploy notes', scope: 'global', importance: 0.95 });
+    for (const memory of await db.prepare('SELECT * FROM memories').all()) {
+      await embedMemory(db, { id: memory.id, title: memory.title, body: memory.body }, config);
+    }
+    const results = await searchMemories(db, { query: 'billing deploy tool', embeddings: config, limit: 2 });
+    assert.equal(results[0].memory.id, right.memory.id);
+    assert.ok(results[0].score < results[1].score, 'the order no longer follows the blended score');
+    assert.equal(results[1].memory.id, popular.memory.id);
+  } finally {
+    await db.close();
+    embedder.server.close();
+  }
+});
+
+test('wording settles a near tie in meaning', async () => {
+  const embedder = await fakeEmbedder({
+    'billing rollout': [1, 0, 0],
+    'billing rollout\nbilling rollout is manual.': [1, 0, 0],
+    'billing note\nbilling deployment note.': [0.9995, 0.0316, 0],
+  });
+  const db = await openDatabase(':memory:');
+  const config = { enabled: true, provider: 'openai', url: embedder.url, model: 'fake', minSimilarity: 0, scanLimit: 100 };
+  try {
+    const named = await addMemory(db, { body: 'billing rollout is manual.', title: 'billing rollout', scope: 'global' });
+    await addMemory(db, { body: 'billing deployment note.', title: 'billing note', scope: 'global' });
+    for (const memory of await db.prepare('SELECT * FROM memories').all()) {
+      await embedMemory(db, { id: memory.id, title: memory.title, body: memory.body }, config);
+    }
+    const results = await searchMemories(db, { query: 'billing rollout', embeddings: config, limit: 2 });
+    assert.equal(results[0].memory.id, named.memory.id);
+  } finally {
+    await db.close();
+    embedder.server.close();
+  }
+});
+
+test('a definition with a file path outranks notes that only mention the identifier', async () => {
+  const embedder = await fakeEmbedder({
+    'Where is ERR_ANALYTICS_WINDOW defined?': [1, 0, 0],
+    'analytics retry module\nThe retry helper lives in src/analytics/retry.mjs and exports ERR_ANALYTICS_WINDOW.': [0.6, 0.8, 0],
+    'analytics retry tests\nanalytics retry tests reference ERR_ANALYTICS_WINDOW without calling it.': [1, 0, 0],
+    'analytics retry notes\nanalytics retry notes describe ERR_ANALYTICS_WINDOW as a legacy code.': [0.98, 0.1, 0],
+  });
+  const db = await openDatabase(':memory:');
+  const config = { enabled: true, provider: 'openai', url: embedder.url, model: 'fake', minSimilarity: 0, scanLimit: 100 };
+  try {
+    const definition = await addMemory(db, {
+      body: 'The retry helper lives in src/analytics/retry.mjs and exports ERR_ANALYTICS_WINDOW.',
+      title: 'analytics retry module',
+      scope: 'global',
+      dedupe: false,
+    });
+    await addMemory(db, { body: 'analytics retry tests reference ERR_ANALYTICS_WINDOW without calling it.', title: 'analytics retry tests', scope: 'global', dedupe: false });
+    await addMemory(db, { body: 'analytics retry notes describe ERR_ANALYTICS_WINDOW as a legacy code.', title: 'analytics retry notes', scope: 'global', dedupe: false });
+    for (const memory of await db.prepare('SELECT * FROM memories').all()) {
+      await embedMemory(db, { id: memory.id, title: memory.title, body: memory.body }, config);
+    }
+    const results = await searchMemories(db, { query: 'Where is ERR_ANALYTICS_WINDOW defined?', embeddings: config, limit: 3 });
+    assert.equal(results[0].memory.id, definition.memory.id);
+  } finally {
+    await db.close();
+    embedder.server.close();
+  }
+});
+
+test('the closest memory by meaning is returned even when five memories agree on wording', async () => {
+  const embedder = await listen(async (request, response) => {
+    const body = JSON.parse(await readBody(request));
+    const inputs = Array.isArray(body.input) ? body.input : [body.input];
+    response.writeHead(200, { 'content-type': 'application/json' });
+    response.end(JSON.stringify({
+      data: inputs.map((input, index) => ({ index, embedding: input.startsWith('what is the search') || (input.includes('450 ms') && input.length < 600) ? [1, 0, 0] : [0.55, 0.835, 0] })),
+    }));
+  });
+  const db = await openDatabase(':memory:');
+  const config = { enabled: true, provider: 'openai', url: embedder.url, model: 'fake', minSimilarity: 0, scanLimit: 100 };
+  try {
+    const filler = 'Incident reviews are written within two business days. The service keeps its runbook in the operations repository. Owners rotate every week. Dashboards are shared with the on-call team. ';
+    const handbook = await addMemory(db, { body: `The search migration timeout is 450 ms. ${filler.repeat(8)}`, title: 'search operations handbook', scope: 'global' });
+    for (let index = 0; index < 5; index += 1) {
+      await addMemory(db, { body: 'search migration timeout note.', title: `search migration note ${index}`, scope: 'global' });
+    }
+    for (const memory of await db.prepare('SELECT * FROM memories').all()) {
+      await embedMemory(db, { id: memory.id, title: memory.title, body: memory.body }, config);
+    }
+    const results = await searchMemories(db, { query: 'what is the search migration timeout', embeddings: config, limit: 5 });
+    assert.equal(results[0].memory.id, handbook.memory.id);
+    assert.ok(results[0].snippet && results[0].snippet.includes('450 ms'), 'the snippet is the chunk that holds the answer');
+  } finally {
+    await db.close();
+    embedder.server.close();
+  }
+});

@@ -6,17 +6,17 @@
     "memories": 84,
     "queries": 72
   },
-  "seedMs": 3107.6,
+  "seedMs": 2411,
   "overall": {
     "queries": 72,
-    "recallAt1": 0.806,
+    "recallAt1": 0.917,
     "recallAt5": 1,
-    "mrr": 0.862,
+    "mrr": 1,
     "precisionAt5": 0.233,
-    "duplicatePairs": 14,
-    "duplicateRate": 0.194,
-    "staleHits": 10,
-    "staleRate": 0.833,
+    "duplicatePairs": 29,
+    "duplicateRate": 0.403,
+    "staleHits": 0,
+    "staleRate": 0,
     "groupRecallAt5": 1
   },
   "byCategory": {
@@ -26,8 +26,8 @@
       "recallAt5": 1,
       "mrr": 1,
       "precisionAt5": 0.2,
-      "duplicatePairs": 0,
-      "duplicateRate": 0,
+      "duplicatePairs": 3,
+      "duplicateRate": 0.25,
       "staleHits": 0,
       "staleRate": null,
       "groupRecallAt5": 1
@@ -38,8 +38,8 @@
       "recallAt5": 1,
       "mrr": 1,
       "precisionAt5": 0.2,
-      "duplicatePairs": 0,
-      "duplicateRate": 0,
+      "duplicatePairs": 7,
+      "duplicateRate": 0.583,
       "staleHits": 0,
       "staleRate": null,
       "groupRecallAt5": 1
@@ -70,9 +70,9 @@
     },
     "duplicate": {
       "queries": 12,
-      "recallAt1": 0,
+      "recallAt1": 0.5,
       "recallAt5": 1,
-      "mrr": 0.257,
+      "mrr": 1,
       "precisionAt5": 0.4,
       "duplicatePairs": 12,
       "duplicateRate": 1,
@@ -82,20 +82,20 @@
     },
     "stale": {
       "queries": 12,
-      "recallAt1": 0.833,
+      "recallAt1": 1,
       "recallAt5": 1,
-      "mrr": 0.917,
+      "mrr": 1,
       "precisionAt5": 0.2,
-      "duplicatePairs": 2,
-      "duplicateRate": 0.167,
-      "staleHits": 10,
-      "staleRate": 0.833,
+      "duplicatePairs": 7,
+      "duplicateRate": 0.583,
+      "staleHits": 0,
+      "staleRate": 0,
       "groupRecallAt5": 1
     }
   },
   "latencyMs": {
-    "mean": 37.5,
-    "p95": 74.4
+    "mean": 33.7,
+    "p95": 58.2
   },
-  "averageResultChars": 209.5
+  "averageResultChars": 201.4
 }

@@ -23,12 +23,14 @@ import {
   recordOutcome,
   rowToMemory,
   importMemory,
+  supersedeMemory,
 } from '../lib/store.mjs';
 import { searchMemories, findNearDuplicates } from '../lib/search.mjs';
 import { proposeMerge } from '../lib/dedupe.mjs';
 import { profileStatus } from '../lib/profile.mjs';
 import { readHandoff, clearHandoff } from '../lib/handoff.mjs';
 import { conflictReport } from '../lib/conflicts.mjs';
+import { wordTokens } from '../lib/text.mjs';
 import { runDoctor } from '../lib/doctor.mjs';
 import { memoryHistory } from '../lib/history.mjs';
 import { readProjectMap, clearProjectMap } from '../lib/project-map.mjs';
@@ -54,7 +56,7 @@ import {
 const BOOLEAN_FLAGS = new Set([
   'json', 'hard', 'pinned', 'include-inactive', 'ssl', 'status', 'check', 'migrate',
   'non-interactive', 'success', 'failure', 'clear', 'deep', 'gists', 'dry-run',
-  'write', 'uninstall',
+  'write', 'uninstall', 'stale',
 ]);
 
 function parseFlags(args) {
@@ -147,6 +149,21 @@ function chooseKeeper(left, right) {
   if (left.pinned !== right.pinned) return left.pinned ? left : right;
   if (left.importance !== right.importance) return left.importance > right.importance ? left : right;
   return Date.parse(left.updatedAt) >= Date.parse(right.updatedAt) ? left : right;
+}
+
+const STALE_DIFF_TOKENS = new Set([
+  'not', 'no', 'never', 'none', 'without', 'avoid', 'use', 'uses', 'used', 'using',
+  'kein', 'keine', 'nicht', 'don', 'doesn', 'didn', 'isn', 'wasn', 'weren',
+  'не', 'нет', 'никогда', 'нельзя', 'без',
+]);
+
+function differsOnlyByNegation(left, right) {
+  const leftTokens = new Set(wordTokens(left));
+  const rightTokens = new Set(wordTokens(right));
+  const diff = new Set([...leftTokens].filter((token) => !rightTokens.has(token)));
+  for (const token of rightTokens) if (!leftTokens.has(token)) diff.add(token);
+  if (diff.size === 0) return false;
+  return [...diff].every((token) => STALE_DIFF_TOKENS.has(token));
 }
 
 function write(text) {
@@ -490,7 +507,7 @@ Usage:
   echoes log [id] [--limit N] [--json]
   echoes history [id] [--since ISO] [--limit N] [--json]
   echoes injections [--session S] [--limit N] [--json]
-  echoes consolidate [--apply] [--mode supersede|llm] [--threshold N] [--json]
+  echoes consolidate [--apply] [--mode supersede|llm|stale] [--stale] [--threshold N] [--json]
   echoes backup [--keep N] [--json]
   echoes maintain [--gists] [--limit N] [--dry-run] [--json]
   echoes vacuum
@@ -1042,6 +1059,55 @@ Whimsy:
       case 'consolidate': {
         const threshold = numeric(flags.threshold) ?? 0.85;
         const useLlm = Boolean(flags.llm) || flags.mode === 'llm';
+        if (flags.stale || flags.mode === 'stale') {
+          const ctx = context();
+          const report = await conflictReport(db, {
+            projectId: ctx.projectId,
+            sessionId: ctx.sessionId,
+            limit: numeric(flags.limit) ?? 50,
+            threshold: numeric(flags.threshold) ?? 0.55,
+            identity: currentIdentity(),
+          });
+          const candidates = [];
+          for (const pair of report.possible) {
+            const rows = await getMemories(db, [pair.a.id, pair.b.id]);
+            if (rows.length < 2 || rows.some((row) => row.status !== 'active')) continue;
+            if (rows.some((row) => row.protected || row.pinned)) continue;
+            const [first, second] = rows;
+            if (!differsOnlyByNegation(first.body, second.body)) continue;
+            const firstAt = Date.parse(first.updatedAt) || 0;
+            const secondAt = Date.parse(second.updatedAt) || 0;
+            const older = firstAt <= secondAt ? first : second;
+            const newer = older.id === first.id ? second : first;
+            candidates.push({
+              similarity: pair.similarity,
+              old: { id: older.id, title: older.title, updatedAt: older.updatedAt },
+              new: { id: newer.id, title: newer.title, updatedAt: newer.updatedAt },
+            });
+          }
+          if (!flags.apply) {
+            if (flags.json) printJson({ dryRun: true, pairs: candidates });
+            else {
+              for (const pair of candidates) {
+                write(`${pair.similarity}  old ${pair.old.updatedAt.slice(0, 10)}  ${pair.old.id} ${pair.old.title}`);
+                write(`          -> new ${pair.new.updatedAt.slice(0, 10)}  ${pair.new.id} ${pair.new.title}`);
+              }
+              write(candidates.length === 0 ? 'no stale pairs' : `${candidates.length} pair(s), nothing changed (run with --apply)`);
+            }
+            return;
+          }
+          const applied = [];
+          for (const pair of candidates) {
+            await supersedeMemory(db, pair.old.id, pair.new.id, { actor: 'consolidate-stale' });
+            applied.push(pair);
+          }
+          if (flags.json) printJson({ applied });
+          else {
+            for (const pair of applied) write(`superseded ${pair.old.id} (${pair.old.title}) by ${pair.new.id} (${pair.new.title})`);
+            if (applied.length === 0) write('nothing to supersede');
+          }
+          return;
+        }
         const pairs = await findNearDuplicates(db, {
           threshold,
           scanLimit: numeric(flags['scan-limit']) ?? 500,

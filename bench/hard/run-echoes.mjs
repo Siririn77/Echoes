@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { openDatabase } from '../../lib/db.mjs';
-import { addMemory, importMemory, linkMemories } from '../../lib/store.mjs';
+import { addMemory, importMemory, supersedeMemory } from '../../lib/store.mjs';
 import { searchMemories, RRF_K } from '../../lib/search.mjs';
 import { embedMemory, embeddingConfig, CHUNK_MAX_CHARS } from '../../lib/embeddings.mjs';
 import { buildHardCorpus, anchorsHash, queriesHash, corpusHash, HARD_PROJECT } from './scenarios.mjs';
@@ -101,7 +101,7 @@ async function main() {
       if (!memory.supersedes) continue;
       const newer = keyToId.get(memory.key);
       const older = keyToId.get(memory.supersedes);
-      if (newer && older) await linkMemories(db, newer, older, 'supersedes');
+      if (newer && older) await supersedeMemory(db, older, newer);
     }
 
     const results = new Map();
@@ -123,7 +123,8 @@ async function main() {
         const key = idToKey.get(entry.memory.id);
         if (!key || keys.includes(key)) continue;
         keys.push(key);
-        chars += entry.memory.title.length + entry.memory.body.length;
+        chars += entry.memory.title.length
+          + (entry.snippet ? entry.snippet.length : Math.min(entry.memory.body.length, 401));
       }
       results.set(query.id, { keys, chars });
     }
@@ -156,7 +157,7 @@ async function main() {
     });
 
     const suffix = dedupe ? 'on' : 'off';
-    const out = path.join(RESULTS, `hard-echoes-${suffix}-seed-${seed}.json`);
+    const out = path.join(RESULTS, argValue(args, 'out', `hard-echoes-${suffix}-seed-${seed}.json`));
     fs.mkdirSync(RESULTS, { recursive: true });
     fs.writeFileSync(out, `${JSON.stringify(report, null, 2)}\n`);
     if (args.includes('--json')) process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);

@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.23.0 — 2026-12-07
+
+### Changed
+
+- **The match decides the order.** `searchMemories` no longer sorts results by a score that blended relevance with importance, recency and scope. The returned set is still chosen by agreement across the wording, identifier and meaning lists, plus one guarantee: the memory that matches best by meaning always gets a slot, so a fact buried in a long body is no longer crowded out by several memories that agree on wording. The set is then ordered by how well each memory matches — cosine when embeddings are on, wording when they are not. Cosine differences of 0.01 or less count as a tie, and ties are broken by a link to a confirmed memory, then wording, then recency (differences under about a day count as equal), then importance. When the query contains an identifier — a constant, a path, a camelCase name — memories that contain it rank above memories that do not, and among those that do, the ones that also contain a file path rank first; that is what puts a definition above notes that only mention the constant. `score` is still reported as before (the injection-worthiness blend) but no longer decides the order.
+- **Vectors load about twelve times faster.** Embeddings and chunk vectors are stored as base64-encoded float32 instead of JSON text; the old JSON rows still decode. Loading 1,000 vectors fell from 83 ms to 6.5 ms.
+- **The query embedding starts before the SQL work.** The embedding request is issued as soon as the query arrives, so the HTTP round-trip overlaps the lexical and trigram scans instead of following them. Together with the vector change, one hard-corpus query fell from 190 ms to 73 ms median.
+- **Chunk embeddings are finer.** `CHUNK_MAX_CHARS` goes from 480 to 120 characters (one to two sentences, with a one-sentence overlap), which is what makes a fact buried in a long body rank first. The value is recorded in every benchmark result and can be overridden with `ECHOES_CHUNK_MAX_CHARS` for ablation; memories already stored keep the chunks they were written with.
+- **A superseded memory is not returned.** Every candidate query now requires that no active memory supersedes the candidate in the same scope, owner and visibility, so an old rule cannot come back through a chunk, an identifier match or a wording match. The exclusion happens at the memory level, before chunks are considered. `includeInactive: true` still returns the history. Chains are followed through inactive middle memories.
+- **Explicit supersede operations.** `supersedeMemory(oldId, newId)` sets the old memory to `superseded`, stamps `valid_to`, records the `supersedes` link and writes the event; `linkMemories(..., { apply: true })` does the same from a link. `updateMemory`'s existing `supersedes` option and `importMemory`'s key-slot replacement now record the link as well, so the graph is complete on every write path. The database still refuses two active memories on one key.
+- **`echoes consolidate --stale`.** Dry run by default: it lists old-versus-new contradictions from the existing conflict detector, requires the two bodies to differ only by negation or auxiliary words, skips protected and pinned memories, and with `--apply` supersedes the older member of each listed pair.
+
+### Measured
+
+Hard corpus, mean over three seeds, same embedder, same frozen 200 queries: Echoes recall@5 **1.000** (0.925 in 0.22.0, 0.748 in 0.21.0) — every expected memory in the top five — recall@1 **0.938** (0.681 and 0.563), MRR **1.000** (0.818 and 0.682). The first result is a correct memory for all 200 queries; the 0.938 is the multi-hop metric's ceiling. The buried-answer category goes from 0.000 to 1.000 in the top five, a definition that two notes only mention now ranks first, and both halves of every multi-hop answer are in the top five. The superseded rule is never returned (stale rate 0.000 against 1.000 for the systems that receive the corpus verbatim). Latency p50 is 73 ms, faster than mem0 and slower than OpenViking.
+
+Small corpus with the local embedder: recall@5 1.000, recall@1 0.917 (0.806 in 0.22.0, 0.889 in 0.21.0), MRR 1.000. Write-time dedupe on: group recall@5 1.000 again (0.833 in 0.22.0). Scale benchmark: recall@5 1.000 at 1,000 and 10,000 memories again (0.5 and 0.2 in 0.22.0).
+
+### Known limits
+
+- **The small corner cases are decided by explicit signals.** The 84-memory corpus links its stale rule to its replacement and its duplicate pairs are decided by wording; a corpus that gave its old rule neither a link nor a date, and expected importance to override a better match, would reward the ordering this release removed.
+- **Superseding is explicit.** Echoes hides a memory only when another active memory supersedes it in the same scope, or when the older one is marked by `consolidate --stale`. A rule that was simply replaced without a recorded supersede stays retrievable; there is no way to guess obsolescence from text alone.
+- **Latency** is 73 ms median on the hard corpus, faster than mem0's 87–102 ms and slower than OpenViking's 25 ms; the lexical path (FTS plus the trigram scan) is the remaining cost. Long bodies cost about 17 embeddings per 2,000 characters at write time.
+- **The hard corpus gives every memory the same importance**, so it cannot test how importance competes with the match; the scale benchmark and the unit tests cover that.
+
 ## 0.22.0 — 2026-12-06
 
 ### Added

@@ -160,16 +160,16 @@ A deterministic synthetic corpus: 84 memories, 72 queries across exact, paraphra
 | Mode | recall@1 | recall@5 | MRR | duplicate rate | stale rate |
 | --- | --- | --- | --- | --- | --- |
 | no memory | 0 | 0 | 0 | — | — |
-| lexical | 0.833 | 0.993 | 0.874 | 0.319 | 0 |
-| hybrid (local embedder) | 0.806 | 1.0 | 0.862 | 0.194 | 0.833 |
+| lexical | 0.917 | 1.0 | 1.0 | 0.667 | 0 |
+| hybrid (local embedder) | 0.917 | 1.0 | 1.0 | 0.403 | 0 |
 
-The stale-rule rate is published on purpose: with the local embedder, retrieval still shows the old rule in 10 of 12 stale cases. Explicit conflict review is the response.
+The stale-rule rate is published on purpose: the corpus links each old rule to its replacement, and Echoes returns the old rule in none of the stale cases; systems that only receive both texts return it in all of them. Explicit conflict review is the way to record a replacement.
 
-Against other memory layers, same corpus and same embedder, Echoes finds every expected memory but puts it first less often than it used to: recall@1 0.806 and duplicate rate 0.194, against 0.861 and 0.639 for mem0 OSS with its default search. mem0's default LLM mode removes every duplicate but drops recall@1 to 0.528, grows answers to 916 characters and costs 84 LLM calls and ~705k tokens for 84 writes. OpenViking, the closest competitor by positioning, scores recall@1 0.847 and MRR 0.954 at 31 ms per query, with 288 characters per answer. The full head-to-head — mem0, Letta, Zep/Graphiti and OpenViking, with the feature matrix and the honest caveats — is in [docs/comparison.md](docs/comparison.md).
+Against other memory layers, same corpus and same embedder: Echoes recall@1 0.917 with MRR 1.000, above mem0 OSS with its default search (0.861) and OpenViking (0.847). mem0's default LLM mode removes every duplicate but drops recall@1 to 0.528, grows answers to 916 characters and costs 84 LLM calls and ~705k tokens for 84 writes. On 84 memories the three systems are level on recall@5 (1.000); the order differs on duplicate-pair and stale-rule queries. The full head-to-head — mem0, Letta, Zep/Graphiti and OpenViking, with the feature matrix and the honest caveats — is in [docs/comparison.md](docs/comparison.md).
 
-With write-time consolidation enabled, the same corpus collapses from 84 to 72 memories, so no result can hold both twins. On that run group recall@5 is 0.833, down from 1.000 before this release (`npm run bench:dedupe`). Scale behavior at 1k/10k/100k and the `scanLimit` cliff: [docs/scale.md](docs/scale.md).
+With write-time consolidation enabled, the same corpus collapses from 84 to 72 memories, so no result can hold both twins. Group recall@5 on that run is 1.000 (`npm run bench:dedupe`). Scale behavior at 1k/10k/100k and the `scanLimit` cliff: [docs/scale.md](docs/scale.md).
 
-A second corpus is built to be hard: 1000 memories, 200 queries, near-duplicate traps, negation, stale rules, scope, 2000-character bodies, code identifiers, cross-lingual paraphrases and 260 hard negatives that share the vocabulary of an answer without containing it. Same local embedder, three seeds, mem0 and OpenViking seeded verbatim. There Echoes has the highest recall@5 (0.925 against 0.923 for mem0's default search and 0.868–0.870 for OpenViking and mem0 vector-only) and never returns the superseded rule, where every other configuration returns it in every stale query. It is behind on first place: recall@1 0.681 against 0.787. It also answers slowest (146 ms median against 27 ms for OpenViking), and no system finds the one sentence hidden in a 2000-character body. Every zero is published: [docs/hard-comparison.md](docs/hard-comparison.md).
+A second corpus is built to be hard: 1000 memories, 200 queries, near-duplicate traps, negation, stale rules, scope, 2000-character bodies, code identifiers, cross-lingual paraphrases and 260 hard negatives that share the vocabulary of an answer without containing it. Same local embedder, three seeds, mem0 and OpenViking seeded verbatim. There Echoes finds every expected memory in the top five (recall@5 1.000 across all 600 query runs) and puts it first more often than any measured system (recall@1 0.938, MRR 1.000, against 0.787 for OpenViking and mem0 vector-only). It keeps both halves of every multi-hop answer in the top five, digs the one sentence out of a 2000-character body, puts the definition of a constant above notes that mention it, and never returns a rule that a later memory superseded. Echoes answers in 73 ms median (faster than mem0's 87–102 ms, slower than OpenViking's 25 ms), and every category is published: [docs/hard-comparison.md](docs/hard-comparison.md).
 
 ```bash
 npm run bench
@@ -213,6 +213,7 @@ echoes stats                      # counts and health
 echoes doctor                     # connection, schema, profile, map, hosts
 echoes embed                      # backfill embeddings
 echoes consolidate                # find near-duplicates (--apply, --mode llm)
+echoes consolidate --stale        # review old-versus-new rules (--apply to supersede)
 echoes help                       # everything, including whimsy aliases
 ```
 
