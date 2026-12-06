@@ -15,6 +15,8 @@ node bin/echoes.mjs storage --json
 node bin/echoes.mjs doctor --json
 node bin/echoes.mjs history --json
 node bin/echoes.mjs scan --json
+node bin/echoes.mjs hosts --json
+node bin/echoes.mjs init --host claude --json
 node bin/echoes.mjs help   # authoritative list of every subcommand and flag
 ```
 
@@ -27,7 +29,7 @@ CI is `.gitlab-ci.yml`: `unit` runs `npm test` and `npm run verify` on `node:22`
 ## Layout
 
 ```
-bin/echoes.mjs          CLI entry; bin/memoryctl.mjs is a silent alias that re-exports it
+bin/echoes.mjs          CLI entry; bin/memoryctl.mjs is a silent alias; bin/hook.mjs dispatches host hooks
 hooks/                  SessionStart, UserPromptSubmit, Stop, PreCompact, SessionEnd
 server/mcp.mjs          newline-delimited JSON-RPC MCP transport
 server/tools.mjs        single `memory(action=...)` tool: ACTION_MAP, HANDLERS, TOOLS schema
@@ -36,6 +38,7 @@ lib/search.mjs          hybrid rank: FTS/BM25 + trigram + character-gram scan
 lib/graph.mjs           link-based ranking signal: confirmed-neighbour support, scope-aware
 lib/inject.mjs          builds <memory_context> blocks for hooks
 lib/workspace.mjs       single/team identity, visibility, roles and personal slots
+lib/hosts.mjs           host registry, payload normalization, per-host envelopes and config generation
 lib/scope.mjs           global / project / session scope rules and enums
 lib/text.mjs            normalization, tokenization, CJK, Russian stemming, Dice similarity
 lib/sanitize.mjs        secret redaction, delimiter escaping, content hashing
@@ -101,6 +104,7 @@ Plugin surface is pinned by `test/manifest/manifest.test.mjs`: five hooks in the
 - **Efficiency and gists.** `lib/efficiency.mjs` derives token, recall, gist and link metrics from `injections` and memory counters; `echoes efficiency` prints them. `backfillGists` in `lib/maintenance.mjs` fills legacy `gist` columns for long bodies without touching `updated_at`, and is explicit (`echoes maintain --gists`) rather than part of `runMaintenance`, so opening a large database never pays for a full scan.
 - **Modes.** `lib/mode.mjs` defines the `memory` and `sovereign` presets. Hooks call `applyMode(loadConfig())` before behavior; `memory` disables auto-capture, evidence/confirmation and profile/map nudges and shrinks budgets, while `sovereign` is the default full behavior. `SessionStart` injects `<memory_mode>`; config writes go through `writeConfig`.
 - **Workspaces.** `lib/workspace.mjs` resolves identity from `ECHOES_WORKSPACE|USER|TEAM|ROLE` or `config.json` (`workspaceMode`, `userName`, `teamName`, `userRole`, `workspaceConfigured`). `single` leaves behavior unchanged; `team` adds `owner`, `team_id` and `visibility` to every write, filters reads through `visibilityWhere`, and enforces `canWrite` roles (`admin` all, `member` own and shared but no removals of others', `reader` none). Personal slots are suffixed per user (`profile.user.<user>`, `session.handoff.<user>`); `project.map` is shared. `claimLegacyMemories` moves `local` rows to the first team user. `SessionStart` emits `<memory_workspace_required>` until the mode is chosen.
+- **Hosts.** `lib/hosts.mjs` owns the adapter registry for `kimi`, `claude`, `codex`, `gemini`, `cursor` and `opencode`. Hooks call `readHookPayload(event)` and `emitHookOutput(host, event, text)`; never hand-build another host's envelope. `bin/hook.mjs <event> --host <id>` is the stable entry point generated configs use, and it sets `ECHOES_HOST`. Detection order is explicit env, payload markers, environment markers, then `kimi`. Claude/Codex use `hookSpecificOutput{hookEventName,additionalContext}`; their Stop uses top-level `{decision:"block",reason}`. Gemini uses `additionalContext` and `{decision:"deny",reason}` for AfterAgent. Cursor uses `additional_context` for sessionStart and `followup_message` for stop, and cannot inject prompt context. OpenCode V2 is a generated plain-object plugin (`{id,setup}`) that shells out to `bin/hook.mjs` and mutates `event.system`; its idle hook is experimental. `echoes init` only prints by default; `--write` merges JSON idempotently, preserves unrelated keys, and never rewrites Codex `config.toml` or JSONC. Adding a host means a registry entry, a config renderer, a test, and a docs row.
 - **Contradictions.** `lib/conflicts.mjs` reports explicit `contradicts` links and possible opposite-polarity pairs. Resolution is explicit: `memory(action="update", supersedes=[...])`, or `memory(action="link", relation="contradicts")`; protected rules require user confirmation.
 - **Confirmation and redaction.** `lib/feedback.mjs` detects confirmation phrases alongside corrections; `lib/sanitize.mjs` covers token families and a conservative entropy check. Add new secret shapes with tests.
 
@@ -116,7 +120,7 @@ Plugin surface is pinned by `test/manifest/manifest.test.mjs`: five hooks in the
 
 - Tests import modules after setting `process.env.KIMI_CODE_HOME` (or `ECHOES_HOME`) to a fresh temp dir. Paths are resolved at call/import time, so never reuse a shared home across tests.
 - Use `test/*/*.test.mjs` naming and `node:test` + `node:assert/strict`. `scripts/test-helpers.mjs` provides `tempDir`, `runNode`, `readJsonl`. Suites are grouped by area: `test/lib` (modules), `test/hooks` (real hook scripts), `test/cli` (CLI via `runNode`), `test/server` (MCP JSON-RPC), `test/e2e` (hook-to-injection round trip), `test/maintenance`, `test/perf` (10k-row ranking budget), `test/remote` (Docker/env-gated adapters), `test/manifest` (plugin surface). Node runs files in parallel by default; use `npm run test:serial` for shared-state debugging.
-- Hook tests spawn the real script with JSON on stdin; MCP tests feed newline-delimited requests to `server/mcp.mjs`; CLI tests use `runNode`. `test/hooks/stop.test.mjs` exercises transcript parsing, failure evidence, project-map nudges and nudge dedup end to end. `test/lib/{project-map,doctor,history}.test.mjs` cover the newer slots and diagnostics.
+- Hook tests spawn the real script with JSON on stdin; MCP tests feed newline-delimited requests to `server/mcp.mjs`; CLI tests use `runNode`. `test/hooks/stop.test.mjs` exercises transcript parsing, failure evidence, project-map nudges and nudge dedup end to end. `test/lib/{project-map,doctor,history,hosts}.test.mjs` cover the newer slots, diagnostics and host envelopes; `test/hooks/hosts.test.mjs` runs the real hooks through `bin/hook.mjs` for every host, and `test/cli/init.test.mjs` pins config generation and idempotent merging.
 - `test/manifest/manifest.test.mjs` pins the exact hook order, eighteen command files, locale requirements, the single `memory` tool schema (including its action enum and size cap), the 32 KiB `SYSTEM.md` cap and the profile/handoff/conflicts/history/map/mode/workspace actions. Update it when the manifest surface intentionally changes.
 - Run `npm test` and `npm run verify` before declaring a change done. `ECHOES_SQLITE_BACKEND=libsql npm test` runs the whole suite through the SQLite fallback (CI does this on `node:20`); `test/lib/sqlite-backend.test.mjs` pins the adapter shape. Remote adapter changes need `npm run test:remote` (skips without Docker; `ECHOES_TEST_PG_URL`, `ECHOES_TEST_MYSQL_URL`, `ECHOES_TEST_MARIADB_URL`, `ECHOES_TEST_LIBSQL_URL` + `ECHOES_TEST_LIBSQL_TOKEN`, `ECHOES_TEST_COCKROACH_URL`, `ECHOES_TEST_YUGABYTE_URL` point at existing servers). Local libSQL `file:` is covered by `npm test`.
 

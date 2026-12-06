@@ -95,6 +95,28 @@ Echoes is not tied to the Kimi Code hooks. Any MCP client can launch the same se
 
 Set `ECHOES_HOME` to a neutral directory so memories do not land in Kimi Code's home. The agent gets the same `memory_*` tools. Without Kimi Code hooks there is no automatic `SessionStart` injection, so call `memory(action="search")` or `memory(action="get")` when context matters.
 
+### Host hooks: Claude Code, Codex, Gemini CLI, Cursor, OpenCode V2
+
+Echoes can wire its lifecycle hooks into other coding agents. Generate the config first, then write it when it looks right:
+
+```bash
+echoes hosts
+echoes init --host claude
+echoes init --host claude --write
+```
+
+| Host | Events | `--write` updates | Notes |
+| --- | --- | --- | --- |
+| Claude Code | SessionStart, UserPromptSubmit, Stop, PreCompact, SessionEnd | `.claude/settings.json`, `.mcp.json` | Context arrives through `hookSpecificOutput`; Stop continues with `decision: "block"`. |
+| Codex | same | `.codex/hooks.json` | Trust the hooks in `/hooks`; the MCP TOML block is printed, never written into `config.toml`. |
+| Gemini CLI | SessionStart, BeforeAgent, AfterAgent, PreCompress, SessionEnd | `.gemini/settings.json` (hooks and `mcpServers`) | AfterAgent continues with `decision: "deny"`. |
+| Cursor | sessionStart, stop, preCompact, sessionEnd | `.cursor/hooks.json`, `.cursor/mcp.json` | `beforeSubmitPrompt` cannot inject context, so Echoes does not register it. |
+| OpenCode V2 | context, experimental.idle | `.opencode/plugins/echoes.js`, `opencode.json` (`mcp.servers`) | The plugin calls the same hooks; stop nudges use the experimental idle hook. |
+
+`--scope user` targets the user-level config (`~/.claude`, `$CODEX_HOME`, `~/.gemini`, `~/.cursor`, `~/.config/opencode`). Re-running `--write` merges and deduplicates entries and preserves unrelated keys. Codex `config.toml` and JSONC OpenCode configs are never rewritten automatically; their snippets are printed instead.
+
+All generated configs call `bin/hook.mjs <event> --host <id>`, which normalizes the host payload and emits that host's response envelope. Kimi Code keeps using the plugin hooks directly, with the same `{"hookSpecificOutput":{"additionalContext":"..."}}` shape it always had.
+
 ### First-run setup
 
 On the first session the plugin does not know which database to use. The `SessionStart` hook emits a `<memory_setup_required>` block and the agent asks:
@@ -481,4 +503,5 @@ MIT. Use it, fork it, embed it, sell it, change it — just keep the copyright n
 - `echoes doctor [--deep]` is the health-check entry point; `memory(action="history")` and `echoes history` explain field-level changes.
 - Confirmation detection is phrase-based; a correction phrase takes precedence when both appear.
 - Outcome learning is local and agent-driven: hooks only detect signals and inject instructions; reflection and consolidation happen through the `memory_*` tools and `/echoes:reflect`, not through silent LLM calls. Failure detection is heuristic: it reads structured tool errors, exit codes, test summaries and repeated prompts, so an unusual failure can be missed and an unrelated failure can still be surfaced. The agent decides what to record.
+- Host adapters cover Claude Code, Codex, Gemini CLI, Cursor and OpenCode V2. Claude truncates hook context at 10,000 characters; Cursor has no prompt-time context channel; OpenCode V2 stop nudges depend on its experimental `experimental.idle` hook. These are host limits, not Echoes settings.
 - The SQLite driver is marked experimental by Node; the warning on stderr is expected on Node 22.5+. On Node 20 the built-in module does not exist, so file databases are served by `@libsql/client` instead; `ECHOES_SQLITE_BACKEND=libsql` forces that path for testing.

@@ -1,25 +1,18 @@
 import { openDatabase } from '../lib/db.mjs';
 import { projectIdFromCwd } from '../lib/paths.mjs';
 import { recordEpisode } from '../lib/episodes.mjs';
-
-async function readStdin() {
-  let data = '';
-  for await (const chunk of process.stdin) data += chunk;
-  return data;
-}
+import { readHookPayload } from '../lib/hosts.mjs';
 
 try {
-  const raw = await readStdin();
-  const payload = raw.trim() ? JSON.parse(raw) : {};
-  if (payload.transcript_path) {
-    const cwd = payload.cwd || process.cwd();
+  const input = await readHookPayload('pre-compact');
+  if (input.transcriptPath) {
     const db = await openDatabase();
     await recordEpisode(db, {
-      sessionId: payload.session_id || payload.sessionId || null,
-      turnId: payload.turn_id || null,
-      projectId: projectIdFromCwd(cwd),
-      cwd,
-      transcriptPath: payload.transcript_path,
+      sessionId: input.sessionId,
+      turnId: input.turnId,
+      projectId: projectIdFromCwd(input.cwd),
+      cwd: input.cwd,
+      transcriptPath: input.transcriptPath,
       status: 'checkpoint',
     });
     await db.close();

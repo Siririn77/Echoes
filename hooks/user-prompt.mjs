@@ -5,32 +5,18 @@ import { projectIdentity, readActiveProject } from '../lib/paths.mjs';
 import { buildPromptContext } from '../lib/inject.mjs';
 import { detectCorrection, detectConfirmation } from '../lib/feedback.mjs';
 import { workspaceIdentity } from '../lib/workspace.mjs';
-
-async function readStdin() {
-  let data = '';
-  for await (const chunk of process.stdin) data += chunk;
-  return data;
-}
-
-function pickPrompt(payload) {
-  for (const key of ['prompt', 'user_prompt', 'text', 'message']) {
-    const value = payload?.[key];
-    if (typeof value === 'string' && value.trim()) return value;
-  }
-  return '';
-}
+import { readHookPayload, emitHookOutput } from '../lib/hosts.mjs';
 
 try {
-  const raw = await readStdin();
-  const payload = raw.trim() ? JSON.parse(raw) : {};
-  const prompt = pickPrompt(payload);
-  if (prompt.trim().length >= 8) {
+  const input = await readHookPayload('user-prompt');
+  const prompt = input.prompt;
+  if (input.host !== 'cursor' && prompt.trim().length >= 8) {
     const marker = readActiveProject();
-    const cwd = payload.cwd || marker?.cwd || process.cwd();
+    const cwd = input.cwd || marker?.cwd || process.cwd();
     const project = marker?.projectId
       ? { projectId: marker.projectId, name: marker.name || null }
       : projectIdentity(cwd);
-    const sessionId = payload.session_id || payload.sessionId || marker?.sessionId || null;
+    const sessionId = input.sessionId || marker?.sessionId || null;
 
     const db = await openDatabase();
     const config = applyMode(loadConfig());
@@ -63,9 +49,7 @@ try {
         : null;
 
     const parts = [context, feedback].filter(Boolean);
-    if (parts.length > 0) {
-      process.stdout.write(`${JSON.stringify({ hookSpecificOutput: { additionalContext: parts.join('\n\n') } })}\n`);
-    }
+    emitHookOutput(input.host, 'user-prompt', parts.join('\n\n'));
   }
 } catch (error) {
   console.error(`[echoes] user-prompt hook failed: ${error.message}`);

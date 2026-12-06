@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import fs from 'node:fs';
+import path from 'node:path';
 import { createInterface } from 'node:readline/promises';
 import { openDatabase, storageStatus, maskTarget } from '../lib/db.mjs';
 import { loadConfig, writeConfig } from '../lib/config.mjs';
@@ -40,10 +41,17 @@ import {
   countLocalSqliteMemories,
   normalizeDriver,
 } from '../lib/db/setup.mjs';
+import {
+  hostStatus,
+  normalizeHostId,
+  renderHostConfig,
+  writeHostConfig,
+} from '../lib/hosts.mjs';
 
 const BOOLEAN_FLAGS = new Set([
   'json', 'hard', 'pinned', 'include-inactive', 'ssl', 'status', 'check', 'migrate',
   'non-interactive', 'success', 'failure', 'clear', 'deep', 'gists', 'dry-run',
+  'write',
 ]);
 
 function parseFlags(args) {
@@ -379,6 +387,55 @@ async function storageCommand() {
   return { ...status, target: maskTarget(status.target), storage: details, connection: result };
 }
 
+function commandCwd() {
+  return typeof flags.cwd === 'string' ? path.resolve(flags.cwd) : process.cwd();
+}
+
+function hostsCommand() {
+  const rows = hostStatus({ cwd: commandCwd() });
+  if (flags.json) {
+    printJson({ hosts: rows });
+    return;
+  }
+  write('host         detected  configured  path');
+  for (const row of rows) {
+    const mark = row.detected ? '*' : ' ';
+    const state = row.id === 'kimi' ? 'plugin' : (row.configured ? 'yes' : 'no');
+    write(`${mark} ${row.id.padEnd(11)} ${state.padEnd(9)} ${row.configPath || '-'}`);
+  }
+  write('');
+  write('* current session host');
+}
+
+async function initCommand() {
+  if (!flags.host || flags.host === true) {
+    throw new Error('echoes init requires --host claude|codex|gemini|cursor|opencode');
+  }
+  const host = normalizeHostId(flags.host);
+  const scope = flags.scope === 'user' ? 'user' : 'project';
+  const result = renderHostConfig(host, { scope, cwd: commandCwd() });
+  let written = [];
+  if (flags.write) written = writeHostConfig(result).written;
+
+  if (flags.json) {
+    printJson({ ...result, written });
+    return;
+  }
+
+  write(`${result.host} (${result.scope})`);
+  for (const file of result.files) {
+    write(`${file.label}: ${file.path}`);
+    if (!flags.write && file.format === 'json') write(JSON.stringify(file.data, null, 2));
+  }
+  if (result.mcpToml) {
+    write('');
+    write('MCP server (add to config.toml):');
+    write(result.mcpToml);
+  }
+  for (const note of result.notes) write(`note: ${note}`);
+  write(written.length > 0 ? `written: ${written.join(', ')}` : 'dry run — add --write to update these files');
+}
+
 async function run() {
   switch (command) {
     case 'help':
@@ -391,6 +448,8 @@ Usage:
   echoes setup --status [--json]
   echoes setup --check [--json]
   echoes storage [--json]
+  echoes hosts [--json]
+  echoes init --host claude|codex|gemini|cursor|opencode [--scope project|user] [--write] [--cwd PATH] [--json]
   echoes doctor [--deep] [--json]
   echoes mode [memory|sovereign] [--json]
   echoes workspace [--workspace single|team] [--user NAME] [--team TEAM] [--role admin|member|reader] [--json]
@@ -440,6 +499,14 @@ Whimsy:
 
     case 'setup':
       await setupCommand();
+      return;
+
+    case 'hosts':
+      hostsCommand();
+      return;
+
+    case 'init':
+      await initCommand();
       return;
 
     case 'storage': {

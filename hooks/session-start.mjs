@@ -7,12 +7,7 @@ import { buildSessionStartContext } from '../lib/inject.mjs';
 import { profileStatus, profileNudge } from '../lib/profile.mjs';
 import { readProjectMap, projectMapNudge } from '../lib/project-map.mjs';
 import { workspaceIdentity } from '../lib/workspace.mjs';
-
-async function readStdin() {
-  let data = '';
-  for await (const chunk of process.stdin) data += chunk;
-  return data;
-}
+import { readHookPayload, emitHookOutput } from '../lib/hosts.mjs';
 
 function setupNotice() {
   const script = fileURLToPath(new URL('../bin/echoes.mjs', import.meta.url));
@@ -50,10 +45,8 @@ function workspaceNudge() {
 }
 
 try {
-  const raw = await readStdin();
-  const payload = raw.trim() ? JSON.parse(raw) : {};
-  const cwd = payload.cwd || process.cwd();
-  const sessionId = payload.session_id || payload.sessionId || null;
+  const input = await readHookPayload('session-start');
+  const { host, cwd, sessionId } = input;
   const project = projectIdentity(cwd);
 
   writeActiveProject({ ...project, sessionId });
@@ -131,9 +124,7 @@ try {
     context = [...notices, context].filter(Boolean).join('\n\n');
   }
 
-  if (context) {
-    process.stdout.write(`${JSON.stringify({ hookSpecificOutput: { additionalContext: context } })}\n`);
-  }
+  emitHookOutput(host, 'session-start', context);
 } catch (error) {
   console.error(`[echoes] session-start hook failed: ${error.message}`);
 }

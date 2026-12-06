@@ -17,14 +17,9 @@ import {
 } from '../lib/evidence.mjs';
 import { projectMapUpdateNudge, isCodePath } from '../lib/project-map.mjs';
 import { workspaceIdentity } from '../lib/workspace.mjs';
+import { readHookPayload, emitHookOutput } from '../lib/hosts.mjs';
 
 const EDIT_TOOL_RE = /^(?:edit|write|multiedit|notebookedit|apply_patch|str_replace_editor)$/iu;
-
-async function readStdin() {
-  let data = '';
-  for await (const chunk of process.stdin) data += chunk;
-  return data;
-}
 
 function readEntries(transcriptPath) {
   if (!transcriptPath) return [];
@@ -43,14 +38,9 @@ function turnEntries(entries, current) {
 }
 
 try {
-  const raw = await readStdin();
-  const payload = raw.trim() ? JSON.parse(raw) : {};
-  const cwd = payload.cwd || process.cwd();
+  const input = await readHookPayload('stop');
+  const { host, cwd, transcriptPath, sessionId, turnId } = input;
   const projectId = projectIdFromCwd(cwd);
-  const transcriptPath = payload.transcript_path || null;
-
-  const sessionId = payload.session_id || payload.sessionId || null;
-  const turnId = payload.turn_id || null;
   const entries = readEntries(transcriptPath);
   const current = lastUserPrompt(entries);
   const userPrompt = current?.text ?? null;
@@ -62,9 +52,9 @@ try {
     projectId,
     cwd,
     userPrompt,
-    responseText: payload.response_text || null,
+    responseText: input.responseText,
     transcriptPath,
-    stopHookActive: Boolean(payload.stop_hook_active),
+    stopHookActive: input.stopHookActive,
   });
 
   const config = applyMode(loadConfig());
@@ -100,7 +90,7 @@ try {
   }
 
   let feedback = null;
-  if (config.evidenceNudge && !payload.stop_hook_active) {
+  if (config.evidenceNudge && !input.stopHookActive) {
     const turn = turnEntries(entries, current);
     const turnTools = turn.filter((entry) => entry.kind === 'tool');
     const { signals, more } = collectFailureSignals(turnTools);
@@ -131,7 +121,7 @@ try {
   }
 
   let mapNudge = null;
-  if (config.projectMapNudge && !payload.stop_hook_active) {
+  if (config.projectMapNudge && !input.stopHookActive) {
     const turn = turnEntries(entries, current);
     const edits = [...new Set(turn
       .filter((entry) => entry.kind === 'tool_call'
@@ -144,11 +134,7 @@ try {
   await db.close();
 
   const notices = [feedback, mapNudge].filter(Boolean);
-  if (notices.length > 0) {
-    process.stdout.write(`${JSON.stringify({
-      hookSpecificOutput: { additionalContext: notices.join('\n\n') },
-    })}\n`);
-  }
+  emitHookOutput(host, 'stop', notices.join('\n\n'));
 } catch (error) {
   console.error(`[echoes] stop hook failed: ${error.message}`);
 }
