@@ -1,0 +1,62 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import path from 'node:path';
+import { repoRoot, tempDir, runNode } from '../../scripts/test-helpers.mjs';
+
+const home = tempDir();
+const projectDir = tempDir('kimi-memory-project-');
+process.env.KIMI_CODE_HOME = home;
+
+const { openDatabase } = await import('../../lib/db.mjs');
+const { addMemory } = await import('../../lib/store.mjs');
+const { projectIdFromCwd } = await import('../../lib/paths.mjs');
+
+const projectId = projectIdFromCwd(projectDir);
+const db = openDatabase();
+const redis = addMemory(db, {
+  body: 'Redis caching uses database 2.',
+  title: 'Redis cache db',
+  scope: 'project',
+  projectId,
+  importance: 0.6,
+}).memory;
+db.close();
+
+test('relevant prompt injects an id and description line only', () => {
+  const result = runNode(path.join(repoRoot, 'hooks/user-prompt.mjs'), {
+    env: { KIMI_CODE_HOME: home },
+    input: JSON.stringify({ session_id: 's1', cwd: projectDir, prompt: 'how do we configure redis caching?' }),
+  });
+  assert.equal(result.status, 0);
+  const context = JSON.parse(result.stdout.trim()).hookSpecificOutput.additionalContext;
+  assert.ok(context.includes(`${redis.id} — ${redis.title}`));
+  assert.ok(!context.includes('<main_memories>'));
+  assert.ok(!context.includes(redis.body));
+});
+
+test('short prompts are ignored', () => {
+  const result = runNode(path.join(repoRoot, 'hooks/user-prompt.mjs'), {
+    env: { KIMI_CODE_HOME: home },
+    input: JSON.stringify({ session_id: 's1', cwd: projectDir, prompt: 'hi' }),
+  });
+  assert.equal(result.status, 0);
+  assert.equal(result.stdout.trim(), '');
+});
+
+test('irrelevant prompts inject nothing', () => {
+  const result = runNode(path.join(repoRoot, 'hooks/user-prompt.mjs'), {
+    env: { KIMI_CODE_HOME: home },
+    input: JSON.stringify({ session_id: 's1', cwd: projectDir, prompt: 'quantum flux capacitor banana' }),
+  });
+  assert.equal(result.status, 0);
+  assert.equal(result.stdout.trim(), '');
+});
+
+test('malformed input fails open', () => {
+  const result = runNode(path.join(repoRoot, 'hooks/user-prompt.mjs'), {
+    env: { KIMI_CODE_HOME: home },
+    input: 'not json',
+  });
+  assert.equal(result.status, 0);
+  assert.equal(result.stdout.trim(), '');
+});
