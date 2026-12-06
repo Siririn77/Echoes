@@ -93,7 +93,7 @@ test('session start injects main full text and a long secondary catalogue', () =
 
 test('prompt injection adds request-relevant id lines', () => {
   const result = hook('user-prompt.mjs', {
-    session_id: 'e2e',
+    session_id: 'e2e-prompt',
     cwd: projectDir,
     prompt: 'where does terraform state live?',
   });
@@ -102,6 +102,16 @@ test('prompt injection adds request-relevant id lines', () => {
   assert.ok(context.includes(`${terraform.id} — ${terraform.title}`));
   assert.ok(!context.includes('<main_memories>'));
   assert.ok(!context.includes(terraform.body));
+});
+
+test('prompt injection does not repeat entries already shown at session start', () => {
+  const result = hook('user-prompt.mjs', {
+    session_id: 'e2e',
+    cwd: projectDir,
+    prompt: 'where does terraform state live?',
+  });
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stdout.trim(), '');
 });
 
 test('Chinese prompt injection finds the Chinese memory', () => {

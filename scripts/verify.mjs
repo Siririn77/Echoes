@@ -135,7 +135,7 @@ await check('Chinese prompt injection finds the memory', () => {
 await check('user-prompt hook injects relevant id lines', () => {
   const result = runNode(path.join(root, 'hooks/user-prompt.mjs'), {
     env: { KIMI_CODE_HOME: home },
-    input: JSON.stringify({ session_id: 'verify', cwd: project, prompt: 'what is secondary fact number 1?' }),
+    input: JSON.stringify({ session_id: 'verify-prompt', cwd: project, prompt: 'what is secondary fact number 1?' }),
   });
   assert(result.status === 0, result.stderr);
   const context = JSON.parse(result.stdout.trim()).hookSpecificOutput.additionalContext;
@@ -143,12 +143,21 @@ await check('user-prompt hook injects relevant id lines', () => {
   assert(!context.includes('<main_memories>'), 'main section should not repeat');
 });
 
+await check('user-prompt hook skips entries already injected at session start', () => {
+  const result = runNode(path.join(root, 'hooks/user-prompt.mjs'), {
+    env: { KIMI_CODE_HOME: home },
+    input: JSON.stringify({ session_id: 'verify', cwd: project, prompt: 'what is secondary fact number 1?' }),
+  });
+  assert(result.status === 0, result.stderr);
+  assert(result.stdout.trim() === '', 'session-start memories were injected twice');
+});
+
 await check('MCP server handshake and tools work', () => {
   const messages = [
     { jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2024-11-05' } },
     { jsonrpc: '2.0', id: 2, method: 'tools/list', params: {} },
-    { jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'memory_add', arguments: { content: 'MCP smoke fact.', title: 'MCP smoke', scope: 'project', cwd: project } } },
-    { jsonrpc: '2.0', id: 4, method: 'tools/call', params: { name: 'memory_search', arguments: { query: 'MCP smoke', cwd: project } } },
+    { jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'memory', arguments: { action: 'add', content: 'MCP smoke fact.', title: 'MCP smoke', scope: 'project', cwd: project } } },
+    { jsonrpc: '2.0', id: 4, method: 'tools/call', params: { name: 'memory', arguments: { action: 'search', query: 'MCP smoke', cwd: project } } },
     { jsonrpc: '2.0', id: 5, method: 'tools/call', params: { name: 'memory_storage', arguments: {} } },
   ];
   const result = runNode(path.join(root, 'server/mcp.mjs'), {
@@ -159,7 +168,9 @@ await check('MCP server handshake and tools work', () => {
   const responses = result.stdout.split('\n').filter(Boolean).map((line) => JSON.parse(line));
   const byId = new Map(responses.map((response) => [response.id, response]));
   assert(byId.get(1).result.serverInfo.name === 'echoes', 'bad initialize');
-  assert(byId.get(2).result.tools.some((tool) => tool.name === 'memory_expand'), 'memory_expand missing');
+  const tools = byId.get(2).result.tools;
+  assert(tools.length === 1 && tools[0].name === 'memory', 'expected a single memory tool');
+  assert(tools[0].inputSchema.properties.action.enum.includes('expand'), 'memory_expand action missing');
   const added = JSON.parse(byId.get(3).result.content[0].text);
   assert(added.memory.id.startsWith('M:'), 'add failed');
   const found = JSON.parse(byId.get(4).result.content[0].text);

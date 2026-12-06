@@ -75,27 +75,25 @@ test('declares commands and skill directories', () => {
   assert.ok(fs.existsSync(path.join(repoRoot, 'skills/setup/SKILL.md')));
 });
 
-test('memory_expand and audit tools are exposed', async () => {
-  const { TOOLS } = await import('../../server/tools.mjs');
-  const expand = TOOLS.find((entry) => entry.name === 'memory_expand');
-  assert.ok(expand);
-  assert.equal(expand.inputSchema.properties.limit.maximum, 10000);
-  assert.ok(!expand.inputSchema.properties.ids.maxItems);
-
-  for (const name of ['memory_injections', 'memory_consolidate', 'memory_outcome', 'memory_profile', 'memory_handoff', 'memory_conflicts', 'memory_history', 'memory_project_map', 'memory_mode', 'memory_project', 'memory_storage']) {
-    assert.ok(TOOLS.some((entry) => entry.name === name), `missing ${name}`);
+test('memory tool exposes the full action surface and stays compact', async () => {
+  const { TOOLS, MEMORY_ACTIONS } = await import('../../server/tools.mjs');
+  assert.equal(TOOLS.length, 1);
+  const [tool] = TOOLS;
+  assert.equal(tool.name, 'memory');
+  assert.deepEqual(tool.inputSchema.properties.action.enum, MEMORY_ACTIONS);
+  for (const action of ['add', 'update', 'delete', 'search', 'get', 'expand', 'list', 'link', 'stats', 'outcome', 'profile_get', 'profile_save', 'handoff_get', 'handoff_save', 'handoff_clear', 'map_get', 'map_save', 'map_clear', 'mode_get', 'mode_set', 'project', 'storage', 'episodes', 'distilled', 'export', 'injections', 'consolidate', 'history', 'conflicts']) {
+    assert.ok(MEMORY_ACTIONS.includes(action), `missing action ${action}`);
   }
-  const profile = TOOLS.find((entry) => entry.name === 'memory_profile');
-  assert.deepEqual(profile.inputSchema.properties.action.enum, ['get', 'save']);
-  const handoff = TOOLS.find((entry) => entry.name === 'memory_handoff');
-  assert.deepEqual(handoff.inputSchema.properties.action.enum, ['get', 'save', 'clear']);
-  const projectMap = TOOLS.find((entry) => entry.name === 'memory_project_map');
-  assert.deepEqual(projectMap.inputSchema.properties.action.enum, ['get', 'save', 'clear']);
-  const mode = TOOLS.find((entry) => entry.name === 'memory_mode');
-  assert.deepEqual(mode.inputSchema.properties.mode.enum, ['memory', 'sovereign']);
-  const add = TOOLS.find((entry) => entry.name === 'memory_add');
-  assert.ok(add.inputSchema.properties.key);
-  assert.ok(add.inputSchema.properties.ttl_days);
+  const schema = tool.inputSchema.properties;
+  assert.equal(schema.limit.maximum, 10000);
+  assert.ok(schema.gist);
+  assert.ok(schema.protected);
+  assert.ok(schema.key);
+  assert.ok(schema.ttl_days);
+  assert.ok(schema.supersedes);
+  assert.ok(schema.ids);
+  assert.equal(tool.inputSchema.additionalProperties, false);
+  assert.ok(JSON.stringify(TOOLS).length < 7000, `schema is ${JSON.stringify(TOOLS).length} chars`);
 });
 
 test('package metadata targets modern Node and declares database drivers', () => {

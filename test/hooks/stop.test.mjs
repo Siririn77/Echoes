@@ -94,7 +94,7 @@ test('stop hook turns failure evidence into a memory nudge', () => {
   assert.match(context, /<memory_feedback[^>]*purpose="failure-evidence"/);
   assert.match(context, /exit code 2/);
   assert.ok(context.includes(lesson.id));
-  assert.match(context, /memory_outcome/);
+  assert.match(context, /memory\(action="outcome"/);
 });
 
 test('the same evidence is not nudged twice', () => {

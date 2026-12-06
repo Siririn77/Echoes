@@ -69,12 +69,42 @@ test('initialize negotiates a supported protocol', async () => {
   assert.ok(result.capabilities.tools);
 });
 
-test('tools/list exposes the memory tool surface', async () => {
+test('tools/list exposes a single action-based memory tool', async () => {
   const { tools } = await client.request('tools/list', {});
-  const names = tools.map((tool) => tool.name);
-  for (const name of ['memory_add', 'memory_update', 'memory_delete', 'memory_search', 'memory_get', 'memory_list', 'memory_stats', 'memory_outcome', 'memory_profile', 'memory_handoff', 'memory_conflicts', 'memory_history', 'memory_project_map', 'memory_mode', 'memory_episodes', 'memory_distilled', 'memory_export']) {
-    assert.ok(names.includes(name), `missing ${name}`);
+  assert.deepEqual(tools.map((tool) => tool.name), ['memory']);
+  const schema = tools[0].inputSchema;
+  assert.equal(schema.required[0], 'action');
+  for (const action of ['add', 'update', 'delete', 'search', 'get', 'expand', 'list', 'stats', 'outcome', 'profile_get', 'profile_save', 'handoff_save', 'map_save', 'mode_set', 'project', 'storage']) {
+    assert.ok(schema.properties.action.enum.includes(action), `missing action ${action}`);
   }
+  assert.ok(schema.properties.gist, 'gist parameter is missing');
+  assert.ok(schema.properties.protected, 'protected parameter is missing');
+  assert.ok(JSON.stringify(tools).length < 7000, 'tool schema is too large');
+});
+
+test('memory action dispatcher covers write, read and admin paths', async () => {
+  const added = await client.callTool('memory', {
+    action: 'add',
+    content: 'Dispatcher path works.',
+    title: 'Dispatcher',
+    scope: 'project',
+    cwd: projectDir,
+  });
+  assert.match(added.memory.id, /^M:[0-9a-f]{12}$/);
+
+  const fetched = await client.callTool('memory', { action: 'get', ids: [added.memory.id] });
+  assert.equal(fetched.memories[0].body, 'Dispatcher path works.');
+
+  const found = await client.callTool('memory', { action: 'search', query: 'dispatcher path', cwd: projectDir });
+  assert.ok(found.results.some((row) => row.id === added.memory.id));
+
+  const stats = await client.callTool('memory', { action: 'stats' });
+  assert.ok(stats.total > 0);
+
+  await assert.rejects(
+    () => client.callTool('memory', { action: 'nope' }),
+    /unknown action/,
+  );
 });
 
 test('add, get and search round trip', async () => {

@@ -9,6 +9,7 @@ import {
   hasNegation,
   detectSuspicious,
   normalizeKey,
+  deriveGist,
 } from '../../lib/text.mjs';
 
 test('normalizes case, diacritics and full-width characters', () => {
@@ -51,4 +52,26 @@ test('normalizes keys and rejects invalid ones', () => {
   assert.equal(normalizeKey('deploy.target'), 'deploy.target');
   assert.equal(normalizeKey(''), null);
   assert.throws(() => normalizeKey('ключ'), /key must match/);
+});
+
+test('derives a gist from the first sentence of a long body', () => {
+  const body = [
+    'Release images are built once on a tag and promoted unchanged.',
+    'The deploy key lives in the vault, never in the repository.',
+    'Roll back with the previous image tag when the health check fails.',
+    'Every promotion is announced in the release channel before it starts.',
+  ].join(' ');
+  const gist = deriveGist(body);
+  assert.equal(gist, 'Release images are built once on a tag and promoted unchanged.');
+  assert.ok(gist.length < body.length);
+});
+
+test('skips gists for short bodies and caps long unpunctuated text', () => {
+  assert.equal(deriveGist('Use pnpm, not npm.'), null);
+  assert.equal(deriveGist('x'.repeat(300)), `${'x'.repeat(159)}…`);
+});
+
+test('derives a gist from CJK punctuation', () => {
+  const body = '部署使用 Docker Compose，配置文件在 /srv/app。回滚时使用上一个镜像标签，并通知用户。生产数据库需要单独授权，任何变更都要先备份。发布前必须跑完整测试，并记录回滚步骤。';
+  assert.equal(deriveGist(body), '部署使用 Docker Compose，配置文件在 /srv/app。回滚时使用上一个镜像标签，并通知用户。');
 });

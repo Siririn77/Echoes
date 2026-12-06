@@ -49,13 +49,13 @@ try {
     const feedback = correction.isCorrection
       ? [
         '<memory_feedback source="echoes" purpose="correction">',
-        'The user may be correcting an earlier answer, rule or preference. If a stored memory is wrong, fix it with memory_update (use supersedes when replacing) or memory_outcome(id, outcome="failure"). If the correction states a durable rule or preference, save it with protected=true.',
+        'The user may be correcting an earlier answer, rule or preference. If a stored memory is wrong, fix it with memory(action="update", id=..., supersedes=[...]) or memory(action="outcome", id=..., outcome="failure"). If the correction states a durable rule or preference, save it with protected=true.',
         '</memory_feedback>',
       ].join('\n')
       : confirmation
         ? [
           '<memory_feedback source="echoes" purpose="confirmation">',
-          'The user confirmed the previous answer or approach. If a stored memory, lesson or procedure helped, call memory_outcome(id, outcome="success", note="short evidence"). Do not invent an outcome.',
+          'The user confirmed the previous answer or approach. If a stored memory, lesson or procedure helped, call memory(action="outcome", id=..., outcome="success", note="short evidence"). Do not invent an outcome.',
           '</memory_feedback>',
         ].join('\n')
         : null;

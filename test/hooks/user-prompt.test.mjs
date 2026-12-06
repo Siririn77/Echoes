@@ -61,7 +61,7 @@ test('corrections inject a memory feedback nudge', () => {
   assert.equal(result.status, 0);
   const context = JSON.parse(result.stdout.trim()).hookSpecificOutput.additionalContext;
   assert.match(context, /<memory_feedback/);
-  assert.match(context, /memory_outcome/);
+  assert.match(context, /memory\(action="outcome"/);
   assert.match(context, /protected=true/);
 });
 

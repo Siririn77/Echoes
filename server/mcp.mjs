@@ -24,7 +24,7 @@ async function handle(message) {
     reply(id, {
       protocolVersion,
       capabilities: { tools: { listChanged: false } },
-      serverInfo: { name: 'echoes', version: '0.13.0' },
+      serverInfo: { name: 'echoes', version: '0.14.0' },
     });
     return;
   }

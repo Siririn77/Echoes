@@ -4,7 +4,7 @@ description: Choose and check the memory database backend
 
 The user wants to see or change where memories are stored.
 
-1. Call `memory_storage` to report the current backend, target, health and counts.
+1. Call `memory(action="storage")` to report the current backend, target, health and counts.
 2. Explain the available backends: SQLite (local file, default), libSQL/Turso (remote SQLite), PostgreSQL, MySQL, MariaDB — the last four can be local or remote servers. PostgreSQL-compatible engines such as CockroachDB and YugabyteDB use the PostgreSQL driver.
 3. If the user wants to switch, ask for the engine and connection details. Never invent credentials or reuse a password or auth token from another tool.
 4. Run the setup wizard in a terminal:

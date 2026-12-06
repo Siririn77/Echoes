@@ -263,3 +263,41 @@ test('protected rules keep importance on failure', async () => {
 });
 
 test.after(async () => db.close());
+
+test('stores an explicit or derived gist and refreshes it on body updates', async () => {
+  const longBody = [
+    'Deployment runs through the release pipeline and starts from a tagged image.',
+    'The deploy key lives in the vault and never in the repository.',
+    'Roll back with the previous image tag when the health check fails.',
+    'Ask before promoting a hotfix directly to production.',
+  ].join(' ');
+  const derived = (await addMemory(db, {
+    body: longBody,
+    title: 'Release pipeline',
+    scope: 'project',
+    projectId,
+    importance: 0.7,
+  })).memory;
+  assert.ok(derived.gist);
+  assert.ok(longBody.startsWith(derived.gist));
+
+  const explicit = (await addMemory(db, {
+    body: longBody,
+    title: 'Release pipeline explicit',
+    gist: 'Images are promoted unchanged.',
+    scope: 'project',
+    projectId,
+    importance: 0.7,
+  })).memory;
+  assert.equal(explicit.gist, 'Images are promoted unchanged.');
+
+  const updated = await updateMemory(db, derived.id, {
+    body: `${longBody} Ask before promoting a hotfix directly to production.`,
+  });
+  assert.ok(updated.memory.gist);
+  assert.ok(updated.memory.gist.length < updated.memory.body.length);
+
+  const cleared = await updateMemory(db, explicit.id, { gist: null });
+  assert.equal(cleared.memory.gist, null);
+  assert.equal(cleared.memory.body, longBody);
+});
