@@ -1,7 +1,7 @@
 {
   "displayName": "Echoes",
   "shortDescription": "Persistent memory for AI agents",
-  "longDescription": "Echoes (E.C.H.O.E.S. — Every Chapter Holds Our Evolving Story) stores durable preferences, decisions and project facts in SQLite, PostgreSQL, MySQL or MariaDB. A setup wizard asks which database to use at install time, tests the connection and can copy existing local memories. Main memories are injected automatically at session start, secondary memories are listed by ID and description, and the agent can add, edit, expand or delete entries with dedicated tools. Project detection keeps repository facts separate from global user preferences. Hybrid search handles Russian inflection, Chinese substrings and mixed-language text. Works with Kimi Code and any MCP-capable agent.",
+  "longDescription": "Echoes (E.C.H.O.E.S. — Every Chapter Holds Our Evolving Story) stores durable preferences, decisions and project facts in SQLite, libSQL/Turso, PostgreSQL, MySQL or MariaDB. A setup wizard asks which database to use at install time, tests the connection and can copy existing local memories. Managed PostgreSQL/MySQL services and PostgreSQL-compatible engines such as CockroachDB and YugabyteDB are supported. Main memories are injected automatically at session start, secondary memories are listed by ID and description, and the agent can add, edit, expand or delete entries with dedicated tools. Project detection keeps repository facts separate from global user preferences. Hybrid search handles Russian inflection, Chinese substrings and mixed-language text. Works with Kimi Code and any MCP-capable agent.",
   "tryPrompts": [
     "Remember that we use pnpm in this repository",
     "What's our story so far?",

@@ -66,6 +66,47 @@ test('non-interactive setup without a driver explains the wizard', () => {
   assert.match(result.stderr, /non-interactive setup requires --driver/);
 });
 
+test('setup configures a local libSQL file', () => {
+  const libHome = tempDir();
+  const dbFile = path.join(tempDir(), 'libsql.db');
+  const result = runNode(cliPath, {
+    args: ['setup', '--driver', 'libsql', '--url', `file:${dbFile}`, '--json'],
+    env: { KIMI_CODE_HOME: libHome },
+    cwd: repoRoot,
+  });
+  assert.equal(result.status, 0, result.stderr);
+  const payload = JSON.parse(result.stdout);
+  assert.equal(payload.driver, 'libsql');
+  assert.equal(payload.ok, true);
+
+  const configFile = path.join(libHome, 'memory', 'config.json');
+  const config = JSON.parse(fs.readFileSync(configFile, 'utf8'));
+  assert.equal(config.storage.driver, 'libsql');
+  assert.equal(config.storage.libsql.url, `file:${dbFile}`);
+  assert.equal(fs.statSync(configFile).mode & 0o777, 0o600);
+});
+
+test('setup keeps a libSQL token out of the URL', () => {
+  const libHome = tempDir();
+  const dbFile = path.join(tempDir(), 'libsql-token.db');
+  const result = runNode(cliPath, {
+    args: [
+      'setup', '--driver', 'libsql', '--url', `file:${dbFile}`,
+      '--token', 'not-a-real-token', '--json',
+    ],
+    env: { KIMI_CODE_HOME: libHome },
+    cwd: repoRoot,
+  });
+  assert.equal(result.status, 0, result.stderr);
+  const payload = JSON.parse(result.stdout);
+  assert.equal(payload.driver, 'libsql');
+  assert.ok(!JSON.stringify(payload).includes('not-a-real-token'));
+
+  const config = JSON.parse(fs.readFileSync(path.join(libHome, 'memory', 'config.json'), 'utf8'));
+  assert.equal(config.storage.libsql.authToken, 'not-a-real-token');
+  assert.equal(config.storage.libsql.url, `file:${dbFile}`);
+});
+
 test('setup rejects an unknown driver', () => {
   const empty = tempDir();
   const result = runNode(cliPath, {

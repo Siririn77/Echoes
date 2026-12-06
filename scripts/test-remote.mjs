@@ -53,7 +53,10 @@ function cleanup() {
 const provided = Boolean(
   process.env.ECHOES_TEST_PG_URL
   || process.env.ECHOES_TEST_MYSQL_URL
-  || process.env.ECHOES_TEST_MARIADB_URL,
+  || process.env.ECHOES_TEST_MARIADB_URL
+  || process.env.ECHOES_TEST_LIBSQL_URL
+  || process.env.ECHOES_TEST_COCKROACH_URL
+  || process.env.ECHOES_TEST_YUGABYTE_URL,
 );
 const dockerAllowed = process.env.ECHOES_TEST_DOCKER !== '0';
 
@@ -64,7 +67,7 @@ if (!provided && !dockerAllowed) {
 
 if (!provided && !dockerAvailable()) {
   console.log('Docker is not available; remote backend tests skipped.');
-  console.log('Set ECHOES_TEST_PG_URL, ECHOES_TEST_MYSQL_URL and ECHOES_TEST_MARIADB_URL to run them against existing servers.');
+  console.log('Set ECHOES_TEST_PG_URL, ECHOES_TEST_MYSQL_URL, ECHOES_TEST_MARIADB_URL, ECHOES_TEST_LIBSQL_URL, ECHOES_TEST_COCKROACH_URL or ECHOES_TEST_YUGABYTE_URL to run them against existing servers.');
   process.exit(0);
 }
 

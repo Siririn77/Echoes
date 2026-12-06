@@ -538,7 +538,7 @@ export const TOOLS = [
   },
   {
     name: 'memory_storage',
-    description: 'Report the active storage backend (SQLite, PostgreSQL, MySQL or MariaDB), its target, connection health and row counts. Use it when the user asks where memories are stored or after changing database settings.',
+    description: 'Report the active storage backend (SQLite, libSQL/Turso, PostgreSQL, MySQL or MariaDB), its target, connection health and row counts. Use it when the user asks where memories are stored or after changing database settings.',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
   },
   {

@@ -17,8 +17,11 @@ import { buildSessionStartContext, buildPromptContext } from '../../lib/inject.m
 
 const BACKENDS = [
   { name: 'PostgreSQL', driver: 'postgres', env: 'ECHOES_TEST_PG_URL' },
+  { name: 'CockroachDB', driver: 'postgres', env: 'ECHOES_TEST_COCKROACH_URL' },
+  { name: 'YugabyteDB', driver: 'postgres', env: 'ECHOES_TEST_YUGABYTE_URL' },
   { name: 'MySQL', driver: 'mysql', env: 'ECHOES_TEST_MYSQL_URL' },
   { name: 'MariaDB', driver: 'mariadb', env: 'ECHOES_TEST_MARIADB_URL' },
+  { name: 'libSQL', driver: 'libsql', env: 'ECHOES_TEST_LIBSQL_URL', tokenEnv: 'ECHOES_TEST_LIBSQL_TOKEN' },
 ];
 
 async function cleanup(db, { ids, sessionId }) {
@@ -33,7 +36,8 @@ async function cleanup(db, { ids, sessionId }) {
 for (const backend of BACKENDS) {
   const url = process.env[backend.env];
   test(`${backend.name} storage backend`, { skip: !url ? `set ${backend.env} to run this test` : false }, async () => {
-    const db = await openDatabase({ driver: backend.driver, url });
+    const authToken = backend.tokenEnv ? process.env[backend.tokenEnv] : undefined;
+    const db = await openDatabase({ driver: backend.driver, url, authToken });
     const token = crypto.randomBytes(6).toString('hex');
     const projectId = crypto.randomBytes(6).toString('hex');
     const sessionId = `remote-test-${token}`;
@@ -155,7 +159,10 @@ for (const backend of BACKENDS) {
       assert.equal(stats.driver, backend.driver);
 
       const info = await db.info();
-      assert.equal(info.dialect, backend.driver === 'postgres' ? 'postgres' : 'mysql');
+      const expectedDialect = backend.driver === 'postgres'
+        ? 'postgres'
+        : backend.driver === 'libsql' ? 'sqlite' : 'mysql';
+      assert.equal(info.dialect, expectedDialect);
     } finally {
       try {
         await cleanup(db, { ids: [...ids], sessionId });

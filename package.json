@@ -1,9 +1,9 @@
 {
   "name": "echoes-mcp",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "private": true,
   "type": "module",
-  "description": "Persistent memory for AI agents (MCP) on SQLite, PostgreSQL, MySQL and MariaDB.",
+  "description": "Persistent memory for AI agents (MCP) on SQLite, libSQL/Turso, PostgreSQL, MySQL and MariaDB.",
   "engines": {
     "node": ">=22.5"
   },
@@ -13,6 +13,7 @@
     "verify": "node scripts/verify.mjs"
   },
   "dependencies": {
+    "@libsql/client": "^0.18.0",
     "mysql2": "^3.26.1",
     "pg": "^8.23.1"
   },

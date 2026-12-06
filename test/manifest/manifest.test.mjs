@@ -24,6 +24,7 @@ test('interface ships English, Russian and Chinese locales', () => {
     const data = JSON.parse(fs.readFileSync(file, 'utf8'));
     assert.ok(data.displayName);
     assert.ok(Array.isArray(data.tryPrompts));
+    assert.match(data.longDescription, /libSQL/);
   }
 });
 
@@ -94,4 +95,6 @@ test('package metadata targets modern Node and declares database drivers', () =>
   assert.ok(pkg.engines.node.includes('22'));
   assert.ok(pkg.dependencies.pg, 'pg driver is missing');
   assert.ok(pkg.dependencies.mysql2, 'mysql2 driver is missing');
+  assert.ok(pkg.dependencies['@libsql/client'], 'libSQL driver is missing');
+  assert.ok(manifest.keywords.includes('libsql'));
 });

@@ -36,6 +36,7 @@ function runNode(script, { args = [], input = '', env = {}, cwd = root } = {}) {
 
 const { openDatabase } = await import('../lib/db.mjs');
 const { addMemory } = await import('../lib/store.mjs');
+const { searchMemories } = await import('../lib/search.mjs');
 const { projectIdFromCwd } = await import('../lib/paths.mjs');
 
 const projectId = projectIdFromCwd(project);
@@ -156,6 +157,27 @@ await check('MCP server handshake and tools work', () => {
   assert(found.results.length >= 1, 'search failed');
   const storage = JSON.parse(byId.get(5).result.content[0].text);
   assert(storage.driver === 'sqlite' && storage.healthy === true, 'storage probe failed');
+});
+
+await check('libSQL adapter stores and searches a local file', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'echoes-libsql-verify-'));
+  const file = path.join(dir, 'memory.db');
+  const libsql = await openDatabase({ driver: 'libsql', url: `file:${file}` });
+  try {
+    const info = await libsql.info();
+    assert(info.driver === 'libsql' && info.dialect === 'sqlite', 'unexpected libSQL info');
+    const { memory } = await addMemory(libsql, {
+      body: 'libSQL verification fact.',
+      title: 'libSQL verify',
+      scope: 'global',
+      importance: 0.5,
+    });
+    const results = await searchMemories(libsql, { query: 'libSQL verification' });
+    assert(results.some((row) => row.memory.id === memory.id), 'libSQL search failed');
+  } finally {
+    await libsql.close();
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 await check('CLI stats reads the same database', () => {

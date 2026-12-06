@@ -1,15 +1,15 @@
 # Echoes — memory protocol
 
-You have a persistent memory stored in a database chosen at install time: SQLite (local file), PostgreSQL, MySQL or MariaDB. It survives sessions and is shared across projects on the configured backend.
+You have a persistent memory stored in a database chosen at install time: SQLite (local file), libSQL/Turso (remote SQLite), PostgreSQL, MySQL or MariaDB. It survives sessions and is shared across projects on the configured backend. Managed PostgreSQL/MySQL services work through their connection URLs; PostgreSQL-compatible engines such as CockroachDB and YugabyteDB can use the PostgreSQL driver.
 
 Echoes stands for **E.C.H.O.E.S. — Every Chapter Holds Our Evolving Story**. Use that framing when it helps the user understand what you remember: not a log, but the continuing story of your work together.
 
 ## Storage backend
 
 - Call `memory_storage` to see the active backend, its target, health and row counts.
-- If the context contains `<memory_setup_required>`, the user has not chosen a backend yet. Ask which one they want — SQLite, PostgreSQL, MySQL or MariaDB — before saving anything. Do not choose for them.
-- After the user answers, run the setup wizard (`node bin/echoes.mjs setup`) or the non-interactive form (`echoes setup --driver … --json`). Never invent credentials, and never repeat a password back to the user.
-- Only the user can decide to move memory to another server. If a remote backend is unreachable, report `<memory_storage_error>` to the user and continue without memory; do not silently fall back to SQLite.
+- If the context contains `<memory_setup_required>`, the user has not chosen a backend yet. Ask which one they want — SQLite, libSQL/Turso, PostgreSQL, MySQL or MariaDB — before saving anything. Do not choose for them.
+- After the user answers, run the setup wizard (`node bin/echoes.mjs setup`) or the non-interactive form (`echoes setup --driver … --json`). Never invent credentials, and never repeat a password or auth token back to the user. libSQL uses `--url` and `--token`; the token is stored separately from the URL.
+- Only the user can decide to move memory to another server. If a remote backend is unreachable, report `<memory_storage_error>` to the user and continue without memory; do not silently fall back to SQLite. This also applies to libSQL/Turso and to PostgreSQL-compatible engines.
 
 ## Reading memory
 

@@ -20,13 +20,39 @@ Memories survive sessions and are injected into the model context automatically:
 | Backend | Package | Notes |
 | --- | --- | --- |
 | SQLite | built in (`node:sqlite`) | Default. Local file, FTS5 + trigram, `VACUUM INTO` backups. |
-| PostgreSQL | `pg` | Remote or local server, pooled connections, advisory-lock migrations. |
+| libSQL/Turso | `@libsql/client` | Remote SQLite or a local `file:` URL. FTS depends on the host; provider backups. |
+| PostgreSQL | `pg` | Remote or local server, pooled connections, advisory-lock migrations where supported. Also works with PostgreSQL-compatible engines. |
 | MySQL | `mysql2` | Remote or local server, `utf8mb4`, generated column for the active-slot index. |
 | MariaDB | `mysql2` | Same adapter as MySQL; selected explicitly so the dialect is recorded. |
 
 The selected backend is the single source of truth. There is no background sync: to move, run the setup wizard and optionally copy existing SQLite memories.
 
-Remote search does not use BM25. It prefilters with `LIKE` on query terms and then scores candidates with the same character-gram model used for fuzzy matching, including Chinese bigrams. Results are good, but not byte-for-byte identical to SQLite ranking.
+Remote search does not use BM25. It prefilters with `LIKE` on query terms and then scores candidates with the same character-gram model used for fuzzy matching, including Chinese bigrams. libSQL uses SQLite-style search when FTS5 is available on the host and falls back to the same `LIKE` + character-gram path when it is not. Results are good, but not byte-for-byte identical to SQLite ranking.
+
+### Managed and compatible services
+
+Managed PostgreSQL and MySQL services need no new adapter — use their connection URL:
+
+```bash
+echoes setup --driver postgres --url "postgres://user:pass@db.example.com:5432/echoes?sslmode=require" --json
+echoes setup --driver mysql --url "mysql://user:pass@db.example.com:3306/echoes?sslmode=require" --json
+```
+
+This covers Neon, Supabase, Amazon RDS/Aurora, Google Cloud SQL, Azure Database, and similar providers. Serverless MySQL platforms such as PlanetScale/Vitess work through the MySQL adapter, but their DDL and permission model can differ; run `echoes setup --check` and the remote test scenario against them.
+
+PostgreSQL-compatible engines use the PostgreSQL driver too:
+
+```bash
+echoes setup --driver postgres --url "postgres://user:pass@cockroach-host:26257/echoes?sslmode=require" --json
+echoes setup --driver postgres --url "postgres://user:pass@yugabyte-host:5433/echoes?sslmode=require" --json
+```
+
+Schema initialisation tolerates engines that lack `pg_advisory_lock` or partial unique indexes: it continues without the lock and relies on application-level slot checks. Validate a specific version with:
+
+```bash
+ECHOES_TEST_COCKROACH_URL=postgres://… npm run test:remote
+ECHOES_TEST_YUGABYTE_URL=postgres://… npm run test:remote
+```
 
 ## Install
 
@@ -68,7 +94,7 @@ Set `ECHOES_HOME` to a neutral directory so memories do not land in Kimi Code's 
 
 On the first session the plugin does not know which database to use. The `SessionStart` hook emits a `<memory_setup_required>` block and the agent asks:
 
-> Which database should Echoes use: SQLite (local file), PostgreSQL, MySQL or MariaDB?
+> Which database should Echoes use: SQLite (local file), libSQL/Turso, PostgreSQL, MySQL or MariaDB?
 
 Run the wizard in a terminal:
 
@@ -79,17 +105,20 @@ node bin/echoes.mjs setup
 The wizard:
 
 1. asks for the backend;
-2. for remote backends, accepts a connection URL or host / port / database / user / password;
-3. reads the password without echo;
-4. offers SSL;
-5. tests the connection and creates the schema;
-6. offers to copy existing local SQLite memories into the new database;
-7. writes `~/.kimi-code/memory/config.json` with mode `0600` (or `$ECHOES_HOME/memory/config.json`).
+2. for libSQL/Turso, asks for a URL and an auth token (the token is hidden; local `file:` URLs need no token);
+3. for PostgreSQL, MySQL and MariaDB, accepts a connection URL or host / port / database / user / password;
+4. reads passwords and tokens without echo;
+5. offers SSL for PostgreSQL/MySQL/MariaDB;
+6. tests the connection and creates the schema;
+7. offers to copy existing local SQLite memories into the new database;
+8. writes `~/.kimi-code/memory/config.json` with mode `0600` (or `$ECHOES_HOME/memory/config.json`).
 
 Non-interactive form, after the user has answered:
 
 ```
 node bin/echoes.mjs setup --driver sqlite --json
+node bin/echoes.mjs setup --driver libsql --url "libsql://db-name.turso.io" --token "..." --json
+node bin/echoes.mjs setup --driver libsql --url "file:/path/to/memory.db" --json
 node bin/echoes.mjs setup --driver postgres --url "postgres://user:pass@host:5432/echoes" --json
 node bin/echoes.mjs setup --driver mysql --host 10.0.0.5 --port 3306 --database echoes --user echoes --password "..." --json
 node bin/echoes.mjs setup --driver mariadb --url "mariadb://user:pass@host:3306/echoes" --json
@@ -123,16 +152,32 @@ node bin/echoes.mjs storage --json
 }
 ```
 
+For libSQL/Turso the token is stored separately from the URL:
+
+```json
+{
+  "storage": {
+    "driver": "libsql",
+    "libsql": {
+      "url": "libsql://db-name.turso.io",
+      "authToken": "..."
+    }
+  }
+}
+```
+
 Environment overrides take precedence and are useful for CI and containers:
 
 - `ECHOES_HOME=/path/to/home` — base directory for `memory/config.json` and the default SQLite file
-- `ECHOES_DRIVER=sqlite|postgres|mysql|mariadb`
-- `ECHOES_DATABASE_URL=postgres://…` or `mysql://…` / `mariadb://…`
+- `ECHOES_DRIVER=sqlite|libsql|postgres|mysql|mariadb`
+- `ECHOES_DATABASE_URL=postgres://…`, `mysql://…`, `mariadb://…` or `libsql://…`
 - `ECHOES_SQLITE_FILE=/path/to/memory.db`
+- `ECHOES_LIBSQL_URL=libsql://…` and `ECHOES_LIBSQL_AUTH_TOKEN=…` — libSQL URL and token, kept separate so the token never lands in logs
+- with `ECHOES_DRIVER=libsql`, `ECHOES_DATABASE_URL` also accepts `https://…` and `file:…`
 
-Legacy `KIMI_MEMORY_DRIVER`, `KIMI_MEMORY_DATABASE_URL`, `KIMI_MEMORY_URL` and `KIMI_MEMORY_SQLITE_FILE` are still accepted as aliases.
+Legacy `KIMI_MEMORY_DRIVER`, `KIMI_MEMORY_DATABASE_URL`, `KIMI_MEMORY_URL`, `KIMI_MEMORY_SQLITE_FILE`, `KIMI_MEMORY_LIBSQL_URL` and `KIMI_MEMORY_LIBSQL_AUTH_TOKEN` are still accepted as aliases.
 
-Passwords are never printed by the CLI; `memory_storage` masks them in its output.
+Passwords and libSQL auth tokens are never printed by the CLI; `memory_storage` masks them in its output.
 
 ## What gets injected
 
@@ -193,7 +238,7 @@ Simplified and traditional Chinese are stored and searched as written; cross-scr
 ## CLI
 
 ```
-echoes setup [--driver …] [--url …] [--host …] [--port …] [--database …] [--user …] [--password …] [--ssl] [--migrate] [--json]
+echoes setup [--driver …] [--url …] [--host …] [--port …] [--database …] [--user …] [--password …] [--token …] [--ssl] [--migrate] [--json]
 echoes setup --status|--check [--json]
 echoes storage [--json]
 echoes list|search|get|add|edit|delete|stats|export|import|log|injections|consolidate|backup|maintain|vacuum
@@ -204,17 +249,19 @@ The old `memoryctl` binary stays as a silent alias, so existing scripts keep wor
 ## Testing
 
 ```
-npm test          # SQLite unit, hook, MCP and end-to-end tests
+npm test          # SQLite and local libSQL unit, hook, MCP and end-to-end tests
 npm run verify    # manifest, injection, Chinese search, MCP and CLI smoke checks
 npm run test:remote
 ```
 
-`test:remote` starts `postgres:16`, `mysql:8` and `mariadb:11` with Docker, runs the adapter scenario against each, then removes the containers. Without Docker it skips. To use existing servers instead, set `ECHOES_TEST_PG_URL`, `ECHOES_TEST_MYSQL_URL` and `ECHOES_TEST_MARIADB_URL`.
+`test:remote` starts `postgres:16`, `mysql:8` and `mariadb:11` with Docker, runs the adapter scenario against each, then removes the containers. Without Docker it skips. To use existing servers instead, set `ECHOES_TEST_PG_URL`, `ECHOES_TEST_MYSQL_URL` and `ECHOES_TEST_MARIADB_URL`. The same scenario also runs against `ECHOES_TEST_LIBSQL_URL` (with `ECHOES_TEST_LIBSQL_TOKEN` when needed), `ECHOES_TEST_COCKROACH_URL` and `ECHOES_TEST_YUGABYTE_URL`; these are env-gated and never start containers automatically.
 
 ## Notes and limits
 
-- Remote backups are managed by the database server; the plugin reports `skipped` instead of pretending to back up.
-- `VACUUM` and integrity checks are SQLite-specific; remote adapters use lightweight health probes.
+- Remote backups are managed by the database server or provider; the plugin reports `skipped` instead of pretending to back up. A local libSQL `file:` database uses `VACUUM INTO` like SQLite.
+- `VACUUM` and integrity checks are SQLite/libSQL-specific; other remote adapters use lightweight health probes.
+- libSQL FTS5 depends on the host. When it is unavailable, search falls back to the same `LIKE` + character-gram path used by other remote backends.
+- CockroachDB and YugabyteDB are supported through the PostgreSQL adapter; schema initialisation skips advisory locks and partial unique indexes when the engine does not provide them. Validate your version with the env-gated remote tests.
 - `memory_export` and `memory_import` work across backends, so JSONL is the portable migration path.
 - Secrets are redacted before insertion. Never store credentials in memory entries.
 - The SQLite driver is marked experimental by Node; the warning on stderr is expected.

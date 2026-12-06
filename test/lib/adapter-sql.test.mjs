@@ -7,6 +7,7 @@ import {
   metaUpsertSql,
   insertIgnoreSql,
   escapeLike,
+  isUnsupportedFeature,
 } from '../../lib/db/sql.mjs';
 import {
   tableStatements,
@@ -41,6 +42,14 @@ test('dialect helpers produce the right SQL', () => {
   assert.match(metaUpsertSql('postgres'), /ON CONFLICT\(meta_key\)/);
   assert.match(insertIgnoreSql('mysql', 'links', ['src', 'dst']), /^INSERT IGNORE INTO links/);
   assert.match(insertIgnoreSql('postgres', 'links', ['src', 'dst']), /ON CONFLICT DO NOTHING/);
+});
+
+test('unsupported-feature detection is narrow', () => {
+  assert.equal(isUnsupportedFeature({ code: '0A000', message: 'nope' }), true);
+  assert.equal(isUnsupportedFeature({ message: 'unknown function: pg_advisory_lock()' }), true);
+  assert.equal(isUnsupportedFeature({ message: 'no such module: fts5' }), true);
+  assert.equal(isUnsupportedFeature({ message: 'syntax error' }), false);
+  assert.equal(isUnsupportedFeature({ code: '42P01', message: 'undefined table' }), false);
 });
 
 test('MySQL schema uses portable types and a generated active-slot index', () => {
@@ -86,6 +95,11 @@ test('database URLs parse into drivers and options', () => {
   const maria = parseDatabaseUrl('mariadb://root:pw@127.0.0.1:3307/echoes');
   assert.equal(maria.driver, 'mariadb');
   assert.equal(maria.options.port, 3307);
+
+  const libsql = parseDatabaseUrl('libsql://db-name.turso.io?authToken=secret');
+  assert.equal(libsql.driver, 'libsql');
+  assert.equal(libsql.options.authToken, 'secret');
+  assert.ok(!libsql.options.url.includes('authToken'));
 
   assert.throws(() => parseDatabaseUrl('redis://localhost'), /unsupported database URL/);
 });
@@ -137,4 +151,24 @@ test('storage spec resolution honours the driver and masks secrets', () => {
   const sqlite = resolveStorageSpec(':memory:');
   assert.equal(sqlite.driver, 'sqlite');
   assert.equal(sqlite.options.file, ':memory:');
+
+  const libsql = resolveStorageSpec({
+    driver: 'libsql',
+    url: 'libsql://db-name.turso.io',
+    authToken: 'secret',
+  });
+  assert.equal(libsql.driver, 'libsql');
+  assert.equal(libsql.dialect, 'sqlite');
+  assert.equal(libsql.configured, true);
+  assert.equal(libsql.options.authToken, 'secret');
+
+  const turso = resolveStorageSpec({ driver: 'turso', url: 'https://db-name.turso.io' });
+  assert.equal(turso.driver, 'libsql');
+  assert.equal(turso.dialect, 'sqlite');
+});
+
+test('maskTarget hides libSQL auth tokens', () => {
+  const masked = maskTarget('libsql://db-name.turso.io?authToken=secret');
+  assert.ok(masked.includes('authToken=***'));
+  assert.ok(!masked.includes('secret'));
 });

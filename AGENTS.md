@@ -1,0 +1,82 @@
+# AGENTS.md
+
+Echoes is a Kimi Code plugin and standalone MCP server that gives agents persistent memory. Memories live in SQLite (default), libSQL/Turso, PostgreSQL, MySQL or MariaDB and are injected back into context by lifecycle hooks.
+
+## Commands
+
+```bash
+npm test              # node --test test/*/*.test.mjs (SQLite + local libSQL unit, hooks, MCP, CLI, e2e, manifest)
+npm run verify        # scripted smoke checks: manifest, hooks, Chinese search, MCP, CLI, libSQL
+npm run test:remote   # adapter scenarios; Docker starts pg/mysql/mariadb, other backends are env-gated
+node bin/echoes.mjs setup --status --json
+node bin/echoes.mjs storage --json
+```
+
+There is no build, lint or format step, and no runtime dependency for the default SQLite path. `@libsql/client`, `pg` and `mysql2` are optional imports loaded only by their adapters.
+
+## Layout
+
+```
+bin/echoes.mjs          CLI entry; bin/memoryctl.mjs is a silent alias that re-exports it
+hooks/                  SessionStart, UserPromptSubmit, Stop, PreCompact, SessionEnd
+server/mcp.mjs          newline-delimited JSON-RPC MCP transport
+server/tools.mjs        tool definitions (TOOLS) and handlers
+lib/store.mjs           CRUD, slots, supersede, audit events, stats, import/export
+lib/search.mjs          hybrid rank: FTS/BM25 + trigram + character-gram scan
+lib/inject.mjs          builds <memory_context> blocks for hooks
+lib/scope.mjs           global / project / session scope rules and enums
+lib/text.mjs            normalization, tokenization, CJK, Russian stemming, Dice similarity
+lib/sanitize.mjs        secret redaction, delimiter escaping, content hashing
+lib/extract.mjs         heuristic auto-capture rules
+lib/episodes.mjs        raw session episode capture and distillation markers
+lib/maintenance.mjs     expiry, decay, archive, dedupe, backups, prune
+lib/paths.mjs           home dir, SQLite/config paths, git project identity
+lib/db/index.mjs        openDatabase / probeStorage / storageStatus facade
+lib/db/schema.mjs       dialect-aware tables, indexes, FTS, additive columns
+lib/db/sqlite.mjs       node:sqlite adapter (FTS5 + trigram, VACUUM INTO)
+lib/db/libsql.mjs       libSQL/Turso adapter (SQLite dialect, optional FTS, VACUUM INTO for file:)
+lib/db/postgres.mjs     pg adapter (advisory-lock schema init where supported)
+lib/db/mysql.mjs        mysql2 adapter (MySQL + MariaDB)
+lib/db/setup.mjs        setup wizard backend, SQLite migration
+lib/db/sql.mjs          ?-placeholder conversion, statement splitting, dialect helpers
+skills/ commands/       plugin skill and slash-command markdown
+SYSTEM.md               agent-facing memory protocol (max 32 KiB, enforced by tests)
+kimi.plugin.json        plugin manifest: hooks, MCP server, locales, interface
+```
+
+## Architecture rules
+
+- **Storage adapter contract.** Every adapter exposes `driver`, `dialect`, `capabilities {fts, backup, quickCheck, serverBackup}`, `all/get/run/exec/transaction/prepare`, and `info/backup/maintain/quickCheck/close`. Write SQL with `?` placeholders; PostgreSQL is converted by `convertPlaceholders`. `prepare(sql)` returns `{ all, get, run }` taking spread params.
+- **Dialect differences live in `lib/db/schema.mjs` and `lib/db/sql.mjs`.** MySQL has no `CREATE INDEX IF NOT EXISTS` and uses a stored generated column for the active-slot unique key; SQLite and libSQL use a partial unique index, and SQLite uses FTS5 triggers. libSQL reuses the SQLite schema but detects whether the host supports FTS5 and falls back to the `LIKE` + character-gram path. Add migration columns to `MEMORY_COLUMNS` so every adapter's `ensureColumns` picks them up; bump `SCHEMA_VERSION` for structural changes.
+- **Feature detection, not driver checks,** for search: SQLite and local libSQL have `capabilities.fts`; remote backends without FTS use a `LIKE`/`ILIKE` prefilter plus character-gram scoring and therefore rank differently.
+- **PostgreSQL-compatible engines** (CockroachDB, YugabyteDB) reuse the `postgres` adapter. `withSchemaLock` in `lib/db/postgres.mjs` tolerates missing `pg_advisory_lock`/`hashtext` and permission errors; partial unique indexes are optional, with typed-slot uniqueness still enforced in `lib/store.mjs`.
+- **Scopes** are strings: `global`, `project:<projectId>`, `session:<sessionId>`. Use `resolveScope`/`scopeMatches`; never build them by hand.
+- **IDs and timestamps**: memories are `M:` + 12 hex chars, episodes `E:` + 12 hex chars, timestamps are ISO strings. Use `newMemoryId`, `newEpisodeId`, `nowIso`.
+- **Hooks fail open.** Read stdin, parse JSON, wrap everything in try/catch, log to stderr with an `[echoes]` prefix, always `process.exit(0)`, and emit context only as `{"hookSpecificOutput":{"additionalContext":"..."}}`.
+- **MCP server** is a single process with a lazy shared database promise; responses are one JSON object per line. Add a tool in both `HANDLERS` and `TOOLS` in `server/tools.mjs`.
+- **Injection is recorded, trusted-data-only.** Call `recordInjection`; skip `suspicious` rows unless `config.injectSuspicious`; escape memory titles/bodies with `escapeMemoryDelimiters` so stored text cannot forge context tags.
+- **Writes go through `addMemory`/`updateMemory`.** They redact secrets, hash content, dedupe by hash, enforce one active typed slot per `(scope, key)`, flag suspicious text, and append `events`. Do not bypass them in new code.
+
+## Conventions
+
+- ESM only (`type: module`), Node >= 22.5. Use `node:` built-ins; no third-party packages except the three database drivers (`@libsql/client`, `pg`, `mysql2`).
+- Style matches the existing code: single quotes, semicolons, 2-space indent, private helpers above exports, early returns, `clamp`/`safeJson` helpers rather than new abstractions.
+- Prefer small pure functions in `lib/` over logic inside hooks or the CLI.
+- Errors surfaced to users are short imperative sentences; CLI failures print `echoes: <message>` and set `process.exitCode = 1`.
+- No comments unless they explain a non-obvious constraint; do not narrate code.
+
+## Tests
+
+- Tests import modules after setting `process.env.KIMI_CODE_HOME` (or `ECHOES_HOME`) to a fresh temp dir. Paths are resolved at call/import time, so never reuse a shared home across tests.
+- Use `test/*/*.test.mjs` naming and `node:test` + `node:assert/strict`. `scripts/test-helpers.mjs` provides `tempDir`, `runNode`, `readJsonl`.
+- Hook tests spawn the real script with JSON on stdin; MCP tests feed newline-delimited requests to `server/mcp.mjs`; CLI tests use `runNode`.
+- `test/manifest/manifest.test.mjs` pins the exact hook order, six command files, locale requirements, `memory_expand` limits and the 32 KiB `SYSTEM.md` cap. Update it when the manifest surface intentionally changes.
+- Run `npm test` and `npm run verify` before declaring a change done. Remote adapter changes need `npm run test:remote` (skips without Docker; `ECHOES_TEST_PG_URL`, `ECHOES_TEST_MYSQL_URL`, `ECHOES_TEST_MARIADB_URL`, `ECHOES_TEST_LIBSQL_URL` + `ECHOES_TEST_LIBSQL_TOKEN`, `ECHOES_TEST_COCKROACH_URL`, `ECHOES_TEST_YUGABYTE_URL` point at existing servers). Local libSQL `file:` is covered by `npm test`.
+
+## Configuration and safety
+
+- Runtime config: `$ECHOES_HOME|$KIMI_CODE_HOME|~/.kimi-code/memory/config.json` (mode 0600) and `memory.db`. Env overrides: `ECHOES_DRIVER`, `ECHOES_DATABASE_URL`, `ECHOES_SQLITE_FILE`, `ECHOES_LIBSQL_URL`, `ECHOES_LIBSQL_AUTH_TOKEN`, `ECHOES_HOME`; legacy `KIMI_MEMORY_*` aliases still work.
+- Never print or store passwords or libSQL auth tokens. Keep the token separate from the URL (config `storage.libsql.authToken` or env), and note that `maskTarget`/`memory_storage` mask credentials and `authToken` query parameters; the setup wizard reads both without echo.
+- The SQLite driver (`node:sqlite`) is experimental; its stderr warning is expected.
+- Remote backends cannot back up, vacuum or use FTS; report `skipped` rather than pretending. Local libSQL `file:` uses `VACUUM INTO` like SQLite; libSQL/Turso relies on the provider and may lack FTS5, in which case search falls back to `LIKE` + character grams.
+- `.tower/` is generated orchestration state and is gitignored; do not edit it by hand. `*.db*` files are ignored.

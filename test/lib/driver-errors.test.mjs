@@ -22,3 +22,10 @@ test('MariaDB driver loads and reports an unreachable server', async () => {
     /refused|ECONNREFUSED|connect/i,
   );
 });
+
+test('libSQL driver requires a URL', async () => {
+  await assert.rejects(
+    async () => openDatabase({ driver: 'libsql' }),
+    /requires a URL/i,
+  );
+});

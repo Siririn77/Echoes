@@ -149,6 +149,9 @@ function setupOptionsFromFlags() {
     database: typeof flags.database === 'string' ? flags.database : undefined,
     user: typeof flags.user === 'string' ? flags.user : undefined,
     password: typeof flags.password === 'string' ? flags.password : undefined,
+    authToken: typeof flags.token === 'string'
+      ? flags.token
+      : (typeof flags['auth-token'] === 'string' ? flags['auth-token'] : undefined),
     ssl: flags.ssl === true,
     sqliteFile: typeof flags.file === 'string' ? flags.file : undefined,
     migrateFromSqlite: flags.migrate === true,
@@ -168,12 +171,13 @@ async function interactiveSetup() {
     write('Echoes — storage setup');
     write('');
     write('  1) SQLite    local file, no server (default)');
-    write('  2) PostgreSQL remote server');
-    write('  3) MySQL      remote server');
-    write('  4) MariaDB    remote server');
+    write('  2) libSQL    Turso or a local libSQL file (remote SQLite)');
+    write('  3) PostgreSQL remote server');
+    write('  4) MySQL      remote server');
+    write('  5) MariaDB    remote server');
     write('');
     const choice = await ask('Choose the backend', '1');
-    const map = { 1: 'sqlite', 2: 'postgres', 3: 'mysql', 4: 'mariadb' };
+    const map = { 1: 'sqlite', 2: 'libsql', 3: 'postgres', 4: 'mysql', 5: 'mariadb' };
     const driver = map[choice] || normalizeDriver(choice);
 
     if (driver === 'sqlite') {
@@ -184,18 +188,25 @@ async function interactiveSetup() {
       return;
     }
 
-    const mode = await ask('Connection method: 1) URL, 2) host/port/user/password', '2');
-    options = { driver };
-    if (mode === '1') {
+    if (driver === 'libsql') {
+      options = { driver };
+      options.url = await ask('libSQL URL (libsql://, https:// or file:)');
       rl.close();
-      options.url = await hiddenQuestion('Connection URL (input hidden, password may be included): ');
+      options.authToken = (await hiddenQuestion('Auth token (input hidden; empty for local file): ')) || undefined;
     } else {
-      options.host = await ask('Host', 'localhost');
-      options.port = Number(await ask('Port', driver === 'postgres' ? '5432' : '3306'));
-      options.database = await ask('Database name');
-      options.user = await ask('User');
-      rl.close();
-      options.password = await hiddenQuestion('Password (input hidden): ');
+      const mode = await ask('Connection method: 1) URL, 2) host/port/user/password', '2');
+      options = { driver };
+      if (mode === '1') {
+        rl.close();
+        options.url = await hiddenQuestion('Connection URL (input hidden, password may be included): ');
+      } else {
+        options.host = await ask('Host', 'localhost');
+        options.port = Number(await ask('Port', driver === 'postgres' ? '5432' : '3306'));
+        options.database = await ask('Database name');
+        options.user = await ask('User');
+        rl.close();
+        options.password = await hiddenQuestion('Password (input hidden): ');
+      }
     }
   } finally {
     if (!rl.closed) rl.close();
@@ -203,8 +214,10 @@ async function interactiveSetup() {
 
   if (!options) return;
 
-  const secure = (await askSafe('Use SSL/TLS? (y/N)', 'n')).toLowerCase().startsWith('y');
-  options.ssl = secure;
+  if (options.driver !== 'libsql') {
+    const secure = (await askSafe('Use SSL/TLS? (y/N)', 'n')).toLowerCase().startsWith('y');
+    options.ssl = secure;
+  }
 
   const localCount = countLocalSqliteMemories();
   if (localCount > 0) {
@@ -278,7 +291,7 @@ async function setupCommand() {
   }
 
   if (!flags.driver) {
-    throw new Error('non-interactive setup requires --driver sqlite|postgres|mysql|mariadb (run "echoes setup" in a terminal for the wizard)');
+    throw new Error('non-interactive setup requires --driver sqlite|libsql|postgres|mysql|mariadb (run "echoes setup" in a terminal for the wizard)');
   }
 
   const result = await setupStorage(setupOptionsFromFlags());
@@ -300,8 +313,8 @@ async function run() {
       write(`Echoes — persistent memory for AI agents
 
 Usage:
-  echoes setup [--driver sqlite|postgres|mysql|mariadb] [--url URL] [--host H] [--port P]
-                 [--database DB] [--user U] [--password P] [--ssl] [--migrate] [--json]
+  echoes setup [--driver sqlite|libsql|postgres|mysql|mariadb] [--url URL] [--host H] [--port P]
+                 [--database DB] [--user U] [--password P] [--token T] [--ssl] [--migrate] [--json]
   echoes setup --status [--json]
   echoes setup --check [--json]
   echoes storage [--json]
@@ -322,6 +335,11 @@ Usage:
   echoes vacuum
 
 Run "echoes setup" without flags in a terminal to choose a database interactively.
+
+libSQL/Turso examples:
+  echoes setup --driver libsql --url "libsql://db-name.turso.io" --token "..." --json
+  echoes setup --driver libsql --url "file:/path/to/memory.db" --json
+  ECHOES_LIBSQL_URL=... ECHOES_LIBSQL_AUTH_TOKEN=... echoes storage --json
 `);
       return;
 
