@@ -20,6 +20,7 @@ const {
   vacuumIfNeeded,
   quickCheck,
   backupDatabase,
+  backfillGists,
   runMaintenance,
 } = await import('../../lib/maintenance.mjs');
 
@@ -217,3 +218,26 @@ test('same-day backup is not duplicated', async () => {
 });
 
 test.after(async () => db.close());
+
+test('backfillGists fills legacy rows without touching updated_at', async () => {
+  const body = [
+    'Release images are built once on a tag and promoted unchanged through staging and production.',
+    'The deploy key lives in the vault and never in the repository.',
+    'Roll back with the previous image tag when the health check fails.',
+    'Ask before promoting a hotfix directly to production.',
+  ].join(' ');
+  const { memory } = await addMemory(db, { body, title: 'Backfill target', scope: 'global', importance: 0.4 });
+  await db.prepare('UPDATE memories SET gist = NULL WHERE id = ?').run(memory.id);
+  const before = await db.prepare('SELECT updated_at FROM memories WHERE id = ?').get(memory.id);
+
+  const dry = await backfillGists(db, { dryRun: true });
+  assert.ok(dry.eligible >= 1);
+  assert.equal(dry.updated, 0);
+  assert.equal((await db.prepare('SELECT gist FROM memories WHERE id = ?').get(memory.id)).gist, null);
+
+  const applied = await backfillGists(db, {});
+  assert.ok(applied.updated >= 1);
+  const after = await db.prepare('SELECT gist, updated_at FROM memories WHERE id = ?').get(memory.id);
+  assert.ok(after.gist);
+  assert.equal(after.updated_at, before.updated_at);
+});

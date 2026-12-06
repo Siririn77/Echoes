@@ -318,6 +318,26 @@ The map is capped at about 6000 characters and is protected from decay and archi
 - `memory(action="history")` (MCP) and `echoes history [id] [--since ISO] [--json]` return audit events with field-level before/after diffs.
 - `maintenance` prunes old `events` (90 days), `injections` (30 days) and episodes (30/90 days).
 
+## Efficiency and gist backfill
+
+`echoes efficiency [--days N] [--json]` turns the `injections` table and memory counters into numbers:
+
+- token spend (estimated at 3.6 characters per token) by reason, total and per session;
+- expansions per injection, plus injected-but-never-expanded entries with samples;
+- gist coverage, pending backfill and the characters a gist saves;
+- link count, so graph ranking growth is visible.
+
+Injections, gist and link figures follow the window; `recall` counters are cumulative over all time, while outcome counts follow the window through the `events` audit log.
+
+When a database predates gists, fill them once:
+
+```
+echoes maintain --gists --dry-run   # preview: how many rows would change
+echoes maintain --gists             # write gists; updated_at is left untouched
+```
+
+Backfill is explicit rather than automatic, so opening a large database never pays for a full scan. `--limit N` caps a single pass at 5000 rows.
+
 ## Project scopes
 
 At `SessionStart` the plugin resolves the project from the session's `cwd`:
@@ -375,7 +395,9 @@ The server still accepts the old `memory_*` names for internal callers, so the C
 echoes setup [--driver …] [--url …] [--host …] [--port …] [--database …] [--user …] [--password …] [--token …] [--ssl] [--migrate] [--json]
 echoes setup --status|--check [--json]
 echoes storage [--json]
-echoes list|search|get|add|edit|delete|stats|profile|handoff|map|conflicts|history|outcome|export|import|log|injections|consolidate|backup|maintain|vacuum
+echoes list|search|get|add|edit|delete|stats|profile|handoff|map|conflicts|history|outcome|export|import|log|injections|consolidate|backup|vacuum
+echoes efficiency [--days N] [--json]
+echoes maintain [--gists] [--limit N] [--dry-run] [--json]
 echoes doctor [--deep] [--json]
 echoes mode [memory|sovereign] [--json]
 echoes scan [--cwd PATH] [--max-files N] [--json]

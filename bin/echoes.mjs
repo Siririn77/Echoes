@@ -24,7 +24,8 @@ import { runDoctor } from '../lib/doctor.mjs';
 import { memoryHistory } from '../lib/history.mjs';
 import { readProjectMap, clearProjectMap } from '../lib/project-map.mjs';
 import { scanRepository, formatScan } from '../lib/repo-scan.mjs';
-import { runMaintenance, backupDatabase } from '../lib/maintenance.mjs';
+import { runMaintenance, backupDatabase, backfillGists } from '../lib/maintenance.mjs';
+import { efficiencyReport, formatEfficiency } from '../lib/efficiency.mjs';
 import {
   setupStorage,
   checkStorage,
@@ -35,7 +36,7 @@ import {
 
 const BOOLEAN_FLAGS = new Set([
   'json', 'hard', 'pinned', 'include-inactive', 'ssl', 'status', 'check', 'migrate',
-  'non-interactive', 'success', 'failure', 'clear', 'deep',
+  'non-interactive', 'success', 'failure', 'clear', 'deep', 'gists', 'dry-run',
 ]);
 
 function parseFlags(args) {
@@ -356,6 +357,7 @@ Usage:
   echoes edit <id> [--title T] [--content C] [--kind K] [--importance N] [--pinned|--no-pinned] [--status S]
   echoes delete <id> [--hard]
   echoes stats [--json]
+  echoes efficiency [--days N] [--json]
   echoes profile [--json]
   echoes handoff [--clear] [--json]
   echoes map [--clear] [--json]
@@ -368,7 +370,7 @@ Usage:
   echoes injections [--session S] [--limit N] [--json]
   echoes consolidate [--apply] [--threshold N] [--json]
   echoes backup [--keep N] [--json]
-  echoes maintain [--json]
+  echoes maintain [--gists] [--limit N] [--dry-run] [--json]
   echoes vacuum
 
 Run "echoes setup" without flags in a terminal to choose a database interactively.
@@ -700,6 +702,13 @@ Whimsy:
         return;
       }
 
+      case 'efficiency': {
+        const report = await efficiencyReport(db, { days: numeric(flags.days) ?? 0 });
+        if (flags.json) printJson(report);
+        else process.stdout.write(`${formatEfficiency(report)}\n`);
+        return;
+      }
+
       case 'outcome': {
         const id = positional[0];
         if (!id) throw new Error('usage: echoes outcome <id> --success|--failure [--note N]');
@@ -867,6 +876,16 @@ Whimsy:
       }
 
       case 'maintain': {
+        if (flags.gists) {
+          const result = await backfillGists(db, {
+            limit: numeric(flags.limit) ?? 500,
+            dryRun: Boolean(flags['dry-run']),
+          });
+          if (flags.json) printJson(result);
+          else if (result.dryRun) process.stdout.write(`would add ${result.eligible} gists (${result.scanned} scanned)\n`);
+          else process.stdout.write(`added ${result.updated} gists (${result.scanned} scanned)\n`);
+          return;
+        }
         const result = await runMaintenance(db, { config: loadConfig(), full: true });
         if (flags.json) printJson(result);
         else process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);

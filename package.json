@@ -1,6 +1,6 @@
 {
   "name": "echoes-mcp",
-  "version": "0.15.0",
+  "version": "0.16.0",
   "license": "MIT",
   "type": "module",
   "description": "Persistent, outcome-learning memory for AI agents (MCP) on SQLite, libSQL/Turso, PostgreSQL, MySQL and MariaDB.",

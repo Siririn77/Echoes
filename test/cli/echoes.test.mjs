@@ -247,3 +247,20 @@ test('unknown command exits non-zero', () => {
   assert.notEqual(result.status, 0);
   assert.match(result.stderr, /unknown command/);
 });
+
+test('efficiency reports tokens and gist coverage', () => {
+  const result = cli(['efficiency', '--json']);
+  assert.equal(result.status, 0, result.stderr);
+  const report = JSON.parse(result.stdout);
+  assert.equal(typeof report.tokens.total, 'number');
+  assert.ok(report.gist.active >= 1);
+  assert.ok(Array.isArray(report.recall.deadSamples));
+});
+
+test('maintain --gists performs a dry run', () => {
+  const result = cli(['maintain', '--gists', '--dry-run', '--json']);
+  assert.equal(result.status, 0, result.stderr);
+  const payload = JSON.parse(result.stdout);
+  assert.equal(payload.dryRun, true);
+  assert.equal(typeof payload.eligible, 'number');
+});

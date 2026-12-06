@@ -46,7 +46,8 @@ lib/doctor.mjs          health report: schema, permissions, profile, handoff, ma
 lib/mode.mjs            memory/sovereign presets, mode block and status
 lib/repo-scan.mjs       repository inventory: files, key entries, git history and hotspots
 lib/episodes.mjs        raw session episode capture and distillation markers
-lib/maintenance.mjs     expiry, decay, archive, dedupe, backups, prune
+lib/maintenance.mjs     expiry, decay, archive, dedupe, backups, prune, gist backfill
+lib/efficiency.mjs      token, recall, gist and link metrics for the efficiency report
 lib/paths.mjs           home dir, SQLite/config paths, git project identity
 lib/db/index.mjs        openDatabase / probeStorage / storageStatus facade
 lib/db/schema.mjs       dialect-aware tables, indexes, FTS, additive columns
@@ -81,6 +82,7 @@ kimi.plugin.json        plugin manifest: hooks, MCP server, locales, interface
 - **Project map.** `lib/project-map.mjs` owns the project-scoped `project.map` slot: compact map, staleness, update nudge. It is pinned and protected, injected after `<main_memories>` as `<project_map>`, and excluded from the normal secondary list. `Stop` emits `<project_map_update>` when `Edit`/`Write`/`MultiEdit` touches a code or config path. Save through `memory(action="map_save")`; keep it under the configured cap.
 - **Gists and injection order.** `lib/text.mjs` derives a one-sentence `gist` for bodies over about 200 characters (80 for CJK); `addMemory`/`updateMemory` store it, and `buildSessionStartContext` injects the gist instead of the body unless the row is `protected` or `gistInjection` is false. Block order is stable-first: `<main_memories>`, `<project_map>`, `<secondary_memories>`, `<session_handoff>`; injected attributes carry no timestamps so the prefix stays cacheable. Session-start IDs are excluded from prompt injection, and prompt IDs are deduplicated per session window.
 - **History and doctor.** `lib/history.mjs` parses `events` into field-level diffs; `lib/doctor.mjs` aggregates connection, schema, permissions, profile, handoff, map, backups, failed memories and raw episodes. `echoes doctor` is the operator entry point.
+- **Efficiency and gists.** `lib/efficiency.mjs` derives token, recall, gist and link metrics from `injections` and memory counters; `echoes efficiency` prints them. `backfillGists` in `lib/maintenance.mjs` fills legacy `gist` columns for long bodies without touching `updated_at`, and is explicit (`echoes maintain --gists`) rather than part of `runMaintenance`, so opening a large database never pays for a full scan.
 - **Modes.** `lib/mode.mjs` defines the `memory` and `sovereign` presets. Hooks call `applyMode(loadConfig())` before behavior; `memory` disables auto-capture, evidence/confirmation and profile/map nudges and shrinks budgets, while `sovereign` is the default full behavior. `SessionStart` injects `<memory_mode>`; config writes go through `writeConfig`.
 - **Contradictions.** `lib/conflicts.mjs` reports explicit `contradicts` links and possible opposite-polarity pairs. Resolution is explicit: `memory(action="update", supersedes=[...])`, or `memory(action="link", relation="contradicts")`; protected rules require user confirmation.
 - **Confirmation and redaction.** `lib/feedback.mjs` detects confirmation phrases alongside corrections; `lib/sanitize.mjs` covers token families and a conservative entropy check. Add new secret shapes with tests.
