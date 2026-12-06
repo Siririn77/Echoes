@@ -253,6 +253,16 @@ Memory is sized in tokens, not rows:
 - **No duplicate injection.** Session-start IDs are excluded from prompt injection, and prompt blocks are deduplicated for `promptDedupeWindowMinutes`.
 - **Tunable budgets.** `coreMaxChars`, `secondaryMaxChars`, `projectMapMaxChars`, `promptMaxChars` and `gistInjection` live in `config.json`.
 
+## Graph signals
+
+`links` edges are used only for ranking, never injected as a separate block:
+
+- `graphSupport()` counts confirmed neighbours — `success_count > 0`, `pinned` or `protected` — within the visible scope, over `relates_to`, `derived_from` and `supersedes`. `contradicts` deliberately adds no support.
+- `searchMemories` applies a capped +12% boost to the top 80 candidates, so a fact tied to confirmed decisions outranks an equally relevant orphan without adding a single context byte.
+- Reverse traversal is backed by `idx_links_dst`. Turn it off with `"graphBoost": false` in `config.json`; the CLI and hooks follow the same setting.
+
+The neighbourhood is never auto-injected. If you want the related entries, ask for them explicitly with `memory(action="expand", ids=[...])`.
+
 ## Learning from outcomes
 
 Echoes can learn from results without a background daemon or an external model call:

@@ -34,7 +34,7 @@ If you cannot tell, **stop and ask the user** before saving: "Should I remember 
 
 ## Importance, slots, pinning
 
-`importance` defaults to 0.5; 0.8 or higher enters `<main_memories>`. `key` makes a typed slot (`pkg.manager`, `deploy.target`): one active value per key and scope, replaced in place. `pinned: true` only when the user explicitly says to always remember. `protected: true` for hard rules and key preferences: never decay, never archive (constraints are protected automatically). `ttl_days` for facts that expire. `gist` is the sentence injected instead of a long body, derived automatically above about 220 characters; `gist: null` forces the full body. Keep `title` to one line and `body` to 1–3 sentences. Resolve `possible_conflict` warnings; never leave two mutually exclusive active facts.
+`importance` defaults to 0.5; 0.8 or higher enters `<main_memories>`. `key` makes a typed slot (`pkg.manager`, `deploy.target`): one active value per key and scope, replaced in place. `pinned: true` only when the user explicitly says to always remember. `protected: true` for hard rules and key preferences: never decay, never archive (constraints are protected automatically). `ttl_days` for facts that expire. `gist` is the sentence injected instead of a long body, derived automatically above about 200 characters (80 for CJK); `gist: null` forces the full body. Keep `title` to one line and `body` to 1–3 sentences. Resolve `possible_conflict` warnings; never leave two mutually exclusive active facts.
 
 ## Learning from outcomes
 

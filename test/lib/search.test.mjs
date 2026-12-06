@@ -88,3 +88,27 @@ test('high-importance recent memory outranks older low-importance one', async ()
 });
 
 test.after(async () => db.close());
+
+test('graph support promotes memories tied to confirmed neighbours', async () => {
+  const anchor = await add('Release pipeline anchor.', 'Release anchor', { importance: 0.9, pinned: true });
+  const linked = await add('Deployment uses Docker Compose in /srv/app alpha.', 'Deploy alpha', { importance: 0.4 });
+  const plain = await add('Deployment uses Docker Compose in /srv/app beta.', 'Deploy beta', { importance: 0.42 });
+  const { linkMemories } = await import('../../lib/store.mjs');
+  await linkMemories(db, linked.id, anchor.id, 'derived_from');
+
+  const boosted = await searchMemories(db, { query: 'deployment docker compose srv app', projectId, limit: 10 });
+  const boostedLinked = boosted.find((entry) => entry.memory.id === linked.id);
+  assert.ok(boostedLinked.support > 0);
+  const position = (rows, id) => rows.findIndex((entry) => entry.memory.id === id);
+  assert.ok(position(boosted, linked.id) >= 0 && position(boosted, plain.id) >= 0);
+  assert.ok(position(boosted, linked.id) < position(boosted, plain.id));
+
+  const base = await searchMemories(db, {
+    query: 'deployment docker compose srv app',
+    projectId,
+    limit: 10,
+    graphBoost: false,
+  });
+  assert.equal(base.find((entry) => entry.memory.id === linked.id).support, 0);
+  assert.ok(position(base, plain.id) < position(base, linked.id));
+});

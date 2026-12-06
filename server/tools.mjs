@@ -144,11 +144,12 @@ async function memorySearch(args) {
     kinds: args.kind ? [args.kind] : undefined,
     limit: args.limit ?? 10,
     includeInactive: Boolean(args.include_inactive),
+    graphBoost: loadConfig().graphBoost !== false,
   });
   return {
     query: args.query,
     count: results.length,
-    results: results.map(({ memory, score }) => ({
+    results: results.map(({ memory, score, support }) => ({
       id: memory.id,
       title: memory.title,
       kind: memory.kind,
@@ -160,6 +161,7 @@ async function memorySearch(args) {
       importance: memory.importance,
       status: memory.status,
       score: Number(score.toFixed(3)),
+      support,
       snippet: memory.body.length > 400 ? `${memory.body.slice(0, 400)}…` : memory.body,
     })),
   };

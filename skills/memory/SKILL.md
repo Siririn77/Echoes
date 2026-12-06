@@ -79,7 +79,7 @@ Relations: `relates_to`, `supersedes`, `derived_from`, `contradicts`.
 - Typed slots (`key`) hold one active value per key and scope: `pkg.manager`, `deploy.target`, `test.command`.
 - `importance` 0.5 is neutral; 0.8+ enters `<main_memories>`.
 - `protected` entries never decay or archive; `pinned` entries are always injected.
-- `gist` is the sentence injected instead of a long body. It is derived from the first sentence for bodies over about 220 characters. Set `gist=null` to force the full body, or pass a custom gist.
+- `gist` is the sentence injected instead of a long body. It is derived from the first sentence for bodies over about 200 characters (80 for CJK). Set `gist=null` to force the full body, or pass a custom gist.
 - `trust: auto` entries are heuristics; verify before relying on them. `suspicious` entries are never auto-injected.
 - `ttl_days` expires an entry; `episodeRetentionDays` and `eventRetentionDays` control housekeeping.
 
