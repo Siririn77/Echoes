@@ -96,12 +96,12 @@ test('memory tool exposes the full action surface and stays compact', async () =
   assert.ok(JSON.stringify(TOOLS).length < 7000, `schema is ${JSON.stringify(TOOLS).length} chars`);
 });
 
-test('package metadata targets modern Node and declares database drivers', () => {
+test('package metadata targets Node 20.11 and declares database drivers', () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(repoRoot, 'package.json'), 'utf8'));
   assert.equal(pkg.type, 'module');
   assert.equal(pkg.license, 'MIT');
   assert.ok(!pkg.private, 'package must be publishable');
-  assert.ok(pkg.engines.node.includes('22'));
+  assert.match(pkg.engines.node, />=20\.11/);
   assert.ok(pkg.dependencies.pg, 'pg driver is missing');
   assert.ok(pkg.dependencies.mysql2, 'mysql2 driver is missing');
   assert.ok(pkg.dependencies['@libsql/client'], 'libSQL driver is missing');

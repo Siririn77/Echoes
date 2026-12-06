@@ -20,7 +20,7 @@ Memories survive sessions and are injected into the model context automatically:
 
 | Backend | Package | Notes |
 | --- | --- | --- |
-| SQLite | built in (`node:sqlite`) | Default. Local file, FTS5 + trigram, `VACUUM INTO` backups. |
+| SQLite | built in (`node:sqlite`), `@libsql/client` fallback | Default. Local file, FTS5 + trigram, `VACUUM INTO` backups. On Node < 22.5 the same file is opened through libSQL. |
 | libSQL/Turso | `@libsql/client` | Remote SQLite or a local `file:` URL. FTS depends on the host; provider backups. |
 | PostgreSQL | `pg` | Remote or local server, pooled connections, advisory-lock migrations where supported. Also works with PostgreSQL-compatible engines. |
 | MySQL | `mysql2` | Remote or local server, `utf8mb4`, generated column for the active-slot index. |
@@ -57,7 +57,11 @@ ECHOES_TEST_YUGABYTE_URL=postgres://… npm run test:remote
 
 ## Install
 
-Dependencies are needed only for remote backends, but installing them keeps the plugin ready for any choice:
+### Requirements
+
+Node 20.11 or newer. Node 22.5+ uses the built-in `node:sqlite` driver for the default SQLite backend; Node 20 opens the same database file through `@libsql/client`, so `npm install` is required there. In-memory SQLite (`:memory:`, used by the tests) needs Node 22.5+.
+
+Dependencies are needed for remote backends and for the SQLite fallback, so installing them keeps the plugin ready for any choice:
 
 ```
 cd /path/to/echoes
@@ -453,7 +457,7 @@ npm run test:serial    # one file at a time for debugging shared-state failures
 npm run verify    # manifest, injection, Chinese search, MCP and CLI smoke checks
 npm run test:remote
 
-Node's test runner already runs test files in parallel; tests inside a file stay sequential because they share a temporary home, database or MCP server. A `.gitlab-ci.yml` runs the unit job plus three parallel remote jobs for PostgreSQL, MySQL and MariaDB.
+Node's test runner already runs test files in parallel; tests inside a file stay sequential because they share a temporary home, database or MCP server. A `.gitlab-ci.yml` runs the unit job on Node 22, the same job on Node 20 (where the libSQL SQLite fallback is exercised), plus three parallel remote jobs for PostgreSQL, MySQL and MariaDB. Locally, `ECHOES_SQLITE_BACKEND=libsql npm test` forces the Node 20 path.
 ```
 
 `test:remote` starts `postgres:16`, `mysql:8` and `mariadb:11` with Docker, runs the adapter scenario against each, then removes the containers. Without Docker it skips. To use existing servers instead, set `ECHOES_TEST_PG_URL`, `ECHOES_TEST_MYSQL_URL` and `ECHOES_TEST_MARIADB_URL`. The same scenario also runs against `ECHOES_TEST_LIBSQL_URL` (with `ECHOES_TEST_LIBSQL_TOKEN` when needed), `ECHOES_TEST_COCKROACH_URL` and `ECHOES_TEST_YUGABYTE_URL`; these are env-gated and never start containers automatically.
@@ -477,4 +481,4 @@ MIT. Use it, fork it, embed it, sell it, change it — just keep the copyright n
 - `echoes doctor [--deep]` is the health-check entry point; `memory(action="history")` and `echoes history` explain field-level changes.
 - Confirmation detection is phrase-based; a correction phrase takes precedence when both appear.
 - Outcome learning is local and agent-driven: hooks only detect signals and inject instructions; reflection and consolidation happen through the `memory_*` tools and `/echoes:reflect`, not through silent LLM calls. Failure detection is heuristic: it reads structured tool errors, exit codes, test summaries and repeated prompts, so an unusual failure can be missed and an unrelated failure can still be surfaced. The agent decides what to record.
-- The SQLite driver is marked experimental by Node; the warning on stderr is expected.
+- The SQLite driver is marked experimental by Node; the warning on stderr is expected on Node 22.5+. On Node 20 the built-in module does not exist, so file databases are served by `@libsql/client` instead; `ECHOES_SQLITE_BACKEND=libsql` forces that path for testing.

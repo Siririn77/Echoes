@@ -22,7 +22,7 @@ There is no build, lint or format step, and no runtime dependency for the defaul
 
 CLI subcommands live in one switch in `bin/echoes.mjs`: `setup`, `storage`, `doctor`, `mode`, `workspace`, `scan`, `list`, `search`, `get`, `add`, `edit`, `delete`, `stats`, `efficiency`, `profile`, `handoff`, `map`, `conflicts`, `outcome`, `export`, `import`, `log`, `history`, `injections`, `consolidate`, `backup`, `maintain`, `vacuum`, `help`. Whimsy aliases (`embrace`, `letgo`, `whoami`, `baton`, `pulse`, `remember`, `whisper`, `story`, `confess`) map onto those commands; add aliases in the same dispatch table, not as new logic.
 
-CI is `.gitlab-ci.yml`: a `unit` job runs `npm test` and `npm run verify` on `node:22`, and `remote:*` jobs start Postgres/MySQL/MariaDB service containers with `ECHOES_TEST_DOCKER=0`. Keep both green before pushing.
+CI is `.gitlab-ci.yml`: `unit` runs `npm test` and `npm run verify` on `node:22`, `unit:node20` repeats them on `node:20` to exercise the libSQL SQLite fallback, and `remote:*` jobs start Postgres/MySQL/MariaDB service containers with `ECHOES_TEST_DOCKER=0`. Keep all green before pushing.
 
 ## Layout
 
@@ -60,7 +60,7 @@ lib/paths.mjs           home dir, SQLite/config paths, git project identity
 lib/db/index.mjs        openDatabase / probeStorage / storageStatus facade
 lib/db/config.mjs       env/config resolution into a storage spec
 lib/db/schema.mjs       dialect-aware tables, indexes, FTS, additive columns
-lib/db/sqlite.mjs       node:sqlite adapter (FTS5 + trigram, VACUUM INTO)
+lib/db/sqlite.mjs       node:sqlite adapter with a libSQL fallback (FTS5 + trigram, VACUUM INTO)
 lib/db/libsql.mjs       libSQL/Turso adapter (SQLite dialect, optional FTS, VACUUM INTO for file:)
 lib/db/postgres.mjs     pg adapter (advisory-lock schema init where supported)
 lib/db/mysql.mjs        mysql2 adapter (MySQL + MariaDB)
@@ -106,7 +106,7 @@ Plugin surface is pinned by `test/manifest/manifest.test.mjs`: five hooks in the
 
 ## Conventions
 
-- ESM only (`type: module`), Node >= 22.5. Use `node:` built-ins; no third-party packages except the three database drivers (`@libsql/client`, `pg`, `mysql2`).
+- ESM only (`type: module`), Node >= 20.11 (`import.meta.dirname` is the floor). Use `node:` built-ins; no third-party packages except the three database drivers (`@libsql/client`, `pg`, `mysql2`).
 - Style matches the existing code: single quotes, semicolons, 2-space indent, private helpers above exports, early returns, `clamp`/`safeJson` helpers rather than new abstractions.
 - Prefer small pure functions in `lib/` over logic inside hooks or the CLI.
 - Errors surfaced to users are short imperative sentences; CLI failures print `echoes: <message>` and set `process.exitCode = 1`.
@@ -118,13 +118,13 @@ Plugin surface is pinned by `test/manifest/manifest.test.mjs`: five hooks in the
 - Use `test/*/*.test.mjs` naming and `node:test` + `node:assert/strict`. `scripts/test-helpers.mjs` provides `tempDir`, `runNode`, `readJsonl`. Suites are grouped by area: `test/lib` (modules), `test/hooks` (real hook scripts), `test/cli` (CLI via `runNode`), `test/server` (MCP JSON-RPC), `test/e2e` (hook-to-injection round trip), `test/maintenance`, `test/perf` (10k-row ranking budget), `test/remote` (Docker/env-gated adapters), `test/manifest` (plugin surface). Node runs files in parallel by default; use `npm run test:serial` for shared-state debugging.
 - Hook tests spawn the real script with JSON on stdin; MCP tests feed newline-delimited requests to `server/mcp.mjs`; CLI tests use `runNode`. `test/hooks/stop.test.mjs` exercises transcript parsing, failure evidence, project-map nudges and nudge dedup end to end. `test/lib/{project-map,doctor,history}.test.mjs` cover the newer slots and diagnostics.
 - `test/manifest/manifest.test.mjs` pins the exact hook order, eighteen command files, locale requirements, the single `memory` tool schema (including its action enum and size cap), the 32 KiB `SYSTEM.md` cap and the profile/handoff/conflicts/history/map/mode/workspace actions. Update it when the manifest surface intentionally changes.
-- Run `npm test` and `npm run verify` before declaring a change done. Remote adapter changes need `npm run test:remote` (skips without Docker; `ECHOES_TEST_PG_URL`, `ECHOES_TEST_MYSQL_URL`, `ECHOES_TEST_MARIADB_URL`, `ECHOES_TEST_LIBSQL_URL` + `ECHOES_TEST_LIBSQL_TOKEN`, `ECHOES_TEST_COCKROACH_URL`, `ECHOES_TEST_YUGABYTE_URL` point at existing servers). Local libSQL `file:` is covered by `npm test`.
+- Run `npm test` and `npm run verify` before declaring a change done. `ECHOES_SQLITE_BACKEND=libsql npm test` runs the whole suite through the SQLite fallback (CI does this on `node:20`); `test/lib/sqlite-backend.test.mjs` pins the adapter shape. Remote adapter changes need `npm run test:remote` (skips without Docker; `ECHOES_TEST_PG_URL`, `ECHOES_TEST_MYSQL_URL`, `ECHOES_TEST_MARIADB_URL`, `ECHOES_TEST_LIBSQL_URL` + `ECHOES_TEST_LIBSQL_TOKEN`, `ECHOES_TEST_COCKROACH_URL`, `ECHOES_TEST_YUGABYTE_URL` point at existing servers). Local libSQL `file:` is covered by `npm test`.
 
 ## Configuration and safety
 
-- Runtime config: `$ECHOES_HOME|$KIMI_CODE_HOME|~/.kimi-code/memory/config.json` (mode 0600) and `memory.db`. Env overrides: `ECHOES_DRIVER`, `ECHOES_DATABASE_URL`, `ECHOES_SQLITE_FILE`, `ECHOES_LIBSQL_URL`, `ECHOES_LIBSQL_AUTH_TOKEN`, `ECHOES_HOME`; legacy `KIMI_MEMORY_*` aliases still work.
+- Runtime config: `$ECHOES_HOME|$KIMI_CODE_HOME|~/.kimi-code/memory/config.json` (mode 0600) and `memory.db`. Env overrides: `ECHOES_DRIVER`, `ECHOES_DATABASE_URL`, `ECHOES_SQLITE_FILE`, `ECHOES_SQLITE_BACKEND` (`node` or `libsql`), `ECHOES_LIBSQL_URL`, `ECHOES_LIBSQL_AUTH_TOKEN`, `ECHOES_HOME`; legacy `KIMI_MEMORY_*` aliases still work.
 - `lib/config.mjs` holds `DEFAULT_CONFIG` (`mode: 'sovereign'`, `workspaceMode: 'single'`, `workspaceConfigured: false`, budgets, retention). Add new knobs there and read them through `loadConfig()` so mode presets and env overrides stay in one place.
 - Never print or store passwords or libSQL auth tokens. Keep the token separate from the URL (config `storage.libsql.authToken` or env), and note that `maskTarget`/`memory_storage` mask credentials and `authToken` query parameters; the setup wizard reads both without echo.
-- The SQLite driver (`node:sqlite`) is experimental; its stderr warning is expected.
+- The SQLite driver (`node:sqlite`) is experimental; its stderr warning is expected. `node:sqlite` exists only on Node 22.5+, so `lib/db/sqlite.mjs` imports it dynamically and opens file databases through `@libsql/client` when it is missing; the adapter still reports `driver: 'sqlite'` and adds `backend: 'libsql'`. `:memory:` requires the native driver. `ECHOES_SQLITE_BACKEND=libsql` forces the fallback for tests.
 - Remote backends cannot back up, vacuum or use FTS; report `skipped` rather than pretending. Local libSQL `file:` uses `VACUUM INTO` like SQLite; libSQL/Turso relies on the provider and may lack FTS5, in which case search falls back to `LIKE` + character grams.
 - `.tower/` is generated orchestration state and is gitignored; do not edit it by hand. `*.db*` files are ignored.

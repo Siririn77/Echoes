@@ -12,35 +12,35 @@ const { searchMemories } = await import('../../lib/search.mjs');
 const db = await openDatabase(':memory:');
 const now = new Date().toISOString();
 
-await db.exec('BEGIN');
-const insert = db.prepare(`INSERT INTO memories(
+const INSERT = `INSERT INTO memories(
     id, scope, project_id, session_id, kind, title, body, importance, confidence,
     status, pinned, tags, meta, content_hash, created_at, updated_at, trust,
     suspicious, injected_count, expanded_count
-  ) VALUES (?, 'global', NULL, NULL, 'fact', ?, ?, ?, 0.8, 'active', 0, '[]', '{}', ?, ?, ?, 'agent', 0, 0, 0)`);
+  ) VALUES (?, 'global', NULL, NULL, 'fact', ?, ?, ?, 0.8, 'active', 0, '[]', '{}', ?, ?, ?, 'agent', 0, 0, 0)`;
 
-for (let index = 0; index < 10000; index += 1) {
-  const id = `M:${index.toString(16).padStart(12, '0')}`;
-  await insert.run(
-    id,
-    `Fact ${index}`,
-    `Body of fact ${index} mentioning topic ${index % 100}.`,
-    0.4 + (index % 60) / 100,
-    `hash-${index}`,
+await db.transaction(async (tx) => {
+  for (let index = 0; index < 10000; index += 1) {
+    const id = `M:${index.toString(16).padStart(12, '0')}`;
+    await tx.run(INSERT, [
+      id,
+      `Fact ${index}`,
+      `Body of fact ${index} mentioning topic ${index % 100}.`,
+      0.4 + (index % 60) / 100,
+      `hash-${index}`,
+      now,
+      now,
+    ]);
+  }
+  await tx.run(INSERT, [
+    'M:ffffffffffff',
+    '部署配置',
+    '部署使用 Docker Compose，配置文件在 /srv/app。',
+    0.9,
+    'hash-zh',
     now,
     now,
-  );
-}
-await insert.run(
-  'M:ffffffffffff',
-  '部署配置',
-  '部署使用 Docker Compose，配置文件在 /srv/app。',
-  0.9,
-  'hash-zh',
-  now,
-  now,
-);
-await db.exec('COMMIT');
+  ]);
+});
 
 test('Chinese search stays fast on 10k memories', async () => {
   const started = performance.now();

@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
 import path from 'node:path';
-import { DatabaseSync } from 'node:sqlite';
+import { pathToFileURL } from 'node:url';
+import { createClient } from '@libsql/client';
 import { tempDir } from '../../scripts/test-helpers.mjs';
 
 const { openDatabase } = await import('../../lib/db.mjs');
@@ -12,10 +12,10 @@ const { searchMemories } = await import('../../lib/search.mjs');
 const dir = tempDir('echoes-migration-');
 const file = path.join(dir, 'memory.db');
 
-const legacy = new DatabaseSync(file);
-legacy.exec(`
-  CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
-  CREATE TABLE memories (
+const legacy = createClient({ url: pathToFileURL(file).href });
+await legacy.batch([
+  'CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)',
+  `CREATE TABLE memories (
     id TEXT PRIMARY KEY,
     scope TEXT NOT NULL,
     project_id TEXT,
@@ -40,18 +40,20 @@ legacy.exec(`
     source_turn TEXT,
     source_path TEXT,
     key TEXT
-  );
-  CREATE UNIQUE INDEX idx_memories_key_active
-    ON memories(scope, key) WHERE key IS NOT NULL AND status = 'active';
-`);
+  )`,
+  `CREATE UNIQUE INDEX idx_memories_key_active
+    ON memories(scope, key) WHERE key IS NOT NULL AND status = 'active'`,
+], 'write');
 const now = new Date().toISOString();
-legacy.prepare(`INSERT INTO memories(
+await legacy.execute({
+  sql: `INSERT INTO memories(
     id, scope, project_id, kind, title, body, importance, confidence, status, pinned,
     tags, meta, content_hash, created_at, updated_at, key
-  ) VALUES (?, 'global', NULL, 'fact', ?, ?, 0.9, 0.8, 'active', 0, '[]', '{}', ?, ?, ?, ?)`)
-  .run('M:legacy000001', '部署配置', '部署使用 Docker Compose。', 'legacy-hash', now, now, 'deploy.target');
-legacy.prepare('INSERT INTO meta(key, value) VALUES (?, ?)').run('schema_version', '2');
-legacy.close();
+  ) VALUES (?, 'global', NULL, 'fact', ?, ?, 0.9, 0.8, 'active', 0, '[]', '{}', ?, ?, ?, ?)`,
+  args: ['M:legacy000001', '部署配置', '部署使用 Docker Compose。', 'legacy-hash', now, now, 'deploy.target'],
+});
+await legacy.execute({ sql: 'INSERT INTO meta(key, value) VALUES (?, ?)', args: ['schema_version', '2'] });
+await legacy.close();
 
 test('legacy SQLite databases migrate key, meta and FTS in place', async () => {
   const db = await openDatabase(file);

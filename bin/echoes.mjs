@@ -276,7 +276,7 @@ async function interactiveSetup() {
     options.ssl = secure;
   }
 
-  const localCount = countLocalSqliteMemories();
+  const localCount = await countLocalSqliteMemories();
   if (localCount > 0) {
     const migrate = (await askSafe(`Import ${localCount} existing SQLite memories into this database? (Y/n)`, 'y'))
       .toLowerCase();

@@ -12,6 +12,13 @@ unit:
     - npm test
     - npm run verify
 
+unit:node20:
+  stage: test
+  image: node:20
+  script:
+    - npm test
+    - npm run verify
+
 .remote:
   stage: test
   script:
