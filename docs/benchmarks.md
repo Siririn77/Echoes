@@ -33,6 +33,17 @@ npm run bench -- --semantic   # requires embeddings.enabled + a provider
 
 `none` is the same corpus with retrieval disabled; its recall is 0 by construction. `lexical` is the built-in FTS/trigram path. `semantic` repeats the run with the embeddings provider configured in `config.json`.
 
+## External comparison
+
+`bench/competitors/` runs the same corpus against other memory systems with the same embedder and the same top-k. The last measured run (2026-12-06, `fast-multilingual-e5-large`, 2× RTX 3090):
+
+| System | recall@1 | MRR | duplicate rate | latency mean |
+| --- | --- | --- | --- | --- |
+| Echoes, hybrid | 0.889 | 0.984 | 0.167 | 37 ms |
+| mem0 OSS, vector-only | 0.861 | 0.972 | 0.639 | 82 ms |
+
+Full tables, per-category numbers and the feature matrix for mem0, Letta, Zep/Graphiti and OpenViking: [comparison.md](comparison.md). Letta, Zep and OpenViking were not executed — they need their own service stacks.
+
 ## Interpreting results
 
 - Lexical recall is strong on exact terms and Chinese substrings; paraphrase and stale-rule cases are where semantic retrieval and recency/importance ranking matter.

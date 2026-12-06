@@ -1,0 +1,10 @@
+{
+  "name": "echoes-competitors",
+  "private": true,
+  "type": "module",
+  "description": "Optional competitor harness for the Echoes retrieval benchmark.",
+  "dependencies": {
+    "mem0ai": "3.3.1",
+    "fastembed": "2.1.1"
+  }
+}

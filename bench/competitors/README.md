@@ -1,0 +1,65 @@
+# Competitor harness
+
+Optional, not part of CI. Runs the Echoes benchmark corpus against other memory systems so the numbers in [`docs/comparison.md`](../../docs/comparison.md) can be reproduced.
+
+Everything here needs an OpenAPI-compatible embedding endpoint. Two options are included: a CPU server built on `fastembed`, and a GPU setup that runs the same ONNX weights on NVIDIA cards.
+
+## What runs
+
+- `run-echoes.mjs` — seeds the corpus into an in-memory SQLite database through `addMemory`, embeds every memory, then issues the 72 queries through `searchMemories` (lexical + vector rerank). Writes `bench/results/echoes-semantic.json`.
+- `run-mem0.mjs` — same corpus into `mem0ai/oss` with `infer: false`, an in-memory vector store and top-k 5. Writes `bench/results/mem0.json`.
+- `local-embed-server.mjs` — CPU embedding server (`fastembed`, `fast-multilingual-e5-large`, FP32).
+- `gpu-worker.py` + `gpu-proxy.mjs` — the same model through `onnxruntime-gpu`, one worker per GPU, round-robin proxy in front.
+
+Both runners expect the same embedder on both sides. Do not compare runs made with different models.
+
+## CPU
+
+```bash
+cd bench/competitors
+npm install
+
+FASTEMBED_CACHE=./local_cache node local-embed-server.mjs &
+curl http://127.0.0.1:18081/health
+
+BENCH_EMBED_BASE=http://127.0.0.1:18081/v1 node run-echoes.mjs
+BENCH_EMBED_BASE=http://127.0.0.1:18081/v1 node run-mem0.mjs
+```
+
+The first start downloads the ~2.2 GB ONNX model into `local_cache/`.
+
+## GPU (Linux + NVIDIA)
+
+The worker uses the model files already downloaded by fastembed, so no second copy is needed.
+
+```bash
+uv venv --python 3.12 venv
+VIRTUAL_ENV=$PWD/venv uv pip install "onnxruntime-gpu==1.21.0" tokenizers "transformers<5" numpy
+```
+
+`onnxruntime-gpu` 1.21 targets CUDA 12.x and cuDNN 9. If those are not installed system-wide, point the loader at the copies bundled with an existing PyTorch install (ComfyUI works):
+
+```bash
+export LD_LIBRARY_PATH=$(ls -d /path/to/torch/site-packages/nvidia/*/lib | tr '\n' ':')
+```
+
+Start one worker per card, then the proxy:
+
+```bash
+CUDA_VISIBLE_DEVICES=0 PORT=18091 ./venv/bin/python gpu-worker.py &
+CUDA_VISIBLE_DEVICES=1 PORT=18092 ./venv/bin/python gpu-worker.py &
+node gpu-proxy.mjs &          # listens on 18081
+
+curl http://127.0.0.1:18081/health
+```
+
+Then run the same two commands with `BENCH_EMBED_BASE=http://127.0.0.1:18081/v1`.
+
+The proxy splits each batch across workers and keeps result order. Single-text requests alternate between cards; both GPUs help only when requests overlap.
+
+## Caveats
+
+- `fast-multilingual-e5-large` is embedded without `query:` / `passage:` prefixes, exactly as `fastembed` does. Both systems get the same treatment.
+- mem0 runs with `infer: false` so it does not need an LLM. Its default mode would consolidate memories at write time and change the duplicate/stale numbers.
+- Latency is sequential, single-process. This is not a throughput benchmark.
+- The corpus is synthetic. Read [`docs/comparison.md`](../../docs/comparison.md) before quoting a number.

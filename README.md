@@ -160,8 +160,11 @@ A deterministic synthetic corpus: 84 memories, 72 queries across exact, paraphra
 | --- | --- | --- | --- | --- | --- |
 | no memory | 0 | 0 | 0 | — | — |
 | lexical | 0.75 | 1.0 | 0.917 | 0.667 | 1.0 |
+| hybrid (local embedder) | 0.889 | 1.0 | 0.984 | 0.167 | 1.0 |
 
-The stale-rule rate is published on purpose: lexical retrieval surfaces the old rule in every stale case. Optional embeddings and explicit conflict review are the response.
+The stale-rule rate is published on purpose: retrieval surfaces the old rule in every stale case. Optional embeddings and explicit conflict review are the response.
+
+Against other memory layers, same corpus and same embedder: Echoes recall@1 0.889 and duplicate rate 0.167, mem0 OSS vector-only 0.861 and 0.639. The full head-to-head — mem0, Letta, Zep/Graphiti and OpenViking, with the feature matrix and the honest caveats — is in [docs/comparison.md](docs/comparison.md).
 
 ```bash
 npm run bench
@@ -223,6 +226,7 @@ See [docs/threat-model.md](docs/threat-model.md) for the security model and [doc
 
 - [Host adapters](docs/hosts.md)
 - [Benchmarks](docs/benchmarks.md)
+- [Comparison with mem0, Letta, Zep and OpenViking](docs/comparison.md)
 - [Security and threat model](docs/threat-model.md)
 - [Distribution checklist](docs/distribution.md)
 - [Launch copy](docs/launch.md)

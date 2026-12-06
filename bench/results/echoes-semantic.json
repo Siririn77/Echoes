@@ -1,0 +1,93 @@
+{
+  "system": "echoes",
+  "mode": "hybrid lexical + vector",
+  "model": "fast-multilingual-e5-large",
+  "corpus": {
+    "memories": 84,
+    "queries": 72
+  },
+  "overall": {
+    "queries": 72,
+    "recallAt1": 0.889,
+    "recallAt5": 1,
+    "mrr": 0.984,
+    "precisionAt5": 0.233,
+    "duplicatePairs": 12,
+    "duplicateRate": 0.167,
+    "staleHits": 12,
+    "staleRate": 1
+  },
+  "byCategory": {
+    "exact": {
+      "queries": 12,
+      "recallAt1": 1,
+      "recallAt5": 1,
+      "mrr": 1,
+      "precisionAt5": 0.2,
+      "duplicatePairs": 0,
+      "duplicateRate": 0,
+      "staleHits": 0,
+      "staleRate": null
+    },
+    "paraphrase": {
+      "queries": 12,
+      "recallAt1": 1,
+      "recallAt5": 1,
+      "mrr": 1,
+      "precisionAt5": 0.2,
+      "duplicatePairs": 0,
+      "duplicateRate": 0,
+      "staleHits": 0,
+      "staleRate": null
+    },
+    "russian": {
+      "queries": 12,
+      "recallAt1": 1,
+      "recallAt5": 1,
+      "mrr": 1,
+      "precisionAt5": 0.2,
+      "duplicatePairs": 0,
+      "duplicateRate": 0,
+      "staleHits": 0,
+      "staleRate": null
+    },
+    "chinese": {
+      "queries": 12,
+      "recallAt1": 1,
+      "recallAt5": 1,
+      "mrr": 1,
+      "precisionAt5": 0.2,
+      "duplicatePairs": 0,
+      "duplicateRate": 0,
+      "staleHits": 0,
+      "staleRate": null
+    },
+    "duplicate": {
+      "queries": 12,
+      "recallAt1": 0.5,
+      "recallAt5": 1,
+      "mrr": 1,
+      "precisionAt5": 0.4,
+      "duplicatePairs": 12,
+      "duplicateRate": 1,
+      "staleHits": 0,
+      "staleRate": null
+    },
+    "stale": {
+      "queries": 12,
+      "recallAt1": 0.833,
+      "recallAt5": 1,
+      "mrr": 0.903,
+      "precisionAt5": 0.2,
+      "duplicatePairs": 0,
+      "duplicateRate": 0,
+      "staleHits": 12,
+      "staleRate": 1
+    }
+  },
+  "latencyMs": {
+    "mean": 37.3,
+    "p95": 76.5
+  },
+  "averageResultChars": 208.7
+}
