@@ -14,6 +14,7 @@ import {
 } from '../lib/store.mjs';
 import { searchMemories, findNearDuplicates } from '../lib/search.mjs';
 import { listEpisodes, markEpisodesDistilled } from '../lib/episodes.mjs';
+import { profileStatus, saveProfile } from '../lib/profile.mjs';
 import { MEMORY_KINDS, MEMORY_STATUSES, LINK_RELATIONS } from '../lib/scope.mjs';
 
 let dbPromise = null;
@@ -233,6 +234,18 @@ async function memoryOutcome(args) {
   });
 }
 
+async function memoryProfile(args) {
+  const db = await database();
+  if (args.action === 'save') {
+    return saveProfile(db, {
+      user: args.user,
+      agent: args.agent,
+      workstyle: args.workstyle,
+    });
+  }
+  return profileStatus(db);
+}
+
 async function memoryProject() {
   const context = resolveContext({});
   const db = await database();
@@ -384,6 +397,7 @@ const HANDLERS = {
   memory_link: memoryLink,
   memory_stats: memoryStatsTool,
   memory_outcome: memoryOutcome,
+  memory_profile: memoryProfile,
   memory_project: memoryProject,
   memory_episodes: memoryEpisodes,
   memory_distilled: memoryDistilled,
@@ -559,6 +573,20 @@ export const TOOLS = [
         agent: { type: 'string', description: 'Optional source agent name.' },
       },
       required: ['id', 'outcome'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'memory_profile',
+    description: 'Read or save the personality snapshot: who the user is, who the agent is, and the working agreement. get returns the current sections and missing slots; save writes any provided sections as protected, pinned global memories. Use save after the onboarding questionnaire, and get when you need to recalibrate tone or autonomy.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        action: { type: 'string', enum: ['get', 'save'], description: 'get (default) reads the snapshot; save writes the provided sections.' },
+        user: { type: 'string', description: 'Who the user is: role, domain, expertise.' },
+        agent: { type: 'string', description: 'Who the agent is: name/persona and how the user addresses it.' },
+        workstyle: { type: 'string', description: 'Working agreement: language, tone, detail level, autonomy, priorities, things to avoid.' },
+      },
       additionalProperties: false,
     },
   },

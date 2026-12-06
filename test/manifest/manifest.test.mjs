@@ -65,7 +65,7 @@ test('declares commands and skill directories', () => {
   assert.equal(manifest.commands, './commands/');
   assert.equal(manifest.skills, './skills/');
   const commandFiles = fs.readdirSync(path.join(repoRoot, 'commands')).filter((name) => name.endsWith('.md'));
-  assert.equal(commandFiles.length, 7);
+  assert.equal(commandFiles.length, 8);
   for (const name of commandFiles) {
     const content = fs.readFileSync(path.join(repoRoot, 'commands', name), 'utf8');
     assert.ok(content.startsWith('---'));
@@ -82,9 +82,11 @@ test('memory_expand and audit tools are exposed', async () => {
   assert.equal(expand.inputSchema.properties.limit.maximum, 10000);
   assert.ok(!expand.inputSchema.properties.ids.maxItems);
 
-  for (const name of ['memory_injections', 'memory_consolidate', 'memory_outcome', 'memory_project', 'memory_storage']) {
+  for (const name of ['memory_injections', 'memory_consolidate', 'memory_outcome', 'memory_profile', 'memory_project', 'memory_storage']) {
     assert.ok(TOOLS.some((entry) => entry.name === name), `missing ${name}`);
   }
+  const profile = TOOLS.find((entry) => entry.name === 'memory_profile');
+  assert.deepEqual(profile.inputSchema.properties.action.enum, ['get', 'save']);
   const add = TOOLS.find((entry) => entry.name === 'memory_add');
   assert.ok(add.inputSchema.properties.key);
   assert.ok(add.inputSchema.properties.ttl_days);

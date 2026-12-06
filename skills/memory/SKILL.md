@@ -24,10 +24,12 @@ Use these workflows when the user asks what you remember, wants to correct a sto
 ## Learn
 
 1. After a task, record what worked with `memory_outcome(id, outcome="success")` and what misled you with `outcome="failure"`; include a short evidence note.
-2. When the user corrects you, `memory_search` for the wrong fact or rule, then `memory_update` it with `supersedes`; save the durable correction as `kind: "lesson"` or `"constraint"`.
-3. Save reusable workflows as `kind: "procedure"` with preconditions, steps and verification.
-4. Mark hard rules and important preferences `protected: true`; constraints are protected by default.
-5. Run `/echoes:reflect` after a task or session to review episodes, corrections and outcomes. Never invent evidence.
+2. When a `<memory_feedback purpose="failure-evidence">` block arrives, check the related IDs first. If one of them contributed to the failure, record `outcome="failure"`; if the failure taught a durable rule, save it as `kind: "lesson"`.
+3. When the user corrects you, `memory_search` for the wrong fact or rule, then `memory_update` it with `supersedes`; save the durable correction as `kind: "lesson"` or `"constraint"`.
+4. Save reusable workflows as `kind: "procedure"` with preconditions, steps and verification.
+5. Mark hard rules and important preferences `protected: true`; constraints are protected by default.
+6. Run `/echoes:reflect` after a task or session to review episodes, corrections and outcomes. Never invent evidence.
+7. Use `memory_profile` to read or update the personality snapshot (`profile.user`, `profile.agent`, `profile.workstyle`). It is global, pinned and protected; update it when the working agreement changes.
 
 ## Cleanup
 

@@ -3,6 +3,7 @@ import { openDatabase, storageStatus } from '../lib/db.mjs';
 import { loadConfig } from '../lib/config.mjs';
 import { projectIdentity, writeActiveProject } from '../lib/paths.mjs';
 import { buildSessionStartContext } from '../lib/inject.mjs';
+import { profileStatus, profileNudge } from '../lib/profile.mjs';
 
 async function readStdin() {
   let data = '';
@@ -67,6 +68,13 @@ try {
     if (failedCount > 0) {
       const nudge = `echoes: ${failedCount} memories have failure feedback; run /echoes:reflect to turn them into lessons.`;
       context = context ? `${context}\n\n${nudge}` : nudge;
+    }
+    if (status.configured && config.profileNudge) {
+      const profile = await profileStatus(db);
+      if (!profile.complete) {
+        const nudge = profileNudge(profile);
+        context = context ? `${context}\n\n${nudge}` : nudge;
+      }
     }
     await db.close();
   } catch (error) {

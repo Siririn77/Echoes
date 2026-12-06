@@ -35,7 +35,8 @@ function runNode(script, { args = [], input = '', env = {}, cwd = root } = {}) {
 }
 
 const { openDatabase } = await import('../lib/db.mjs');
-const { addMemory, recordOutcome, memoryStats } = await import('../lib/store.mjs');
+const { addMemory, recordOutcome, recordInjection, memoryStats } = await import('../lib/store.mjs');
+const { saveProfile } = await import('../lib/profile.mjs');
 const { searchMemories } = await import('../lib/search.mjs');
 const { projectIdFromCwd } = await import('../lib/paths.mjs');
 
@@ -211,6 +212,98 @@ await check('outcome learning protects rules and records feedback', async () => 
     await learning.close();
     fs.rmSync(dir, { recursive: true, force: true });
   }
+});
+
+await check('stop hook turns failure evidence into a memory nudge', async () => {
+  const transcript = path.join(home, 'failure-transcript.jsonl');
+  fs.writeFileSync(transcript, [
+    JSON.stringify({
+      type: 'context.append_message',
+      message: { role: 'user', origin: { kind: 'user' }, content: [{ type: 'text', text: 'run the memory tests' }] },
+    }),
+    JSON.stringify({
+      type: 'context.append_loop_event',
+      event: {
+        type: 'tool.result',
+        result: { isError: true, output: '---memories db---\nCommand failed with exit code: 2.' },
+      },
+    }),
+  ].join('\n') + '\n');
+
+  let lessonId;
+  const learning = await openDatabase();
+  try {
+    const lesson = (await addMemory(learning, {
+      body: 'The memories db command fails with exit code 2; run node --test instead.',
+      title: 'Memories db fails with exit code 2',
+      kind: 'lesson',
+      scope: 'global',
+      importance: 0.7,
+    })).memory;
+    lessonId = lesson.id;
+    await recordInjection(learning, {
+      sessionId: 'verify-stop',
+      reason: 'user_prompt',
+      ids: [lesson.id],
+      bytes: 40,
+    });
+  } finally {
+    await learning.close();
+  }
+
+  const payload = JSON.stringify({
+    session_id: 'verify-stop',
+    cwd: project,
+    transcript_path: transcript,
+  });
+  const first = runNode(path.join(root, 'hooks/stop.mjs'), {
+    env: { KIMI_CODE_HOME: home },
+    input: payload,
+  });
+  assert(first.status === 0, first.stderr);
+  const context = JSON.parse(first.stdout.trim()).hookSpecificOutput.additionalContext;
+  assert(context.includes('purpose="failure-evidence"'), 'missing failure feedback');
+  assert(context.includes('exit code 2'), 'missing exit signal');
+  assert(context.includes(lessonId), 'missing related memory');
+
+  const second = runNode(path.join(root, 'hooks/stop.mjs'), {
+    env: { KIMI_CODE_HOME: home },
+    input: payload,
+  });
+  assert(second.status === 0, second.stderr);
+  assert(second.stdout.trim() === '', 'duplicate nudge was not suppressed');
+});
+
+await check('profile snapshot saves and is injected at session start', async () => {
+  const profileDb = await openDatabase();
+  try {
+    const saved = await saveProfile(profileDb, {
+      user: 'Staff engineer who prefers Russian and direct answers.',
+      agent: 'Echoes, a concise assistant.',
+      workstyle: 'Act when safe; ask before destructive changes.',
+    });
+    assert(saved.complete, 'profile is incomplete');
+    assert(saved.saved.length === 3, 'profile saved the wrong number of sections');
+  } finally {
+    await profileDb.close();
+  }
+
+  const session = runNode(path.join(root, 'hooks/session-start.mjs'), {
+    env: { KIMI_CODE_HOME: home },
+    input: JSON.stringify({ session_id: 'verify-profile', cwd: project, source: 'startup' }),
+  });
+  assert(session.status === 0, session.stderr);
+  const context = JSON.parse(session.stdout.trim()).hookSpecificOutput.additionalContext;
+  assert(!context.includes('<memory_profile_required>'), 'profile nudge is still present');
+  assert(context.includes('Staff engineer who prefers Russian'), 'profile was not injected');
+
+  const cliProfile = runNode(path.join(root, 'bin/echoes.mjs'), {
+    args: ['profile', '--json'],
+    env: { KIMI_CODE_HOME: home },
+  });
+  assert(cliProfile.status === 0, cliProfile.stderr);
+  const snapshot = JSON.parse(cliProfile.stdout);
+  assert(snapshot.complete, 'CLI profile is incomplete');
 });
 
 await check('CLI stats reads the same database', () => {

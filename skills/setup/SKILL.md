@@ -61,6 +61,10 @@ node bin/echoes.mjs storage --json
 
 Both must report `ok: true` / `healthy: true`. Then start a new session or run `/reload`, because hooks and the MCP server are separate processes that read the config at startup.
 
+## Personality snapshot
+
+Once storage is ready, offer the profile questionnaire: run `/echoes:profile` or ask the six questions and save the answers with `memory_profile(action="save", user=…, agent=…, workstyle=…)`. The snapshot is stored as global, pinned, protected memories and injected at every session start. It is not storage configuration, so the user can fill it or update it later.
+
 ## Troubleshooting
 
 - `ECONNREFUSED` — wrong host/port or the server is down.

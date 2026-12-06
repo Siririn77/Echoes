@@ -16,6 +16,7 @@ import {
   importMemory,
 } from '../lib/store.mjs';
 import { searchMemories, findNearDuplicates } from '../lib/search.mjs';
+import { profileStatus } from '../lib/profile.mjs';
 import { runMaintenance, backupDatabase } from '../lib/maintenance.mjs';
 import {
   setupStorage,
@@ -255,6 +256,7 @@ function printSetupResult(result) {
   }
   write(`Config saved: ${result.configFile}`);
   write('Echoes storage is ready.');
+  write('Next: run /echoes:profile to record who you are and how the agent should work with you.');
 }
 
 async function setupCommand() {
@@ -330,6 +332,7 @@ Usage:
   echoes edit <id> [--title T] [--content C] [--kind K] [--importance N] [--pinned|--no-pinned] [--status S]
   echoes delete <id> [--hard]
   echoes stats [--json]
+  echoes profile [--json]
   echoes outcome <id> --success|--failure [--note N] [--json]
   echoes export [file] [--file F]
   echoes import <file.jsonl>
@@ -485,6 +488,21 @@ libSQL/Turso examples:
         const result = await deleteMemory(db, id, { hard: Boolean(flags.hard) });
         if (flags.json) printJson(result);
         else process.stdout.write(`deleted ${result.id}${result.hard ? ' (hard)' : ''}\n`);
+        return;
+      }
+
+      case 'profile': {
+        const profile = await profileStatus(db);
+        if (flags.json) printJson(profile);
+        else {
+          if (profile.complete) write('Profile is complete.');
+          else write(`Profile is incomplete; missing: ${profile.missing.join(', ')}`);
+          for (const section of profile.sections) {
+            write('');
+            write(`${section.slot} — ${section.title}`);
+            write(section.body || '(not set)');
+          }
+        }
         return;
       }
 

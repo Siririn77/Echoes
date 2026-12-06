@@ -1,4 +1,3 @@
-import fs from 'node:fs';
 import { openDatabase } from '../lib/db.mjs';
 import { loadConfig } from '../lib/config.mjs';
 import { projectIdFromCwd } from '../lib/paths.mjs';
@@ -6,6 +5,15 @@ import { recordEpisode } from '../lib/episodes.mjs';
 import { addMemory } from '../lib/store.mjs';
 import { findSimilarMemories } from '../lib/search.mjs';
 import { extractCandidates } from '../lib/extract.mjs';
+import { readTranscriptTail, parseTranscript, lastUserPrompt } from '../lib/transcript.mjs';
+import {
+  collectFailureSignals,
+  findRepeatedPrompt,
+  relatedMemories,
+  feedbackHash,
+  claimFeedback,
+  buildFailureFeedback,
+} from '../lib/evidence.mjs';
 
 async function readStdin() {
   let data = '';
@@ -13,33 +21,14 @@ async function readStdin() {
   return data;
 }
 
-function lastUserPrompt(file) {
+function readEntries(transcriptPath) {
+  if (!transcriptPath) return [];
   try {
-    const stat = fs.statSync(file);
-    const size = Math.min(stat.size, 200000);
-    if (size === 0) return null;
-    const buffer = Buffer.alloc(size);
-    const fd = fs.openSync(file, 'r');
-    fs.readSync(fd, buffer, 0, size, Math.max(0, stat.size - size));
-    fs.closeSync(fd);
-
-    const lines = buffer.toString('utf8').split('\n').filter(Boolean);
-    for (let index = lines.length - 1; index >= 0; index -= 1) {
-      try {
-        const entry = JSON.parse(lines[index]);
-        const role = entry.role || entry.message?.role || entry.type;
-        if (role !== 'user') continue;
-        const content = entry.content ?? entry.message?.content ?? entry.text;
-        const text = typeof content === 'string'
-          ? content
-          : Array.isArray(content)
-            ? content.map((part) => (typeof part === 'string' ? part : part?.text || '')).join(' ')
-            : '';
-        if (text.trim()) return text.trim().slice(0, 4000);
-      } catch {}
-    }
-  } catch {}
-  return null;
+    const raw = readTranscriptTail(transcriptPath);
+    return raw ? parseTranscript(raw) : [];
+  } catch {
+    return [];
+  }
 }
 
 try {
@@ -51,10 +40,12 @@ try {
 
   const sessionId = payload.session_id || payload.sessionId || null;
   const turnId = payload.turn_id || null;
-  const userPrompt = lastUserPrompt(transcriptPath);
+  const entries = readEntries(transcriptPath);
+  const current = lastUserPrompt(entries);
+  const userPrompt = current?.text ?? null;
 
   const db = await openDatabase();
-  await recordEpisode(db, {
+  const { episode } = await recordEpisode(db, {
     sessionId,
     turnId,
     projectId,
@@ -93,7 +84,51 @@ try {
       });
     }
   }
+
+  let feedback = null;
+  if (config.evidenceNudge && !payload.stop_hook_active) {
+    let turnTools;
+    if (current) {
+      turnTools = entries.filter((entry) => entry.kind === 'tool' && entry.index > current.index);
+    } else {
+      const lastTurn = [...entries].reverse()
+        .find((entry) => entry.kind === 'tool' && entry.turnId != null)?.turnId;
+      turnTools = lastTurn != null
+        ? entries.filter((entry) => entry.kind === 'tool' && entry.turnId === lastTurn)
+        : entries.filter((entry) => entry.kind === 'tool');
+    }
+    const { signals, more } = collectFailureSignals(turnTools);
+    const sessionPrompts = sessionId
+      ? (await db.prepare(`SELECT user_prompt FROM episodes
+          WHERE session_id = ? AND user_prompt IS NOT NULL AND id != ?
+          ORDER BY created_at DESC LIMIT 20`).all(sessionId, episode?.id ?? '')).map((row) => row.user_prompt)
+      : [];
+    const previous = [...new Set([
+      ...sessionPrompts,
+      ...entries
+        .filter((entry) => entry.kind === 'user' && entry !== current)
+        .map((entry) => entry.text),
+    ])];
+    const repeated = findRepeatedPrompt(userPrompt, previous);
+
+    if (signals.length > 0 || repeated) {
+      const evidenceText = [
+        signals.map((signal) => signal.summary).join(' '),
+        repeated?.text ?? '',
+      ].filter(Boolean).join(' ');
+      const related = await relatedMemories(db, { sessionId, evidenceText });
+      const hash = feedbackHash({ sessionId, signals, repeated, related });
+      if (await claimFeedback(db, sessionId, hash)) {
+        feedback = buildFailureFeedback({ signals, more, repeated, related });
+      }
+    }
+  }
+
   await db.close();
+
+  if (feedback) {
+    process.stdout.write(`${JSON.stringify({ hookSpecificOutput: { additionalContext: feedback } })}\n`);
+  }
 } catch (error) {
   console.error(`[echoes] stop hook failed: ${error.message}`);
 }

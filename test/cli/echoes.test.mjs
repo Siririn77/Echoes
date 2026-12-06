@@ -43,6 +43,14 @@ test('edit updates the title', () => {
   assert.equal(JSON.parse(result.stdout).memory.title, 'Package manager: pnpm');
 });
 
+test('profile reports an incomplete snapshot', () => {
+  const result = cli(['profile', '--json']);
+  assert.equal(result.status, 0, result.stderr);
+  const profile = JSON.parse(result.stdout);
+  assert.equal(profile.complete, false);
+  assert.deepEqual(profile.missing, ['profile.user', 'profile.agent', 'profile.workstyle']);
+});
+
 test('stats reports counts', () => {
   const result = cli(['stats', '--json']);
   assert.equal(result.status, 0, result.stderr);

@@ -214,9 +214,22 @@ Echoes can learn from results without a background daemon or an external model c
 - **`kind: "procedure"`** stores reusable workflows with preconditions, steps and verification; repeated successes promote them toward main memory.
 - **`protected: true`** keeps hard rules and important preferences from being decayed or archived. Constraints are protected by default; important preferences can be protected explicitly.
 - **`UserPromptSubmit`** detects correction phrasing in Russian, English and Chinese and injects a `<memory_feedback>` block. The local model decides which memory to update.
+- **`Stop`** scans the end of the transcript for deterministic failure evidence: non-zero exit codes, failing test summaries, stack traces, npm errors and repeated user requests. When it finds any, it injects a `<memory_feedback purpose="failure-evidence">` block naming the signals and the session's related memories, and suppresses duplicates with a session-scoped hash. It never decides the outcome itself: the agent records it with `memory_outcome`.
 - **`/echoes:reflect`** reviews recent episodes, corrections and outcomes, updates or supersedes the wrong entries, saves lessons and procedures, and marks episodes distilled.
 
 Session start adds a nudge when memories have recorded failures, so unresolved feedback does not disappear. Maintenance protects rules, promotes proven lessons/procedures, and never auto-supersedes protected entries during consolidation.
+
+## Personality snapshot
+
+On the first session after storage is configured, `SessionStart` emits `<memory_profile_required>` until the snapshot is complete. Run `/echoes:profile` (or answer the nudge) to record:
+
+- **Who you are** — role, domain, expertise.
+- **Who the agent is** — name/persona and how you address it.
+- **Working agreement** — language, tone, detail level, autonomy, priorities and hard no-gos.
+
+The answers are synthesized into three concise sections and saved as global, pinned, protected memories with slot keys `profile.user`, `profile.agent` and `profile.workstyle`. Because they are main memories, the snapshot is injected in full at every session start. Saving again replaces the slot in place, so the profile does not accumulate duplicates.
+
+Use `memory_profile` to read (`action="get"`, the default) or update (`action="save"`) the snapshot from an agent, and `echoes profile [--json]` to inspect it from the CLI. Set `profileNudge: false` in `config.json` to stop the session-start reminder.
 
 ## Project scopes
 
@@ -246,7 +259,7 @@ Simplified and traditional Chinese are stored and searched as written; cross-scr
 
 ## Tools
 
-`memory_add`, `memory_update`, `memory_delete`, `memory_search`, `memory_get`, `memory_expand`, `memory_list`, `memory_link`, `memory_stats`, `memory_outcome`, `memory_project`, `memory_storage`, `memory_episodes`, `memory_distilled`, `memory_export`, `memory_injections`, `memory_consolidate`.
+`memory_add`, `memory_update`, `memory_delete`, `memory_search`, `memory_get`, `memory_expand`, `memory_list`, `memory_link`, `memory_stats`, `memory_outcome`, `memory_profile`, `memory_project`, `memory_storage`, `memory_episodes`, `memory_distilled`, `memory_export`, `memory_injections`, `memory_consolidate`.
 
 ## CLI
 
@@ -254,7 +267,7 @@ Simplified and traditional Chinese are stored and searched as written; cross-scr
 echoes setup [--driver …] [--url …] [--host …] [--port …] [--database …] [--user …] [--password …] [--token …] [--ssl] [--migrate] [--json]
 echoes setup --status|--check [--json]
 echoes storage [--json]
-echoes list|search|get|add|edit|delete|stats|outcome|export|import|log|injections|consolidate|backup|maintain|vacuum
+echoes list|search|get|add|edit|delete|stats|profile|outcome|export|import|log|injections|consolidate|backup|maintain|vacuum
 echoes outcome <id> --success|--failure [--note N]
 ```
 
@@ -278,5 +291,5 @@ npm run test:remote
 - CockroachDB and YugabyteDB are supported through the PostgreSQL adapter; schema initialisation skips advisory locks and partial unique indexes when the engine does not provide them. Validate your version with the env-gated remote tests.
 - `memory_export` and `memory_import` work across backends, so JSONL is the portable migration path.
 - Secrets are redacted before insertion. Never store credentials in memory entries.
-- Outcome learning is local and agent-driven: hooks only detect signals and inject instructions; reflection and consolidation happen through the `memory_*` tools and `/echoes:reflect`, not through silent LLM calls.
+- Outcome learning is local and agent-driven: hooks only detect signals and inject instructions; reflection and consolidation happen through the `memory_*` tools and `/echoes:reflect`, not through silent LLM calls. Failure detection is heuristic: it reads structured tool errors, exit codes, test summaries and repeated prompts, so an unusual failure can be missed and an unrelated failure can still be surfaced. The agent decides what to record.
 - The SQLite driver is marked experimental by Node; the warning on stderr is expected.

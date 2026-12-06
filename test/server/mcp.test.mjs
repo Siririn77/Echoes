@@ -72,7 +72,7 @@ test('initialize negotiates a supported protocol', async () => {
 test('tools/list exposes the memory tool surface', async () => {
   const { tools } = await client.request('tools/list', {});
   const names = tools.map((tool) => tool.name);
-  for (const name of ['memory_add', 'memory_update', 'memory_delete', 'memory_search', 'memory_get', 'memory_list', 'memory_stats', 'memory_outcome', 'memory_episodes', 'memory_distilled', 'memory_export']) {
+  for (const name of ['memory_add', 'memory_update', 'memory_delete', 'memory_search', 'memory_get', 'memory_list', 'memory_stats', 'memory_outcome', 'memory_profile', 'memory_episodes', 'memory_distilled', 'memory_export']) {
     assert.ok(names.includes(name), `missing ${name}`);
   }
 });
@@ -253,6 +253,21 @@ test('memory_project reports the detected project and scope counts', async () =>
   assert.equal(typeof project.projectMemories, 'number');
   assert.equal(typeof project.globalMemories, 'number');
   assert.equal(project.scope, `project:${project.projectId}`);
+});
+
+test('memory_profile saves and reads the personality snapshot', async () => {
+  const saved = await client.callTool('memory_profile', {
+    action: 'save',
+    user: 'Staff backend engineer.',
+    agent: 'Echoes, concise.',
+    workstyle: 'Russian, act when safe.',
+  });
+  assert.equal(saved.complete, true);
+  assert.equal(saved.saved.length, 3);
+
+  const got = await client.callTool('memory_profile', {});
+  assert.equal(got.complete, true);
+  assert.equal(got.sections.find((section) => section.slot === 'profile.user').body, 'Staff backend engineer.');
 });
 
 test('unknown tools return a tool error, not a crash', async () => {

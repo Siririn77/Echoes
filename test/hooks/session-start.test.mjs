@@ -74,7 +74,7 @@ test('session-start asks the agent to configure storage on a fresh install', () 
   assert.ok(context.includes('setup'));
 });
 
-test('session-start emits nothing for an empty configured database', () => {
+test('session-start asks for the profile on an empty configured database', () => {
   const emptyHome = tempDir();
   fs.mkdirSync(path.join(emptyHome, 'memory'), { recursive: true });
   fs.writeFileSync(
@@ -86,7 +86,9 @@ test('session-start emits nothing for an empty configured database', () => {
     input: JSON.stringify({ session_id: 's2', cwd: projectDir, source: 'startup' }),
   });
   assert.equal(result.status, 0);
-  assert.equal(result.stdout.trim(), '');
+  const context = JSON.parse(result.stdout.trim()).hookSpecificOutput.additionalContext;
+  assert.match(context, /<memory_profile_required>/);
+  assert.match(context, /Who are you\?/);
 });
 
 test('session-start nudges reflection after failure feedback', async () => {
@@ -110,6 +112,29 @@ test('session-start nudges reflection after failure feedback', async () => {
   const context = JSON.parse(result.stdout.trim()).hookSpecificOutput.additionalContext;
   assert.match(context, /failure feedback/);
   assert.match(context, /echoes:reflect/);
+});
+
+test('session-start stops nudging once the profile is complete', async () => {
+  const { saveProfile } = await import('../../lib/profile.mjs');
+  const profileDb = await openDatabase();
+  try {
+    await saveProfile(profileDb, {
+      user: 'Staff backend engineer focused on Node.js.',
+      agent: 'Echoes, a concise assistant.',
+      workstyle: 'Russian, structured answers, act when safe.',
+    });
+  } finally {
+    await profileDb.close();
+  }
+
+  const result = runNode(path.join(repoRoot, 'hooks/session-start.mjs'), {
+    env: { KIMI_CODE_HOME: home },
+    input: JSON.stringify({ session_id: 's5', cwd: projectDir, source: 'startup' }),
+  });
+  assert.equal(result.status, 0);
+  const context = JSON.parse(result.stdout.trim()).hookSpecificOutput.additionalContext;
+  assert.doesNotMatch(context, /<memory_profile_required>/);
+  assert.ok(context.includes('Staff backend engineer focused on Node.js.'));
 });
 
 test('session-start fails open on malformed input', () => {
