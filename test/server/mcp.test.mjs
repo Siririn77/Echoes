@@ -72,7 +72,7 @@ test('initialize negotiates a supported protocol', async () => {
 test('tools/list exposes the memory tool surface', async () => {
   const { tools } = await client.request('tools/list', {});
   const names = tools.map((tool) => tool.name);
-  for (const name of ['memory_add', 'memory_update', 'memory_delete', 'memory_search', 'memory_get', 'memory_list', 'memory_stats', 'memory_outcome', 'memory_profile', 'memory_episodes', 'memory_distilled', 'memory_export']) {
+  for (const name of ['memory_add', 'memory_update', 'memory_delete', 'memory_search', 'memory_get', 'memory_list', 'memory_stats', 'memory_outcome', 'memory_profile', 'memory_handoff', 'memory_conflicts', 'memory_episodes', 'memory_distilled', 'memory_export']) {
     assert.ok(names.includes(name), `missing ${name}`);
   }
 });
@@ -268,6 +268,44 @@ test('memory_profile saves and reads the personality snapshot', async () => {
   const got = await client.callTool('memory_profile', {});
   assert.equal(got.complete, true);
   assert.equal(got.sections.find((section) => section.slot === 'profile.user').body, 'Staff backend engineer.');
+});
+
+test('memory_handoff saves, reads and clears the project handoff', async () => {
+  const saved = await client.callTool('memory_handoff', {
+    action: 'save',
+    goal: 'Finish the handoff feature.',
+    next: 'Run the full test suite.',
+  });
+  assert.equal(saved.memory.key, 'session.handoff');
+  assert.equal(saved.memory.scope.startsWith('project:'), true);
+
+  const got = await client.callTool('memory_handoff', {});
+  assert.equal(got.memory.id, saved.memory.id);
+  assert.equal(got.stale, false);
+
+  const cleared = await client.callTool('memory_handoff', { action: 'clear' });
+  assert.equal(cleared.cleared, true);
+});
+
+test('memory_conflicts finds opposite-polarity memories', async () => {
+  const positive = await client.callTool('memory_add', {
+    content: 'Use pnpm for package management.',
+    title: 'Use pnpm',
+    scope: 'global',
+    importance: 0.8,
+  });
+  const negative = await client.callTool('memory_add', {
+    content: 'Never use pnpm for package management.',
+    title: 'Do not use pnpm',
+    scope: 'global',
+    importance: 0.8,
+  });
+
+  const report = await client.callTool('memory_conflicts', { threshold: 0.4 });
+  assert.ok(report.possible.some((pair) => (
+    (pair.a.id === positive.memory.id && pair.b.id === negative.memory.id)
+    || (pair.a.id === negative.memory.id && pair.b.id === positive.memory.id)
+  )));
 });
 
 test('unknown tools return a tool error, not a crash', async () => {

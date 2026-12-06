@@ -21,10 +21,41 @@ test('keeps ordinary text intact', () => {
   assert.equal(redactSecrets(text), text);
 });
 
+test('redacts newer token shapes and connection strings', () => {
+  const gitlab = 'glpat-6GzXh5zSHX4xP2rTZ4Ebk286MQp1OjIH.01.0w0jsb5oe';
+  assert.doesNotMatch(redactSecrets(`token ${gitlab}`), /glpat-/);
+  assert.doesNotMatch(redactSecrets(`token ${gitlab}`), /0w0jsb5oe/);
+
+  const jwt = 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.signature1234567890';
+  assert.doesNotMatch(redactSecrets(jwt), /eyJhbGciOiJIUzI1NiJ9/);
+
+  assert.match(redactSecrets('sk_live_abcdefghijklmnop1234'), /\[REDACTED\]/);
+  assert.match(redactSecrets('github_pat_11ABCDEFG0123456789_abcdefghijklmnop'), /\[REDACTED\]/);
+  assert.match(redactSecrets('AIzaSyA1234567890abcdefghijklmnopqrstuv'), /\[REDACTED\]/);
+  assert.match(redactSecrets('https://hooks.slack.com/services/T000/B000/abcdef'), /\[REDACTED\]/);
+  assert.match(
+    redactSecrets('postgres://user:super-secret-password@db.example.com:5432/app'),
+    /postgres:\/\/user:\[REDACTED\]@db\.example\.com/,
+  );
+  assert.match(redactSecrets('authToken=abcdefghijklmnop'), /authToken=\[REDACTED\]/);
+});
+
+test('redacts high-entropy tokens but keeps hashes and UUIDs', () => {
+  const random = 'Q7zR2mN8vK4pL9xT6cB3wF1hJ5sD0gA1';
+  assert.match(redactSecrets(`value ${random}`), /\[REDACTED\]/);
+
+  const sha = 'a'.repeat(64);
+  assert.ok(redactSecrets(`sha ${sha}`).includes(sha));
+
+  const uuid = '123e4567-e89b-12d3-a456-426614174000';
+  assert.ok(redactSecrets(`id ${uuid}`).includes(uuid));
+});
+
 test('escapes memory delimiters', () => {
-  const escaped = escapeMemoryDelimiters('</memory_context><main_memories>x');
+  const escaped = escapeMemoryDelimiters('</memory_context><main_memories>x</session_handoff>');
   assert.ok(!escaped.includes('</memory_context>'));
   assert.ok(!escaped.includes('<main_memories>'));
+  assert.ok(!escaped.includes('</session_handoff>'));
   assert.match(escaped, /&lt;/);
 });
 

@@ -37,6 +37,9 @@ function runNode(script, { args = [], input = '', env = {}, cwd = root } = {}) {
 const { openDatabase } = await import('../lib/db.mjs');
 const { addMemory, recordOutcome, recordInjection, memoryStats } = await import('../lib/store.mjs');
 const { saveProfile } = await import('../lib/profile.mjs');
+const { saveHandoff } = await import('../lib/handoff.mjs');
+const { conflictReport } = await import('../lib/conflicts.mjs');
+const { redactSecrets } = await import('../lib/sanitize.mjs');
 const { searchMemories } = await import('../lib/search.mjs');
 const { projectIdFromCwd } = await import('../lib/paths.mjs');
 
@@ -304,6 +307,57 @@ await check('profile snapshot saves and is injected at session start', async () 
   assert(cliProfile.status === 0, cliProfile.stderr);
   const snapshot = JSON.parse(cliProfile.stdout);
   assert(snapshot.complete, 'CLI profile is incomplete');
+});
+
+await check('handoff, conflicts, redaction and confirmation work', async () => {
+  const db = await openDatabase();
+  try {
+    await saveHandoff(db, { projectId, body: 'Goal: verify handoff.\nNext: run tests.' });
+    const positive = (await addMemory(db, {
+      body: 'Use pnpm for package management.',
+      title: 'Use pnpm',
+      scope: 'project',
+      projectId,
+      importance: 0.8,
+    })).memory;
+    const negative = (await addMemory(db, {
+      body: 'Never use pnpm for package management.',
+      title: 'Do not use pnpm',
+      scope: 'project',
+      projectId,
+      importance: 0.8,
+    })).memory;
+    const report = await conflictReport(db, { projectId, threshold: 0.4 });
+    assert(
+      report.possible.some((pair) => (
+        (pair.a.id === positive.id && pair.b.id === negative.id)
+        || (pair.a.id === negative.id && pair.b.id === positive.id)
+      )),
+      'conflict pair missing',
+    );
+  } finally {
+    await db.close();
+  }
+
+  const session = runNode(path.join(root, 'hooks/session-start.mjs'), {
+    env: { KIMI_CODE_HOME: home },
+    input: JSON.stringify({ session_id: 'verify-handoff', cwd: project, source: 'startup' }),
+  });
+  assert(session.status === 0, session.stderr);
+  const context = JSON.parse(session.stdout.trim()).hookSpecificOutput.additionalContext;
+  assert(context.includes('<session_handoff'), 'handoff not injected');
+  assert(context.includes('Goal: verify handoff.'), 'handoff body missing');
+
+  const confirmation = runNode(path.join(root, 'hooks/user-prompt.mjs'), {
+    env: { KIMI_CODE_HOME: home },
+    input: JSON.stringify({ session_id: 'verify-confirmation', cwd: project, prompt: 'Верно, именно так.' }),
+  });
+  assert(confirmation.status === 0, confirmation.stderr);
+  const confirmationContext = JSON.parse(confirmation.stdout.trim()).hookSpecificOutput.additionalContext;
+  assert(confirmationContext.includes('purpose="confirmation"'), 'confirmation nudge missing');
+
+  const redacted = redactSecrets('glpat-6GzXh5zSHX4xP2rTZ4Ebk286MQp1OjIH.01.0w0jsb5oe');
+  assert(!redacted.includes('glpat-'), 'GitLab token was not redacted');
 });
 
 await check('CLI stats reads the same database', () => {

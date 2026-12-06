@@ -64,6 +64,28 @@ test('corrections inject a memory feedback nudge', () => {
   assert.match(context, /protected=true/);
 });
 
+test('confirmations inject a success nudge', () => {
+  const result = runNode(path.join(repoRoot, 'hooks/user-prompt.mjs'), {
+    env: { KIMI_CODE_HOME: home },
+    input: JSON.stringify({ session_id: 's1', cwd: projectDir, prompt: 'Верно, именно так.' }),
+  });
+  assert.equal(result.status, 0);
+  const context = JSON.parse(result.stdout.trim()).hookSpecificOutput.additionalContext;
+  assert.match(context, /purpose="confirmation"/);
+  assert.match(context, /outcome="success"/);
+});
+
+test('corrections win over confirmations', () => {
+  const result = runNode(path.join(repoRoot, 'hooks/user-prompt.mjs'), {
+    env: { KIMI_CODE_HOME: home },
+    input: JSON.stringify({ session_id: 's1', cwd: projectDir, prompt: 'Верно, но нет — используй pnpm вместо npm' }),
+  });
+  assert.equal(result.status, 0);
+  const context = JSON.parse(result.stdout.trim()).hookSpecificOutput.additionalContext;
+  assert.match(context, /purpose="correction"/);
+  assert.doesNotMatch(context, /purpose="confirmation"/);
+});
+
 test('malformed input fails open', () => {
   const result = runNode(path.join(repoRoot, 'hooks/user-prompt.mjs'), {
     env: { KIMI_CODE_HOME: home },

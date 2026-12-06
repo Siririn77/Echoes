@@ -32,6 +32,8 @@ lib/feedback.mjs        RU/EN/ZH correction detection for the prompt hook
 lib/transcript.mjs      Kimi/Claude transcript tail parser; ignores injection messages
 lib/evidence.mjs        deterministic failure signals, repeated prompts, nudge dedup
 lib/profile.mjs         personality snapshot slots, save/read helpers, session nudge
+lib/handoff.mjs         project session handoff slot, TTL/stale, compose/clear
+lib/conflicts.mjs       contradiction pairs, explicit links and review report
 lib/episodes.mjs        raw session episode capture and distillation markers
 lib/maintenance.mjs     expiry, decay, archive, dedupe, backups, prune
 lib/paths.mjs           home dir, SQLite/config paths, git project identity
@@ -63,7 +65,9 @@ kimi.plugin.json        plugin manifest: hooks, MCP server, locales, interface
 - **Outcome learning is agent-driven and local.** `recordOutcome` tracks `success_count`/`failure_count`, adjusts confidence and (for non-protected, non-pinned rows) importance, and appends `outcome_*` events. `protected` rows skip decay, archival and automatic consolidation. Durable corrections use `kind: 'lesson'`; reusable workflows use `kind: 'procedure'`; hooks only detect signals and inject `<memory_feedback>` or reflection nudges. `lib/feedback.mjs` catches correction phrasing, while `lib/evidence.mjs` turns structured tool errors, exit codes, failing test summaries and repeated prompts into a failure-evidence nudge, deduplicated per session by hash in `meta`. Reflection itself runs through `/echoes:reflect`, not a background daemon.
 
 - **Personality snapshot.** Profile sections are global memories with slot keys `profile.user`, `profile.agent` and `profile.workstyle`, saved through `lib/profile.mjs` (`saveProfile`) with `pinned`, `protected`, importance 0.95 and `trust: user`. `profileStatus` reports missing sections; `SessionStart` emits `<memory_profile_required>` while incomplete unless `profileNudge` is false. Read and save through the `memory_profile` tool; do not hand-build the slot keys.
-## Conventions
+- **Session handoff.** `lib/handoff.mjs` owns the project-scoped `session.handoff` slot: TTL, staleness, compose/clear. `buildSessionStartContext` injects it as `<session_handoff>` before main memories and excludes it from the normal secondary list. Save through `memory_handoff`; never duplicate the slot.
+- **Contradictions.** `lib/conflicts.mjs` reports explicit `contradicts` links and possible opposite-polarity pairs. Resolution is explicit: `memory_update` with `supersedes`, or `memory_link(..., "contradicts")`; protected rules require user confirmation.
+- **Confirmation and redaction.** `lib/feedback.mjs` detects confirmation phrases alongside corrections; `lib/sanitize.mjs` covers token families and a conservative entropy check. Add new secret shapes with tests.## Conventions
 
 - ESM only (`type: module`), Node >= 22.5. Use `node:` built-ins; no third-party packages except the three database drivers (`@libsql/client`, `pg`, `mysql2`).
 - Style matches the existing code: single quotes, semicolons, 2-space indent, private helpers above exports, early returns, `clamp`/`safeJson` helpers rather than new abstractions.
@@ -76,7 +80,7 @@ kimi.plugin.json        plugin manifest: hooks, MCP server, locales, interface
 - Tests import modules after setting `process.env.KIMI_CODE_HOME` (or `ECHOES_HOME`) to a fresh temp dir. Paths are resolved at call/import time, so never reuse a shared home across tests.
 - Use `test/*/*.test.mjs` naming and `node:test` + `node:assert/strict`. `scripts/test-helpers.mjs` provides `tempDir`, `runNode`, `readJsonl`.
 - Hook tests spawn the real script with JSON on stdin; MCP tests feed newline-delimited requests to `server/mcp.mjs`; CLI tests use `runNode`. `test/hooks/stop.test.mjs` exercises transcript parsing, failure evidence and nudge dedup end to end.
-- `test/manifest/manifest.test.mjs` pins the exact hook order, eight command files, locale requirements, `memory_expand` limits, the 32 KiB `SYSTEM.md` cap and the profile tool. Update it when the manifest surface intentionally changes.
+- `test/manifest/manifest.test.mjs` pins the exact hook order, ten command files, locale requirements, `memory_expand` limits, the 32 KiB `SYSTEM.md` cap and the profile/handoff/conflicts tools. Update it when the manifest surface intentionally changes.
 - Run `npm test` and `npm run verify` before declaring a change done. Remote adapter changes need `npm run test:remote` (skips without Docker; `ECHOES_TEST_PG_URL`, `ECHOES_TEST_MYSQL_URL`, `ECHOES_TEST_MARIADB_URL`, `ECHOES_TEST_LIBSQL_URL` + `ECHOES_TEST_LIBSQL_TOKEN`, `ECHOES_TEST_COCKROACH_URL`, `ECHOES_TEST_YUGABYTE_URL` point at existing servers). Local libSQL `file:` is covered by `npm test`.
 
 ## Configuration and safety

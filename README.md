@@ -203,7 +203,9 @@ M:ab12cd34ef — Deployment uses Docker Compose in /srv/app
 </memory_context>
 ```
 
-Before each user prompt, request-relevant entries may be injected as `M:<id> — description · scope` lines only. When the prompt looks like a correction, the hook adds a `<memory_feedback>` block asking the agent to fix the wrong memory and record the outcome.
+Before each user prompt, request-relevant entries may be injected as `M:<id> — description · scope` lines only. When the prompt looks like a correction, the hook adds a `<memory_feedback>` block asking the agent to fix the wrong memory and record the outcome. When it looks like a confirmation, the hook asks the agent to record a success outcome instead.
+
+If a project handoff exists, a `<session_handoff>` block is injected before `<main_memories>`. It is working state from the previous session, not a durable fact; a `stale="true"` attribute means it should be verified.
 
 ## Learning from outcomes
 
@@ -230,6 +232,17 @@ On the first session after storage is configured, `SessionStart` emits `<memory_
 The answers are synthesized into three concise sections and saved as global, pinned, protected memories with slot keys `profile.user`, `profile.agent` and `profile.workstyle`. Because they are main memories, the snapshot is injected in full at every session start. Saving again replaces the slot in place, so the profile does not accumulate duplicates.
 
 Use `memory_profile` to read (`action="get"`, the default) or update (`action="save"`) the snapshot from an agent, and `echoes profile [--json]` to inspect it from the CLI. Set `profileNudge: false` in `config.json` to stop the session-start reminder.
+
+## Session handoff
+
+At the end of a task, `/echoes:handoff` (or `memory_handoff(action="save", …)`) stores a compact project handoff: goal, done, next, blockers and notes. It is a project-scoped `session.handoff` slot with a 14-day TTL (`handoffTtlDays`). `SessionStart` injects it before main memories as `<session_handoff>`; after `handoffStaleDays` (3 by default) it is marked `stale="true"` and should be verified. `memory_handoff(action="clear")` removes it when the task is done.
+## Contradiction review
+
+`memory_add` and `memory_update` return `possible_conflict` warnings. `memory_conflicts` (or `echoes conflicts`) lists those warnings plus explicit `contradicts` links, using polarity detection and character-gram similarity over active project and global memories. Resolve with `memory_update(id, supersedes=[old])` or `memory_link(…, "contradicts")`; protected rules require the user's confirmation. `/echoes:conflicts` walks through the review.
+
+## Confirmation feedback
+
+A confirmation phrase ("верно", "exactly", "正确", …) triggers `<memory_feedback purpose="confirmation">`, which asks the agent to record `memory_outcome(success)` for the memory that helped. Correction phrases take precedence when both appear.
 
 ## Project scopes
 
@@ -259,7 +272,7 @@ Simplified and traditional Chinese are stored and searched as written; cross-scr
 
 ## Tools
 
-`memory_add`, `memory_update`, `memory_delete`, `memory_search`, `memory_get`, `memory_expand`, `memory_list`, `memory_link`, `memory_stats`, `memory_outcome`, `memory_profile`, `memory_project`, `memory_storage`, `memory_episodes`, `memory_distilled`, `memory_export`, `memory_injections`, `memory_consolidate`.
+`memory_add`, `memory_update`, `memory_delete`, `memory_search`, `memory_get`, `memory_expand`, `memory_list`, `memory_link`, `memory_stats`, `memory_outcome`, `memory_profile`, `memory_handoff`, `memory_conflicts`, `memory_project`, `memory_storage`, `memory_episodes`, `memory_distilled`, `memory_export`, `memory_injections`, `memory_consolidate`.
 
 ## CLI
 
@@ -267,7 +280,7 @@ Simplified and traditional Chinese are stored and searched as written; cross-scr
 echoes setup [--driver …] [--url …] [--host …] [--port …] [--database …] [--user …] [--password …] [--token …] [--ssl] [--migrate] [--json]
 echoes setup --status|--check [--json]
 echoes storage [--json]
-echoes list|search|get|add|edit|delete|stats|profile|outcome|export|import|log|injections|consolidate|backup|maintain|vacuum
+echoes list|search|get|add|edit|delete|stats|profile|handoff|conflicts|outcome|export|import|log|injections|consolidate|backup|maintain|vacuum
 echoes outcome <id> --success|--failure [--note N]
 ```
 
@@ -290,6 +303,9 @@ npm run test:remote
 - libSQL FTS5 depends on the host. When it is unavailable, search falls back to the same `LIKE` + character-gram path used by other remote backends.
 - CockroachDB and YugabyteDB are supported through the PostgreSQL adapter; schema initialisation skips advisory locks and partial unique indexes when the engine does not provide them. Validate your version with the env-gated remote tests.
 - `memory_export` and `memory_import` work across backends, so JSONL is the portable migration path.
-- Secrets are redacted before insertion. Never store credentials in memory entries.
+- Secrets are redacted before insertion: PEM keys, GitLab/GitHub/Slack/Stripe/Google/AWS tokens, JWTs, bearer tokens, connection-string passwords and a conservative high-entropy check. Detection is heuristic; never store credentials intentionally.
+- Contradiction detection is heuristic: it compares polarity and character-gram similarity, so it can flag a false pair or miss a subtle one. Review before superseding; protected rules always require the user's confirmation.
+- A session handoff is working state with a TTL, not a durable fact. It is marked `stale="true"` after `handoffStaleDays` and should be verified before use.
+- Confirmation detection is phrase-based; a correction phrase takes precedence when both appear.
 - Outcome learning is local and agent-driven: hooks only detect signals and inject instructions; reflection and consolidation happen through the `memory_*` tools and `/echoes:reflect`, not through silent LLM calls. Failure detection is heuristic: it reads structured tool errors, exit codes, test summaries and repeated prompts, so an unusual failure can be missed and an unrelated failure can still be surfaced. The agent decides what to record.
 - The SQLite driver is marked experimental by Node; the warning on stderr is expected.

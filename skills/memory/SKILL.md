@@ -30,6 +30,9 @@ Use these workflows when the user asks what you remember, wants to correct a sto
 5. Mark hard rules and important preferences `protected: true`; constraints are protected by default.
 6. Run `/echoes:reflect` after a task or session to review episodes, corrections and outcomes. Never invent evidence.
 7. Use `memory_profile` to read or update the personality snapshot (`profile.user`, `profile.agent`, `profile.workstyle`). It is global, pinned and protected; update it when the working agreement changes.
+8. Use `memory_handoff` to save a 5–8 line handoff (goal, done, next, blockers) at the end of a task or before compaction; call `action="clear"` when the task is finished.
+9. Use `memory_conflicts` to review explicit `contradicts` links and possible pairs; resolve with `memory_update(supersedes)` or `memory_link(src, dst, "contradicts")`, and never supersede protected rules without confirmation.
+10. When `<memory_feedback purpose="confirmation">` arrives, record `memory_outcome(success)` for the memory that helped.
 
 ## Cleanup
 

@@ -51,6 +51,18 @@ test('profile reports an incomplete snapshot', () => {
   assert.deepEqual(profile.missing, ['profile.user', 'profile.agent', 'profile.workstyle']);
 });
 
+test('handoff and conflicts report an empty state', () => {
+  const handoff = cli(['handoff', '--json']);
+  assert.equal(handoff.status, 0, handoff.stderr);
+  assert.equal(JSON.parse(handoff.stdout).handoff, null);
+
+  const conflicts = cli(['conflicts', '--json']);
+  assert.equal(conflicts.status, 0, conflicts.stderr);
+  const report = JSON.parse(conflicts.stdout);
+  assert.equal(typeof report.counts.explicit, 'number');
+  assert.equal(typeof report.counts.possible, 'number');
+});
+
 test('stats reports counts', () => {
   const result = cli(['stats', '--json']);
   assert.equal(result.status, 0, result.stderr);

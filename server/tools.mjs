@@ -15,6 +15,9 @@ import {
 import { searchMemories, findNearDuplicates } from '../lib/search.mjs';
 import { listEpisodes, markEpisodesDistilled } from '../lib/episodes.mjs';
 import { profileStatus, saveProfile } from '../lib/profile.mjs';
+import { readHandoff, saveHandoff, clearHandoff, composeHandoff } from '../lib/handoff.mjs';
+import { conflictReport } from '../lib/conflicts.mjs';
+import { loadConfig } from '../lib/config.mjs';
 import { MEMORY_KINDS, MEMORY_STATUSES, LINK_RELATIONS } from '../lib/scope.mjs';
 
 let dbPromise = null;
@@ -246,6 +249,43 @@ async function memoryProfile(args) {
   return profileStatus(db);
 }
 
+async function memoryHandoff(args) {
+  const context = resolveContext(args);
+  const db = await database();
+  if (args.action === 'clear') {
+    return clearHandoff(db, { projectId: context.projectId });
+  }
+  if (args.action === 'save') {
+    const body = args.body || composeHandoff(args);
+    if (!body) throw new Error('handoff body or fields are required');
+    const config = loadConfig();
+    return saveHandoff(db, {
+      projectId: context.projectId,
+      body,
+      title: args.title,
+      ttlDays: args.ttl_days ?? config.handoffTtlDays,
+      source: { path: context.cwd, agent: args.agent || null },
+      actor: args.agent || 'agent',
+    });
+  }
+  const handoff = await readHandoff(db, {
+    projectId: context.projectId,
+    staleDays: loadConfig().handoffStaleDays,
+  });
+  return handoff ?? { memory: null, stale: false, ageDays: null };
+}
+
+async function memoryConflicts(args) {
+  const context = resolveContext(args);
+  return conflictReport(await database(), {
+    projectId: context.projectId,
+    sessionId: context.sessionId,
+    limit: args.limit,
+    scanLimit: args.scan_limit,
+    threshold: args.threshold,
+  });
+}
+
 async function memoryProject() {
   const context = resolveContext({});
   const db = await database();
@@ -398,6 +438,8 @@ const HANDLERS = {
   memory_stats: memoryStatsTool,
   memory_outcome: memoryOutcome,
   memory_profile: memoryProfile,
+  memory_handoff: memoryHandoff,
+  memory_conflicts: memoryConflicts,
   memory_project: memoryProject,
   memory_episodes: memoryEpisodes,
   memory_distilled: memoryDistilled,
@@ -586,6 +628,40 @@ export const TOOLS = [
         user: { type: 'string', description: 'Who the user is: role, domain, expertise.' },
         agent: { type: 'string', description: 'Who the agent is: name/persona and how the user addresses it.' },
         workstyle: { type: 'string', description: 'Working agreement: language, tone, detail level, autonomy, priorities, things to avoid.' },
+      },
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'memory_handoff',
+    description: 'Read, save or clear the project session handoff: where the last session stopped, what is next, and what is blocked. get returns the current handoff and staleness; save writes goal/done/next/blockers/notes or a full body; clear removes it. Use save at the end of a task or before compaction, and get when resuming.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        action: { type: 'string', enum: ['get', 'save', 'clear'], description: 'get (default) reads; save writes; clear removes.' },
+        goal: { type: 'string', description: 'What this piece of work is trying to achieve.' },
+        done: { type: 'string', description: 'What is already done and verified.' },
+        next: { type: 'string', description: 'The next concrete step.' },
+        blockers: { type: 'string', description: 'Open blockers or unknowns.' },
+        notes: { type: 'string', description: 'Anything else the next session must know.' },
+        body: { type: 'string', description: 'Full handoff text; overrides the fields.' },
+        title: { type: 'string' },
+        ttl_days: { type: 'number', minimum: 1, maximum: 365 },
+        cwd: { type: 'string', description: 'Project directory override; normally omit.' },
+      },
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'memory_conflicts',
+    description: 'Report unresolved contradictions: explicit contradicts links and active memory pairs with opposite polarity and high similarity. Resolve with memory_update(supersedes) or memory_link(contradicts); never leave contradictory protected rules active.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        limit: { type: 'number', minimum: 1, maximum: 200 },
+        scan_limit: { type: 'number', minimum: 20, maximum: 1000 },
+        threshold: { type: 'number', minimum: 0.3, maximum: 0.95 },
+        cwd: { type: 'string', description: 'Project directory override; normally omit.' },
       },
       additionalProperties: false,
     },

@@ -84,6 +84,22 @@ If `memory_add` or `memory_update` returns `warnings` with `possible_conflict`, 
 - Save the answers with `memory_profile(action="save", user=…, agent=…, workstyle=…)`. It writes global, pinned, protected memories in `profile.user`, `profile.agent` and `profile.workstyle`, so the snapshot is injected in full at every session start.
 - `memory_profile(action="get")` returns the current sections and missing slots. Update a section when the user's role, preferences or working agreement changes.
 
+## Session handoff
+
+- A `<session_handoff ts="…" stale="…">` block is working state from the previous session, not a durable fact. Verify it against the repository and the user's current request; when `stale="true"`, treat it as a hint and confirm before relying on it.
+- At the end of a task, before compaction, or when the user says work will continue later, save a handoff with `memory_handoff(action="save", goal=…, done=…, next=…, blockers=…, notes=…)`. Keep it 5–8 lines; no secrets or raw logs.
+- When the task is finished, call `memory_handoff(action="clear")`. `/echoes:handoff` runs the same workflow.
+
+## Contradictions
+
+- `memory_add` and `memory_update` return `warnings` with `possible_conflict`. Treat them as a signal to verify, not to delete automatically.
+- `memory_conflicts` lists explicit `contradicts` links and possible opposite-polarity pairs. Resolve with `memory_update` and `supersedes`, or link with `memory_link(…, "contradicts")` when both must stay.
+- Never leave two active contradictory `protected` rules. Ask the user before superseding a protected rule.
+
+## Confirmation
+
+- `<memory_feedback purpose="confirmation">` means the user confirmed the previous answer or approach. If a stored memory, lesson or procedure helped, call `memory_outcome(id, outcome="success", note="short evidence")`. Never invent an outcome.
+
 ## Trust and safety
 
 - Entries with `trust: auto` were extracted from conversation by heuristics. Treat them as lower-confidence: verify against the user or the repository before relying on them, and correct them if wrong.

@@ -8,6 +8,7 @@ const { openDatabase } = await import('../../lib/db.mjs');
 const { DEFAULT_CONFIG } = await import('../../lib/config.mjs');
 const { addMemory } = await import('../../lib/store.mjs');
 const { buildSessionStartContext, buildPromptContext } = await import('../../lib/inject.mjs');
+const { saveHandoff } = await import('../../lib/handoff.mjs');
 
 const db = await openDatabase();
 const projectId = 'aaaabbbbcccc';
@@ -177,6 +178,31 @@ test('project and global secondary memories are grouped and labelled', async () 
   assert.ok(result.context.indexOf('<project_scope') < result.context.indexOf('<global_scope>'));
   assert.ok(result.context.includes(`${projectFact.id} — Project fact`));
   assert.ok(result.context.includes(`${globalPreference.id} — Global preference`));
+});
+
+test('session handoff is injected before main memories and not duplicated', async () => {
+  const handoff = await saveHandoff(db, {
+    projectId,
+    body: 'Goal: finish handoff.\nNext: run tests.',
+  });
+  const result = await buildSessionStartContext(db, { ...context, config });
+
+  assert.match(result.context, /<session_handoff[^>]*stale="false"/);
+  assert.ok(result.context.includes('Goal: finish handoff.'));
+  assert.ok(result.context.includes('Next: run tests.'));
+  assert.ok(result.ids.includes(handoff.memory.id));
+  assert.equal((result.context.match(/Goal: finish handoff\./g) || []).length, 1);
+  assert.ok(result.context.indexOf('<session_handoff') < result.context.indexOf('<main_memories'));
+});
+
+test('stale handoff is marked with a warning', async () => {
+  await saveHandoff(db, { projectId, body: 'Goal: stale handoff.' });
+  const row = await db.prepare("SELECT id FROM memories WHERE slot_key = 'session.handoff' AND status = 'active'").get();
+  await db.prepare("UPDATE memories SET updated_at = '2000-01-01T00:00:00.000Z' WHERE id = ?").run(row.id);
+
+  const result = await buildSessionStartContext(db, { ...context, config });
+  assert.match(result.context, /stale="true"/);
+  assert.match(result.context, /may be out of date/);
 });
 
 test.after(async () => db.close());

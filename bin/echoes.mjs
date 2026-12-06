@@ -17,6 +17,8 @@ import {
 } from '../lib/store.mjs';
 import { searchMemories, findNearDuplicates } from '../lib/search.mjs';
 import { profileStatus } from '../lib/profile.mjs';
+import { readHandoff, clearHandoff } from '../lib/handoff.mjs';
+import { conflictReport } from '../lib/conflicts.mjs';
 import { runMaintenance, backupDatabase } from '../lib/maintenance.mjs';
 import {
   setupStorage,
@@ -28,7 +30,7 @@ import {
 
 const BOOLEAN_FLAGS = new Set([
   'json', 'hard', 'pinned', 'include-inactive', 'ssl', 'status', 'check', 'migrate',
-  'non-interactive', 'success', 'failure',
+  'non-interactive', 'success', 'failure', 'clear',
 ]);
 
 function parseFlags(args) {
@@ -333,6 +335,8 @@ Usage:
   echoes delete <id> [--hard]
   echoes stats [--json]
   echoes profile [--json]
+  echoes handoff [--clear] [--json]
+  echoes conflicts [--threshold N] [--limit N] [--json]
   echoes outcome <id> --success|--failure [--note N] [--json]
   echoes export [file] [--file F]
   echoes import <file.jsonl>
@@ -502,6 +506,51 @@ libSQL/Turso examples:
             write(`${section.slot} — ${section.title}`);
             write(section.body || '(not set)');
           }
+        }
+        return;
+      }
+
+      case 'handoff': {
+        const ctx = context();
+        if (flags.clear) {
+          const result = await clearHandoff(db, { projectId: ctx.projectId });
+          if (flags.json) printJson(result);
+          else write(result.cleared ? `cleared ${result.id}` : 'no handoff');
+          return;
+        }
+        const config = loadConfig();
+        const handoff = await readHandoff(db, {
+          projectId: ctx.projectId,
+          staleDays: config.handoffStaleDays,
+        });
+        if (flags.json) printJson(handoff ?? { handoff: null });
+        else if (!handoff) write('no handoff');
+        else {
+          write(`handoff ${handoff.memory.id}${handoff.stale ? ' (stale)' : ''}`);
+          write(`updated: ${handoff.memory.updatedAt}`);
+          write('');
+          write(handoff.memory.body);
+        }
+        return;
+      }
+
+      case 'conflicts': {
+        const ctx = context();
+        const report = await conflictReport(db, {
+          projectId: ctx.projectId,
+          sessionId: ctx.sessionId,
+          limit: numeric(flags.limit) ?? 50,
+          threshold: numeric(flags.threshold) ?? 0.55,
+        });
+        if (flags.json) printJson(report);
+        else {
+          for (const link of report.explicit) {
+            write(`explicit ${link.src} <-> ${link.dst}  ${link.srcTitle} / ${link.dstTitle}`);
+          }
+          for (const pair of report.possible) {
+            write(`possible ${pair.a.id} <-> ${pair.b.id}  ${pair.similarity}  ${pair.a.title} / ${pair.b.title}`);
+          }
+          if (report.counts.explicit + report.counts.possible === 0) write('no conflicts');
         }
         return;
       }
