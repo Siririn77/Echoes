@@ -27,18 +27,18 @@
   },
   "overall": {
     "queries": 200,
-    "recallAt1": 0.792,
+    "recallAt1": 0.868,
     "recallAt5": 0.935,
     "groupRecallAt5": 0.935,
-    "mrr": 0.881,
+    "mrr": 0.932,
     "precisionAt5": 0.212,
     "duplicatePairs": 22,
     "duplicateRate": 0.11,
-    "staleHits": 20,
-    "staleRate": 1,
+    "staleHits": 0,
+    "staleRate": 0,
     "staleAboveFreshRate": 0,
     "multiHopBothRate": 1,
-    "charsPerQuery": 449.1
+    "charsPerQuery": 424.9
   },
   "byCategory": {
     "exact": {
@@ -54,7 +54,7 @@
       "staleRate": null,
       "staleAboveFreshRate": null,
       "multiHopBothRate": null,
-      "charsPerQuery": 479.6
+      "charsPerQuery": 480
     },
     "paraphrase-ru-en": {
       "queries": 13,
@@ -69,7 +69,7 @@
       "staleRate": null,
       "staleAboveFreshRate": null,
       "multiHopBothRate": null,
-      "charsPerQuery": 570.1
+      "charsPerQuery": 448.8
     },
     "paraphrase-zh-ru": {
       "queries": 12,
@@ -140,11 +140,11 @@
       "precisionAt5": 0.2,
       "duplicatePairs": 0,
       "duplicateRate": 0,
-      "staleHits": 20,
-      "staleRate": 1,
+      "staleHits": 0,
+      "staleRate": 0,
       "staleAboveFreshRate": 0,
       "multiHopBothRate": null,
-      "charsPerQuery": 381.1
+      "charsPerQuery": 375.4
     },
     "scoped": {
       "queries": 15,
@@ -174,14 +174,14 @@
       "staleRate": null,
       "staleAboveFreshRate": null,
       "multiHopBothRate": null,
-      "charsPerQuery": 920.1
+      "charsPerQuery": 710.6
     },
     "code-identifiers": {
       "queries": 15,
-      "recallAt1": 0,
+      "recallAt1": 1,
       "recallAt5": 1,
       "groupRecallAt5": 1,
-      "mrr": 0.313,
+      "mrr": 1,
       "precisionAt5": 0.2,
       "duplicatePairs": 0,
       "duplicateRate": 0,
@@ -208,9 +208,9 @@
     }
   },
   "latencyMs": {
-    "mean": 150.4,
-    "p50": 146.7,
-    "p95": 175.9
+    "mean": 75.4,
+    "p50": 70.3,
+    "p95": 97.7
   },
   "rows": [
     {
@@ -220,8 +220,8 @@
         "exact:0",
         "distractor:hard:1",
         "distractor:hard:0",
-        "exact:14",
-        "exact:6"
+        "exact:6",
+        "exact:14"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -266,8 +266,8 @@
         "exact:2",
         "distractor:hard:5",
         "distractor:hard:4",
-        "exact:4",
-        "exact:3"
+        "exact:3",
+        "exact:4"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -312,8 +312,8 @@
         "exact:4",
         "distractor:hard:9",
         "distractor:hard:8",
-        "exact:9",
-        "exact:2"
+        "exact:2",
+        "exact:9"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -381,8 +381,8 @@
         "exact:7",
         "distractor:hard:15",
         "distractor:hard:14",
-        "exact:5",
-        "exact:4"
+        "exact:4",
+        "exact:5"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -427,8 +427,8 @@
         "exact:9",
         "distractor:hard:19",
         "distractor:hard:18",
-        "exact:4",
-        "exact:2"
+        "exact:2",
+        "exact:4"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -565,8 +565,8 @@
         "exact:15",
         "distractor:hard:31",
         "distractor:hard:30",
-        "exact:7",
-        "exact:2"
+        "exact:2",
+        "exact:7"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -634,8 +634,8 @@
         "exact:18",
         "distractor:hard:37",
         "distractor:hard:36",
-        "exact:8",
-        "exact:3"
+        "exact:3",
+        "exact:8"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -680,8 +680,8 @@
         "exact:20",
         "distractor:hard:41",
         "distractor:hard:40",
-        "exact:4",
-        "exact:2"
+        "exact:2",
+        "exact:4"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -703,8 +703,8 @@
         "exact:21",
         "distractor:hard:43",
         "distractor:hard:42",
-        "exact:5",
-        "exact:2"
+        "exact:2",
+        "exact:5"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -772,8 +772,8 @@
         "exact:24",
         "distractor:hard:49",
         "distractor:hard:48",
-        "exact:7",
-        "exact:3"
+        "exact:3",
+        "exact:7"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -864,8 +864,8 @@
         "exact:28",
         "distractor:hard:57",
         "distractor:hard:56",
-        "stale-old:19",
-        "distractor:hard:199"
+        "distractor:hard:199",
+        "exact:2"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -878,7 +878,7 @@
       "staleAboveFresh": false,
       "multiHopExpected": false,
       "multiHopBoth": false,
-      "chars": 447
+      "chars": 459
     },
     {
       "id": "exact:29",
@@ -933,8 +933,8 @@
         "paraphrase-ru:1",
         "distractor:hard:231",
         "distractor:hard:8",
-        "distractor:3:338",
-        "distractor:hard:230"
+        "distractor:hard:230",
+        "distractor:3:338"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -955,8 +955,8 @@
       "ranked": [
         "paraphrase-ru:2",
         "distractor:hard:233",
-        "distractor:hard:232",
         "exact:5",
+        "distractor:hard:232",
         "distractor:hard:10"
       ],
       "recallAt1": 1,
@@ -977,9 +977,9 @@
       "category": "paraphrase-ru-en",
       "ranked": [
         "paraphrase-ru:3",
-        "distractor:hard:234",
         "negation:0",
         "exact:6",
+        "distractor:hard:234",
         "negation-wrong:0"
       ],
       "recallAt1": 1,
@@ -1024,9 +1024,9 @@
       "ranked": [
         "paraphrase-ru:5",
         "paraphrase-zh:0",
-        "distractor:hard:239",
         "longbody:7",
-        "distractor:hard:238"
+        "distractor:hard:238",
+        "distractor:hard:239"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -1039,7 +1039,7 @@
       "staleAboveFresh": false,
       "multiHopExpected": false,
       "multiHopBoth": false,
-      "chars": 2389
+      "chars": 808
     },
     {
       "id": "paraphrase-ru:6",
@@ -1116,9 +1116,9 @@
       "ranked": [
         "paraphrase-ru:9",
         "paraphrase-zh:4",
-        "distractor:hard:112",
         "stale-new:3",
-        "distractor:hard:167"
+        "distractor:hard:167",
+        "distractor:hard:112"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -1162,9 +1162,9 @@
       "ranked": [
         "paraphrase-ru:11",
         "paraphrase-zh:6",
+        "stale-new:5",
         "negation:8",
-        "trap-pm-wrong:3",
-        "stale-old:5"
+        "trap-pm-wrong:3"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -1177,7 +1177,7 @@
       "staleAboveFresh": false,
       "multiHopExpected": false,
       "multiHopBoth": false,
-      "chars": 344
+      "chars": 349
     },
     {
       "id": "paraphrase-ru:12",
@@ -1207,10 +1207,10 @@
       "category": "paraphrase-zh-ru",
       "ranked": [
         "paraphrase-zh:0",
+        "exact:8",
         "distractor:hard:238",
-        "distractor:3:288",
         "distractor:3:63",
-        "exact:8"
+        "distractor:3:288"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -1276,10 +1276,10 @@
       "category": "paraphrase-zh-ru",
       "ranked": [
         "paraphrase-zh:3",
+        "exact:11",
         "distractor:hard:244",
-        "distractor:3:168",
         "distractor:3:158",
-        "exact:11"
+        "distractor:3:168"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -1299,10 +1299,10 @@
       "category": "paraphrase-zh-ru",
       "ranked": [
         "paraphrase-zh:4",
-        "distractor:3:358",
         "distractor:hard:246",
+        "exact:12",
         "stale-new:3",
-        "exact:12"
+        "distractor:3:358"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -1324,8 +1324,8 @@
         "paraphrase-zh:5",
         "distractor:3:398",
         "distractor:hard:248",
-        "stale-new:4",
-        "exact:13"
+        "exact:13",
+        "stale-new:4"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -1345,9 +1345,9 @@
       "category": "paraphrase-zh-ru",
       "ranked": [
         "paraphrase-zh:6",
-        "distractor:hard:250",
         "exact:14",
         "stale-new:5",
+        "distractor:hard:250",
         "trap-pm-wrong:3"
       ],
       "recallAt1": 1,
@@ -1369,8 +1369,8 @@
       "ranked": [
         "paraphrase-zh:7",
         "distractor:3:178",
-        "distractor:3:68",
         "distractor:hard:252",
+        "distractor:3:68",
         "exact:15"
       ],
       "recallAt1": 1,
@@ -1392,9 +1392,9 @@
       "ranked": [
         "paraphrase-zh:8",
         "distractor:hard:254",
-        "distractor:3:348",
+        "exact:16",
         "distractor:3:138",
-        "exact:16"
+        "distractor:3:348"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -1437,10 +1437,10 @@
       "category": "paraphrase-zh-ru",
       "ranked": [
         "paraphrase-zh:10",
-        "distractor:hard:258",
         "stale-new:9",
         "distractor:3:88",
-        "exact:18"
+        "exact:18",
+        "distractor:hard:258"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -1484,9 +1484,9 @@
       "ranked": [
         "multihop-cadence:0",
         "multihop-owner:0",
-        "multihop-cadence:5",
+        "multihop-cadence:2",
         "multihop-cadence:4",
-        "multihop-cadence:2"
+        "multihop-cadence:5"
       ],
       "recallAt1": 0.5,
       "recallAt5": 1,
@@ -1507,9 +1507,9 @@
       "ranked": [
         "multihop-cadence:1",
         "multihop-owner:1",
-        "multihop-cadence:8",
+        "multihop-cadence:2",
         "multihop-cadence:6",
-        "multihop-cadence:2"
+        "multihop-cadence:8"
       ],
       "recallAt1": 0.5,
       "recallAt5": 1,
@@ -1553,9 +1553,9 @@
       "ranked": [
         "multihop-cadence:3",
         "multihop-owner:3",
-        "multihop-cadence:14",
+        "multihop-cadence:2",
         "multihop-cadence:9",
-        "multihop-cadence:2"
+        "multihop-cadence:14"
       ],
       "recallAt1": 0.5,
       "recallAt5": 1,
@@ -1599,8 +1599,8 @@
       "ranked": [
         "multihop-cadence:5",
         "multihop-owner:5",
-        "multihop-cadence:7",
         "multihop-cadence:2",
+        "multihop-cadence:7",
         "multihop-cadence:0"
       ],
       "recallAt1": 0.5,
@@ -1622,9 +1622,9 @@
       "ranked": [
         "multihop-cadence:6",
         "multihop-owner:6",
-        "multihop-cadence:3",
         "multihop-cadence:2",
-        "multihop-cadence:1"
+        "multihop-cadence:1",
+        "multihop-cadence:3"
       ],
       "recallAt1": 0.5,
       "recallAt5": 1,
@@ -1645,8 +1645,8 @@
       "ranked": [
         "multihop-cadence:7",
         "multihop-owner:7",
-        "multihop-cadence:5",
         "multihop-cadence:4",
+        "multihop-cadence:5",
         "multihop-cadence:0"
       ],
       "recallAt1": 0.5,
@@ -1668,9 +1668,9 @@
       "ranked": [
         "multihop-cadence:8",
         "multihop-owner:8",
-        "multihop-cadence:3",
         "multihop-cadence:2",
-        "multihop-cadence:1"
+        "multihop-cadence:1",
+        "multihop-cadence:3"
       ],
       "recallAt1": 0.5,
       "recallAt5": 1,
@@ -1691,8 +1691,8 @@
       "ranked": [
         "multihop-cadence:9",
         "multihop-owner:9",
-        "multihop-cadence:3",
         "multihop-cadence:2",
+        "multihop-cadence:3",
         "multihop-cadence:1"
       ],
       "recallAt1": 0.5,
@@ -1737,8 +1737,8 @@
       "ranked": [
         "multihop-cadence:11",
         "multihop-owner:11",
-        "multihop-cadence:4",
         "multihop-cadence:2",
+        "multihop-cadence:4",
         "multihop-cadence:1"
       ],
       "recallAt1": 0.5,
@@ -1760,9 +1760,9 @@
       "ranked": [
         "multihop-cadence:12",
         "multihop-owner:12",
-        "multihop-cadence:3",
         "multihop-cadence:2",
-        "multihop-cadence:1"
+        "multihop-cadence:1",
+        "multihop-cadence:3"
       ],
       "recallAt1": 0.5,
       "recallAt5": 1,
@@ -1783,9 +1783,9 @@
       "ranked": [
         "multihop-cadence:13",
         "multihop-owner:13",
+        "multihop-cadence:2",
         "multihop-cadence:10",
-        "multihop-cadence:3",
-        "multihop-cadence:2"
+        "multihop-cadence:3"
       ],
       "recallAt1": 0.5,
       "recallAt5": 1,
@@ -1829,8 +1829,8 @@
       "ranked": [
         "multihop-cadence:15",
         "multihop-owner:15",
-        "multihop-cadence:10",
         "multihop-cadence:2",
+        "multihop-cadence:10",
         "multihop-cadence:3"
       ],
       "recallAt1": 0.5,
@@ -1875,9 +1875,9 @@
       "ranked": [
         "multihop-cadence:17",
         "multihop-owner:17",
+        "multihop-cadence:2",
         "multihop-cadence:4",
-        "multihop-cadence:3",
-        "multihop-cadence:2"
+        "multihop-cadence:3"
       ],
       "recallAt1": 0.5,
       "recallAt5": 1,
@@ -1898,9 +1898,9 @@
       "ranked": [
         "multihop-cadence:18",
         "multihop-owner:18",
-        "multihop-cadence:3",
         "multihop-cadence:2",
-        "multihop-cadence:1"
+        "multihop-cadence:1",
+        "multihop-cadence:3"
       ],
       "recallAt1": 0.5,
       "recallAt5": 1,
@@ -1921,9 +1921,9 @@
       "ranked": [
         "multihop-cadence:19",
         "multihop-owner:19",
+        "multihop-cadence:2",
         "multihop-cadence:10",
-        "multihop-cadence:3",
-        "multihop-cadence:2"
+        "multihop-cadence:3"
       ],
       "recallAt1": 0.5,
       "recallAt5": 1,
@@ -1944,9 +1944,9 @@
       "ranked": [
         "multihop-cadence:20",
         "multihop-owner:20",
-        "multihop-cadence:8",
+        "multihop-cadence:2",
         "multihop-cadence:4",
-        "multihop-cadence:2"
+        "multihop-cadence:8"
       ],
       "recallAt1": 0.5,
       "recallAt5": 1,
@@ -1967,9 +1967,9 @@
       "ranked": [
         "multihop-cadence:21",
         "multihop-owner:21",
-        "multihop-cadence:14",
         "multihop-cadence:3",
-        "multihop-cadence:2"
+        "multihop-cadence:2",
+        "multihop-cadence:14"
       ],
       "recallAt1": 0.5,
       "recallAt5": 1,
@@ -1990,9 +1990,9 @@
       "ranked": [
         "multihop-cadence:22",
         "multihop-owner:22",
+        "multihop-cadence:2",
         "multihop-cadence:7",
-        "multihop-cadence:3",
-        "multihop-cadence:2"
+        "multihop-cadence:3"
       ],
       "recallAt1": 0.5,
       "recallAt5": 1,
@@ -2013,9 +2013,9 @@
       "ranked": [
         "multihop-cadence:23",
         "multihop-owner:23",
-        "multihop-cadence:3",
         "multihop-cadence:2",
-        "multihop-cadence:1"
+        "multihop-cadence:1",
+        "multihop-cadence:3"
       ],
       "recallAt1": 0.5,
       "recallAt5": 1,
@@ -2036,9 +2036,9 @@
       "ranked": [
         "multihop-cadence:24",
         "multihop-owner:24",
+        "multihop-cadence:2",
         "multihop-cadence:10",
-        "multihop-cadence:3",
-        "multihop-cadence:2"
+        "multihop-cadence:3"
       ],
       "recallAt1": 0.5,
       "recallAt5": 1,
@@ -2082,8 +2082,8 @@
       "ranked": [
         "trap-pm:1",
         "trap-pm-wrong:1",
-        "distractor:hard:112",
         "trap-pm:8",
+        "distractor:hard:112",
         "trap-pm:2"
       ],
       "recallAt1": 1,
@@ -2129,8 +2129,8 @@
         "trap-pm:3",
         "trap-pm-wrong:3",
         "distractor:hard:116",
-        "trap-pm:2",
-        "trap-pm:0"
+        "trap-pm:0",
+        "trap-pm:2"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -2198,8 +2198,8 @@
         "trap-pm:6",
         "trap-pm-wrong:6",
         "distractor:hard:122",
-        "trap-pm:8",
-        "trap-pm:3"
+        "trap-pm:3",
+        "trap-pm:8"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -2244,8 +2244,8 @@
         "trap-pm:8",
         "trap-pm-wrong:8",
         "distractor:hard:126",
-        "trap-pm:2",
-        "trap-pm:1"
+        "trap-pm:1",
+        "trap-pm:2"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -2266,9 +2266,9 @@
       "ranked": [
         "trap-chart:0",
         "trap-chart-wrong:0",
-        "trap-chart:5",
+        "trap-chart:1",
         "trap-chart:2",
-        "trap-chart:1"
+        "trap-chart:5"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -2289,9 +2289,9 @@
       "ranked": [
         "trap-chart:1",
         "trap-chart-wrong:1",
-        "trap-chart:5",
         "trap-chart:2",
-        "trap-chart:0"
+        "trap-chart:0",
+        "trap-chart:5"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -2312,9 +2312,9 @@
       "ranked": [
         "trap-chart:2",
         "trap-chart-wrong:2",
+        "trap-chart:0",
         "trap-chart:5",
-        "trap-chart:1",
-        "trap-chart:0"
+        "trap-chart:1"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -2335,8 +2335,8 @@
       "ranked": [
         "trap-chart:3",
         "trap-chart-wrong:3",
-        "trap-chart:2",
         "trap-chart:1",
+        "trap-chart:2",
         "trap-chart:0"
       ],
       "recallAt1": 1,
@@ -2358,8 +2358,8 @@
       "ranked": [
         "trap-chart:4",
         "trap-chart-wrong:4",
-        "trap-chart:2",
         "trap-chart:1",
+        "trap-chart:2",
         "trap-chart:0"
       ],
       "recallAt1": 1,
@@ -2404,8 +2404,8 @@
       "ranked": [
         "trap-chart:6",
         "trap-chart-wrong:6",
-        "trap-chart:2",
         "trap-chart:1",
+        "trap-chart:2",
         "trap-chart:0"
       ],
       "recallAt1": 1,
@@ -2427,8 +2427,8 @@
       "ranked": [
         "trap-chart:7",
         "trap-chart-wrong:7",
-        "trap-chart:2",
         "trap-chart:1",
+        "trap-chart:2",
         "trap-chart:0"
       ],
       "recallAt1": 1,
@@ -2449,8 +2449,8 @@
       "category": "near-duplicate-trap",
       "ranked": [
         "trap-port:0",
-        "trap-port:4",
         "trap-port:3",
+        "trap-port:4",
         "trap-port-wrong:0",
         "distractor:hard:144"
       ],
@@ -2495,8 +2495,8 @@
       "category": "near-duplicate-trap",
       "ranked": [
         "trap-port:2",
-        "trap-port:6",
         "trap-port:3",
+        "trap-port:6",
         "distractor:hard:148",
         "trap-port:0"
       ],
@@ -2542,8 +2542,8 @@
       "ranked": [
         "trap-port:4",
         "distractor:hard:152",
-        "trap-port:1",
         "trap-port:0",
+        "trap-port:1",
         "trap-port-wrong:4"
       ],
       "recallAt1": 1,
@@ -2588,8 +2588,8 @@
       "ranked": [
         "trap-port:6",
         "trap-port:3",
-        "trap-port:1",
         "trap-port:0",
+        "trap-port:1",
         "distractor:hard:156"
       ],
       "recallAt1": 1,
@@ -2680,8 +2680,8 @@
       "ranked": [
         "negation:2",
         "negation-wrong:2",
-        "negation-wrong:12",
         "negation-wrong:8",
+        "negation-wrong:12",
         "negation-wrong:4"
       ],
       "recallAt1": 1,
@@ -2726,8 +2726,8 @@
       "ranked": [
         "negation:4",
         "negation-wrong:4",
-        "negation-wrong:12",
         "negation-wrong:8",
+        "negation-wrong:12",
         "negation-wrong:0"
       ],
       "recallAt1": 1,
@@ -2750,8 +2750,8 @@
         "negation:5",
         "negation-wrong:5",
         "negation:13",
-        "negation-wrong:3",
-        "negation-wrong:1"
+        "negation-wrong:1",
+        "negation-wrong:3"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -2772,8 +2772,8 @@
       "ranked": [
         "negation:6",
         "negation-wrong:6",
-        "negation-wrong:12",
         "negation-wrong:4",
+        "negation-wrong:12",
         "negation-wrong:0"
       ],
       "recallAt1": 1,
@@ -2795,9 +2795,9 @@
       "ranked": [
         "negation:7",
         "negation-wrong:7",
-        "negation:13",
+        "negation:5",
         "negation:9",
-        "negation:5"
+        "negation:13"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -2887,8 +2887,8 @@
       "ranked": [
         "negation:11",
         "negation-wrong:11",
-        "negation:13",
         "negation:1",
+        "negation:13",
         "negation-wrong:1"
       ],
       "recallAt1": 1,
@@ -2934,8 +2934,8 @@
         "negation:13",
         "negation-wrong:13",
         "negation:5",
-        "negation-wrong:5",
-        "negation-wrong:1"
+        "negation-wrong:1",
+        "negation-wrong:5"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -2956,8 +2956,8 @@
       "ranked": [
         "negation:14",
         "negation-wrong:14",
-        "negation-wrong:8",
         "negation-wrong:4",
+        "negation-wrong:8",
         "negation-wrong:0"
       ],
       "recallAt1": 1,
@@ -2979,8 +2979,8 @@
       "ranked": [
         "negation:15",
         "negation-wrong:15",
-        "negation:9",
         "negation:5",
+        "negation:9",
         "negation:1"
       ],
       "recallAt1": 1,
@@ -3026,8 +3026,8 @@
         "negation:17",
         "negation-wrong:17",
         "negation:5",
-        "negation-wrong:5",
-        "negation-wrong:1"
+        "negation-wrong:1",
+        "negation-wrong:5"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -3071,8 +3071,8 @@
       "ranked": [
         "negation:19",
         "negation-wrong:19",
-        "negation:13",
         "negation:7",
+        "negation:13",
         "negation-wrong:7"
       ],
       "recallAt1": 1,
@@ -3093,10 +3093,10 @@
       "category": "temporal-stale",
       "ranked": [
         "stale-new:0",
-        "stale-old:0",
         "exact:9",
         "distractor:hard:161",
-        "paraphrase-zh:1"
+        "paraphrase-zh:1",
+        "negation:3"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -3105,21 +3105,21 @@
       "precisionAt5": 0.2,
       "duplicatePairs": 0,
       "staleExpected": true,
-      "staleHit": true,
+      "staleHit": false,
       "staleAboveFresh": false,
       "multiHopExpected": false,
       "multiHopBoth": false,
-      "chars": 395
+      "chars": 376
     },
     {
       "id": "stale:1",
       "category": "temporal-stale",
       "ranked": [
         "stale-new:1",
-        "stale-old:1",
         "exact:10",
-        "distractor:hard:163",
-        "paraphrase-zh:2"
+        "negation:4",
+        "paraphrase-zh:2",
+        "distractor:hard:163"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -3128,20 +3128,20 @@
       "precisionAt5": 0.2,
       "duplicatePairs": 0,
       "staleExpected": true,
-      "staleHit": true,
+      "staleHit": false,
       "staleAboveFresh": false,
       "multiHopExpected": false,
       "multiHopBoth": false,
-      "chars": 406
+      "chars": 385
     },
     {
       "id": "stale:2",
       "category": "temporal-stale",
       "ranked": [
         "stale-new:2",
-        "stale-old:2",
         "exact:11",
         "negation:5",
+        "paraphrase-zh:3",
         "distractor:hard:165"
       ],
       "recallAt1": 1,
@@ -3151,19 +3151,19 @@
       "precisionAt5": 0.2,
       "duplicatePairs": 0,
       "staleExpected": true,
-      "staleHit": true,
+      "staleHit": false,
       "staleAboveFresh": false,
       "multiHopExpected": false,
       "multiHopBoth": false,
-      "chars": 392
+      "chars": 398
     },
     {
       "id": "stale:3",
       "category": "temporal-stale",
       "ranked": [
         "stale-new:3",
-        "stale-old:3",
         "exact:12",
+        "negation:6",
         "distractor:hard:167",
         "paraphrase-zh:4"
       ],
@@ -3174,21 +3174,21 @@
       "precisionAt5": 0.2,
       "duplicatePairs": 0,
       "staleExpected": true,
-      "staleHit": true,
+      "staleHit": false,
       "staleAboveFresh": false,
       "multiHopExpected": false,
       "multiHopBoth": false,
-      "chars": 384
+      "chars": 363
     },
     {
       "id": "stale:4",
       "category": "temporal-stale",
       "ranked": [
         "stale-new:4",
-        "stale-old:4",
-        "negation:7",
         "exact:13",
-        "distractor:hard:169"
+        "negation:7",
+        "distractor:hard:169",
+        "paraphrase-zh:5"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -3197,21 +3197,21 @@
       "precisionAt5": 0.2,
       "duplicatePairs": 0,
       "staleExpected": true,
-      "staleHit": true,
+      "staleHit": false,
       "staleAboveFresh": false,
       "multiHopExpected": false,
       "multiHopBoth": false,
-      "chars": 348
+      "chars": 354
     },
     {
       "id": "stale:5",
       "category": "temporal-stale",
       "ranked": [
         "stale-new:5",
-        "stale-old:5",
         "exact:14",
         "distractor:hard:171",
-        "paraphrase-zh:6"
+        "paraphrase-zh:6",
+        "negation:8"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -3220,11 +3220,11 @@
       "precisionAt5": 0.2,
       "duplicatePairs": 0,
       "staleExpected": true,
-      "staleHit": true,
+      "staleHit": false,
       "staleAboveFresh": false,
       "multiHopExpected": false,
       "multiHopBoth": false,
-      "chars": 395
+      "chars": 374
     },
     {
       "id": "stale:6",
@@ -3232,9 +3232,9 @@
       "ranked": [
         "stale-new:6",
         "exact:15",
-        "stale-old:6",
         "distractor:hard:173",
-        "paraphrase-zh:7"
+        "paraphrase-zh:7",
+        "negation:9"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -3243,21 +3243,21 @@
       "precisionAt5": 0.2,
       "duplicatePairs": 0,
       "staleExpected": true,
-      "staleHit": true,
+      "staleHit": false,
       "staleAboveFresh": false,
       "multiHopExpected": false,
       "multiHopBoth": false,
-      "chars": 351
+      "chars": 332
     },
     {
       "id": "stale:7",
       "category": "temporal-stale",
       "ranked": [
         "stale-new:7",
-        "stale-old:7",
         "exact:16",
         "distractor:hard:175",
-        "negation:10"
+        "negation:10",
+        "paraphrase-zh:8"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -3266,21 +3266,21 @@
       "precisionAt5": 0.2,
       "duplicatePairs": 0,
       "staleExpected": true,
-      "staleHit": true,
+      "staleHit": false,
       "staleAboveFresh": false,
       "multiHopExpected": false,
       "multiHopBoth": false,
-      "chars": 335
+      "chars": 341
     },
     {
       "id": "stale:8",
       "category": "temporal-stale",
       "ranked": [
         "stale-new:8",
-        "stale-old:8",
         "exact:17",
         "adversarial:0",
-        "distractor:hard:177"
+        "distractor:hard:177",
+        "paraphrase-zh:9"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -3289,20 +3289,20 @@
       "precisionAt5": 0.2,
       "duplicatePairs": 0,
       "staleExpected": true,
-      "staleHit": true,
+      "staleHit": false,
       "staleAboveFresh": false,
       "multiHopExpected": false,
       "multiHopBoth": false,
-      "chars": 335
+      "chars": 341
     },
     {
       "id": "stale:9",
       "category": "temporal-stale",
       "ranked": [
         "stale-new:9",
-        "stale-old:9",
         "exact:18",
         "adversarial:1",
+        "distractor:hard:179",
         "paraphrase-zh:10"
       ],
       "recallAt1": 1,
@@ -3312,19 +3312,19 @@
       "precisionAt5": 0.2,
       "duplicatePairs": 0,
       "staleExpected": true,
-      "staleHit": true,
+      "staleHit": false,
       "staleAboveFresh": false,
       "multiHopExpected": false,
       "multiHopBoth": false,
-      "chars": 400
+      "chars": 396
     },
     {
       "id": "stale:10",
       "category": "temporal-stale",
       "ranked": [
         "stale-new:10",
-        "stale-old:10",
         "exact:19",
+        "negation:13",
         "adversarial:2",
         "distractor:3:188"
       ],
@@ -3335,21 +3335,21 @@
       "precisionAt5": 0.2,
       "duplicatePairs": 0,
       "staleExpected": true,
-      "staleHit": true,
+      "staleHit": false,
       "staleAboveFresh": false,
       "multiHopExpected": false,
       "multiHopBoth": false,
-      "chars": 449
+      "chars": 430
     },
     {
       "id": "stale:11",
       "category": "temporal-stale",
       "ranked": [
         "stale-new:11",
-        "stale-old:11",
         "exact:20",
         "adversarial:3",
-        "distractor:hard:183"
+        "distractor:hard:183",
+        "negation:14"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -3358,11 +3358,11 @@
       "precisionAt5": 0.2,
       "duplicatePairs": 0,
       "staleExpected": true,
-      "staleHit": true,
+      "staleHit": false,
       "staleAboveFresh": false,
       "multiHopExpected": false,
       "multiHopBoth": false,
-      "chars": 357
+      "chars": 336
     },
     {
       "id": "stale:12",
@@ -3371,8 +3371,8 @@
         "stale-new:12",
         "exact:21",
         "distractor:hard:185",
-        "stale-old:12",
-        "adversarial:4"
+        "adversarial:4",
+        "negation:15"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -3381,20 +3381,20 @@
       "precisionAt5": 0.2,
       "duplicatePairs": 0,
       "staleExpected": true,
-      "staleHit": true,
+      "staleHit": false,
       "staleAboveFresh": false,
       "multiHopExpected": false,
       "multiHopBoth": false,
-      "chars": 379
+      "chars": 360
     },
     {
       "id": "stale:13",
       "category": "temporal-stale",
       "ranked": [
         "stale-new:13",
-        "stale-old:13",
         "exact:22",
         "adversarial:5",
+        "distractor:hard:187",
         "negation:16"
       ],
       "recallAt1": 1,
@@ -3404,21 +3404,21 @@
       "precisionAt5": 0.2,
       "duplicatePairs": 0,
       "staleExpected": true,
-      "staleHit": true,
+      "staleHit": false,
       "staleAboveFresh": false,
       "multiHopExpected": false,
       "multiHopBoth": false,
-      "chars": 362
+      "chars": 358
     },
     {
       "id": "stale:14",
       "category": "temporal-stale",
       "ranked": [
         "stale-new:14",
-        "exact:23",
-        "stale-old:14",
         "negation:17",
-        "distractor:hard:189"
+        "exact:23",
+        "distractor:hard:189",
+        "adversarial:6"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -3427,21 +3427,21 @@
       "precisionAt5": 0.2,
       "duplicatePairs": 0,
       "staleExpected": true,
-      "staleHit": true,
+      "staleHit": false,
       "staleAboveFresh": false,
       "multiHopExpected": false,
       "multiHopBoth": false,
-      "chars": 370
+      "chars": 371
     },
     {
       "id": "stale:15",
       "category": "temporal-stale",
       "ranked": [
         "stale-new:15",
-        "stale-old:15",
         "exact:24",
         "distractor:hard:191",
-        "adversarial:7"
+        "adversarial:7",
+        "distractor:hard:190"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -3450,21 +3450,21 @@
       "precisionAt5": 0.2,
       "duplicatePairs": 0,
       "staleExpected": true,
-      "staleHit": true,
+      "staleHit": false,
       "staleAboveFresh": false,
       "multiHopExpected": false,
       "multiHopBoth": false,
-      "chars": 379
+      "chars": 390
     },
     {
       "id": "stale:16",
       "category": "temporal-stale",
       "ranked": [
         "stale-new:16",
-        "stale-old:16",
         "exact:25",
         "adversarial:8",
-        "negation:19"
+        "negation:19",
+        "distractor:hard:193"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -3473,21 +3473,21 @@
       "precisionAt5": 0.2,
       "duplicatePairs": 0,
       "staleExpected": true,
-      "staleHit": true,
+      "staleHit": false,
       "staleAboveFresh": false,
       "multiHopExpected": false,
       "multiHopBoth": false,
-      "chars": 364
+      "chars": 360
     },
     {
       "id": "stale:17",
       "category": "temporal-stale",
       "ranked": [
         "stale-new:17",
-        "stale-old:17",
         "exact:26",
         "adversarial:9",
-        "distractor:hard:195"
+        "distractor:hard:195",
+        "distractor:hard:53"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -3496,20 +3496,20 @@
       "precisionAt5": 0.2,
       "duplicatePairs": 0,
       "staleExpected": true,
-      "staleHit": true,
+      "staleHit": false,
       "staleAboveFresh": false,
       "multiHopExpected": false,
       "multiHopBoth": false,
-      "chars": 401
+      "chars": 417
     },
     {
       "id": "stale:18",
       "category": "temporal-stale",
       "ranked": [
         "stale-new:18",
-        "stale-old:18",
         "exact:27",
         "distractor:hard:197",
+        "scoped-global:12",
         "distractor:hard:55"
       ],
       "recallAt1": 1,
@@ -3519,21 +3519,21 @@
       "precisionAt5": 0.2,
       "duplicatePairs": 0,
       "staleExpected": true,
-      "staleHit": true,
+      "staleHit": false,
       "staleAboveFresh": false,
       "multiHopExpected": false,
       "multiHopBoth": false,
-      "chars": 394
+      "chars": 388
     },
     {
       "id": "stale:19",
       "category": "temporal-stale",
       "ranked": [
         "stale-new:19",
-        "stale-old:19",
         "exact:28",
         "distractor:hard:199",
-        "distractor:hard:57"
+        "distractor:hard:57",
+        "distractor:hard:198"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -3542,21 +3542,21 @@
       "precisionAt5": 0.2,
       "duplicatePairs": 0,
       "staleExpected": true,
-      "staleHit": true,
+      "staleHit": false,
       "staleAboveFresh": false,
       "multiHopExpected": false,
       "multiHopBoth": false,
-      "chars": 427
+      "chars": 438
     },
     {
       "id": "scoped:0",
       "category": "scoped",
       "ranked": [
         "scoped-project:0",
-        "scoped-project:6",
+        "scoped-project:1",
         "scoped-project:3",
-        "scoped-project:2",
-        "scoped-project:1"
+        "scoped-project:6",
+        "scoped-project:2"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -3576,10 +3576,10 @@
       "category": "scoped",
       "ranked": [
         "scoped-project:1",
-        "scoped-project:5",
-        "scoped-project:4",
+        "scoped-project:0",
         "scoped-project:2",
-        "scoped-project:0"
+        "scoped-project:4",
+        "scoped-project:5"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -3599,10 +3599,10 @@
       "category": "scoped",
       "ranked": [
         "scoped-project:2",
-        "scoped-project:8",
-        "scoped-project:5",
+        "scoped-project:1",
         "scoped-project:4",
-        "scoped-project:1"
+        "scoped-project:8",
+        "scoped-project:5"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -3622,10 +3622,10 @@
       "category": "scoped",
       "ranked": [
         "scoped-project:3",
-        "scoped-project:8",
-        "scoped-project:4",
+        "scoped-project:0",
         "scoped-project:2",
-        "scoped-project:0"
+        "scoped-project:4",
+        "scoped-project:8"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -3645,10 +3645,10 @@
       "category": "scoped",
       "ranked": [
         "scoped-project:4",
-        "scoped-project:8",
-        "scoped-project:5",
         "scoped-project:3",
-        "scoped-project:2"
+        "scoped-project:2",
+        "scoped-project:8",
+        "scoped-project:5"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -3668,10 +3668,10 @@
       "category": "scoped",
       "ranked": [
         "scoped-project:5",
-        "scoped-project:8",
-        "scoped-project:4",
+        "scoped-project:1",
         "scoped-project:2",
-        "scoped-project:1"
+        "scoped-project:4",
+        "scoped-project:8"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -3691,10 +3691,10 @@
       "category": "scoped",
       "ranked": [
         "scoped-project:6",
-        "scoped-project:8",
-        "scoped-project:4",
         "scoped-project:1",
-        "scoped-project:0"
+        "scoped-project:0",
+        "scoped-project:4",
+        "scoped-project:8"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -3714,10 +3714,10 @@
       "category": "scoped",
       "ranked": [
         "scoped-project:7",
-        "scoped-project:4",
-        "scoped-project:3",
         "scoped-project:2",
-        "scoped-project:0"
+        "scoped-project:0",
+        "scoped-project:3",
+        "scoped-project:4"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -3737,10 +3737,10 @@
       "category": "scoped",
       "ranked": [
         "scoped-project:8",
-        "scoped-project:5",
+        "scoped-project:2",
         "scoped-project:4",
         "scoped-project:3",
-        "scoped-project:2"
+        "scoped-project:5"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -3760,10 +3760,10 @@
       "category": "scoped",
       "ranked": [
         "scoped-project:9",
-        "scoped-project:8",
-        "scoped-project:4",
+        "scoped-project:0",
         "scoped-project:2",
-        "scoped-project:0"
+        "scoped-project:4",
+        "scoped-project:8"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -3783,10 +3783,10 @@
       "category": "scoped",
       "ranked": [
         "scoped-project:10",
-        "scoped-project:8",
+        "scoped-project:1",
         "scoped-project:6",
         "scoped-project:4",
-        "scoped-project:1"
+        "scoped-project:8"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -3806,10 +3806,10 @@
       "category": "scoped",
       "ranked": [
         "scoped-project:11",
-        "scoped-project:8",
-        "scoped-project:4",
         "scoped-project:3",
-        "scoped-project:2"
+        "scoped-project:4",
+        "scoped-project:2",
+        "scoped-project:8"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -3829,10 +3829,10 @@
       "category": "scoped",
       "ranked": [
         "scoped-project:12",
-        "scoped-project:8",
-        "scoped-project:4",
         "scoped-project:3",
-        "scoped-project:2"
+        "scoped-project:8",
+        "scoped-project:2",
+        "scoped-project:4"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -3853,9 +3853,9 @@
       "ranked": [
         "scoped-project:13",
         "scoped-project:6",
-        "scoped-project:5",
+        "scoped-project:1",
         "scoped-project:4",
-        "scoped-project:1"
+        "scoped-project:5"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -3875,10 +3875,10 @@
       "category": "scoped",
       "ranked": [
         "scoped-project:14",
-        "scoped-project:4",
+        "scoped-project:0",
         "scoped-project:3",
         "scoped-project:2",
-        "scoped-project:0"
+        "scoped-project:4"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -3899,8 +3899,8 @@
       "ranked": [
         "longbody-wrong:0",
         "distractor:3:404",
-        "longbody-wrong:8",
         "longbody-wrong:2",
+        "longbody-wrong:8",
         "longbody-wrong:1"
       ],
       "recallAt1": 0,
@@ -3921,8 +3921,8 @@
       "category": "long-body-needle",
       "ranked": [
         "longbody-wrong:1",
-        "longbody-wrong:3",
         "longbody-wrong:2",
+        "longbody-wrong:3",
         "distractor:3:184",
         "distractor:3:136"
       ],
@@ -4036,8 +4036,8 @@
       "category": "long-body-needle",
       "ranked": [
         "longbody-wrong:6",
-        "longbody-wrong:4",
         "longbody-wrong:2",
+        "longbody-wrong:4",
         "longbody-wrong:1",
         "longbody-wrong:0"
       ],
@@ -4075,16 +4075,16 @@
       "staleAboveFresh": false,
       "multiHopExpected": false,
       "multiHopBoth": false,
-      "chars": 2567
+      "chars": 986
     },
     {
       "id": "longbody:8",
       "category": "long-body-needle",
       "ranked": [
         "longbody-wrong:8",
-        "longbody-wrong:3",
         "longbody-wrong:2",
         "longbody-wrong:1",
+        "longbody-wrong:3",
         "longbody-wrong:0"
       ],
       "recallAt1": 0,
@@ -4151,8 +4151,8 @@
       "category": "long-body-needle",
       "ranked": [
         "longbody-wrong:11",
-        "longbody-wrong:4",
         "longbody-wrong:2",
+        "longbody-wrong:4",
         "longbody-wrong:1",
         "longbody-wrong:0"
       ],
@@ -4213,7 +4213,7 @@
       "staleAboveFresh": false,
       "multiHopExpected": false,
       "multiHopBoth": false,
-      "chars": 2536
+      "chars": 974
     },
     {
       "id": "longbody:14",
@@ -4242,16 +4242,16 @@
       "id": "code:0",
       "category": "code-identifiers",
       "ranked": [
+        "code:0",
         "distractor:hard:231",
         "distractor:hard:230",
         "distractor:hard:241",
-        "code:0",
         "distractor:3:86"
       ],
-      "recallAt1": 0,
+      "recallAt1": 1,
       "recallAt5": 1,
       "groupRecallAt5": 1,
-      "mrr": 0.25,
+      "mrr": 1,
       "precisionAt5": 0.2,
       "duplicatePairs": 0,
       "staleExpected": false,
@@ -4265,16 +4265,16 @@
       "id": "code:1",
       "category": "code-identifiers",
       "ranked": [
+        "code:1",
         "distractor:hard:233",
         "distractor:hard:232",
-        "code:1",
         "distractor:hard:231",
         "distractor:3:293"
       ],
-      "recallAt1": 0,
+      "recallAt1": 1,
       "recallAt5": 1,
       "groupRecallAt5": 1,
-      "mrr": 0.3333333333333333,
+      "mrr": 1,
       "precisionAt5": 0.2,
       "duplicatePairs": 0,
       "staleExpected": false,
@@ -4288,16 +4288,16 @@
       "id": "code:2",
       "category": "code-identifiers",
       "ranked": [
+        "code:2",
         "distractor:hard:235",
         "distractor:hard:234",
-        "code:2",
         "distractor:3:286",
         "distractor:3:133"
       ],
-      "recallAt1": 0,
+      "recallAt1": 1,
       "recallAt5": 1,
       "groupRecallAt5": 1,
-      "mrr": 0.3333333333333333,
+      "mrr": 1,
       "precisionAt5": 0.2,
       "duplicatePairs": 0,
       "staleExpected": false,
@@ -4311,16 +4311,16 @@
       "id": "code:3",
       "category": "code-identifiers",
       "ranked": [
+        "code:3",
         "distractor:hard:237",
         "distractor:hard:236",
-        "code:3",
         "distractor:hard:243",
         "distractor:3:316"
       ],
-      "recallAt1": 0,
+      "recallAt1": 1,
       "recallAt5": 1,
       "groupRecallAt5": 1,
-      "mrr": 0.3333333333333333,
+      "mrr": 1,
       "precisionAt5": 0.2,
       "duplicatePairs": 0,
       "staleExpected": false,
@@ -4334,16 +4334,16 @@
       "id": "code:4",
       "category": "code-identifiers",
       "ranked": [
+        "code:4",
         "distractor:hard:239",
         "distractor:hard:238",
-        "code:4",
         "distractor:3:26",
         "multihop-owner:3"
       ],
-      "recallAt1": 0,
+      "recallAt1": 1,
       "recallAt5": 1,
       "groupRecallAt5": 1,
-      "mrr": 0.3333333333333333,
+      "mrr": 1,
       "precisionAt5": 0.2,
       "duplicatePairs": 0,
       "staleExpected": false,
@@ -4357,16 +4357,16 @@
       "id": "code:5",
       "category": "code-identifiers",
       "ranked": [
+        "code:5",
         "distractor:hard:241",
         "distractor:hard:240",
-        "code:5",
         "distractor:3:216",
         "distractor:hard:161"
       ],
-      "recallAt1": 0,
+      "recallAt1": 1,
       "recallAt5": 1,
       "groupRecallAt5": 1,
-      "mrr": 0.3333333333333333,
+      "mrr": 1,
       "precisionAt5": 0.2,
       "duplicatePairs": 0,
       "staleExpected": false,
@@ -4380,16 +4380,16 @@
       "id": "code:6",
       "category": "code-identifiers",
       "ranked": [
+        "code:6",
         "distractor:hard:243",
         "distractor:hard:242",
         "distractor:hard:237",
-        "code:6",
         "distractor:hard:163"
       ],
-      "recallAt1": 0,
+      "recallAt1": 1,
       "recallAt5": 1,
       "groupRecallAt5": 1,
-      "mrr": 0.25,
+      "mrr": 1,
       "precisionAt5": 0.2,
       "duplicatePairs": 0,
       "staleExpected": false,
@@ -4403,16 +4403,16 @@
       "id": "code:7",
       "category": "code-identifiers",
       "ranked": [
+        "code:7",
         "distractor:hard:245",
         "distractor:hard:244",
-        "code:7",
-        "distractor:3:366",
-        "distractor:3:196"
+        "distractor:3:196",
+        "distractor:3:366"
       ],
-      "recallAt1": 0,
+      "recallAt1": 1,
       "recallAt5": 1,
       "groupRecallAt5": 1,
-      "mrr": 0.3333333333333333,
+      "mrr": 1,
       "precisionAt5": 0.2,
       "duplicatePairs": 0,
       "staleExpected": false,
@@ -4426,16 +4426,16 @@
       "id": "code:8",
       "category": "code-identifiers",
       "ranked": [
+        "code:8",
         "distractor:hard:247",
         "distractor:hard:246",
-        "code:8",
         "multihop-cadence:7",
         "multihop-owner:7"
       ],
-      "recallAt1": 0,
+      "recallAt1": 1,
       "recallAt5": 1,
       "groupRecallAt5": 1,
-      "mrr": 0.3333333333333333,
+      "mrr": 1,
       "precisionAt5": 0.2,
       "duplicatePairs": 0,
       "staleExpected": false,
@@ -4449,16 +4449,16 @@
       "id": "code:9",
       "category": "code-identifiers",
       "ranked": [
+        "code:9",
         "distractor:hard:249",
         "distractor:hard:248",
-        "code:9",
         "distractor:hard:257",
         "distractor:hard:169"
       ],
-      "recallAt1": 0,
+      "recallAt1": 1,
       "recallAt5": 1,
       "groupRecallAt5": 1,
-      "mrr": 0.3333333333333333,
+      "mrr": 1,
       "precisionAt5": 0.2,
       "duplicatePairs": 0,
       "staleExpected": false,
@@ -4472,16 +4472,16 @@
       "id": "code:10",
       "category": "code-identifiers",
       "ranked": [
+        "code:10",
         "distractor:hard:251",
         "distractor:hard:250",
-        "code:10",
         "distractor:hard:171",
         "multihop-owner:9"
       ],
-      "recallAt1": 0,
+      "recallAt1": 1,
       "recallAt5": 1,
       "groupRecallAt5": 1,
-      "mrr": 0.3333333333333333,
+      "mrr": 1,
       "precisionAt5": 0.2,
       "duplicatePairs": 0,
       "staleExpected": false,
@@ -4495,16 +4495,16 @@
       "id": "code:11",
       "category": "code-identifiers",
       "ranked": [
+        "code:11",
         "distractor:hard:253",
         "distractor:hard:252",
-        "code:11",
         "distractor:hard:237",
         "distractor:hard:255"
       ],
-      "recallAt1": 0,
+      "recallAt1": 1,
       "recallAt5": 1,
       "groupRecallAt5": 1,
-      "mrr": 0.3333333333333333,
+      "mrr": 1,
       "precisionAt5": 0.2,
       "duplicatePairs": 0,
       "staleExpected": false,
@@ -4518,16 +4518,16 @@
       "id": "code:12",
       "category": "code-identifiers",
       "ranked": [
+        "code:12",
         "distractor:hard:255",
         "distractor:hard:254",
         "distractor:hard:249",
-        "distractor:hard:241",
-        "code:12"
+        "distractor:hard:241"
       ],
-      "recallAt1": 0,
+      "recallAt1": 1,
       "recallAt5": 1,
       "groupRecallAt5": 1,
-      "mrr": 0.2,
+      "mrr": 1,
       "precisionAt5": 0.2,
       "duplicatePairs": 0,
       "staleExpected": false,
@@ -4541,16 +4541,16 @@
       "id": "code:13",
       "category": "code-identifiers",
       "ranked": [
+        "code:13",
         "distractor:hard:257",
         "distractor:hard:256",
-        "code:13",
-        "distractor:hard:255",
-        "distractor:hard:249"
+        "distractor:hard:249",
+        "distractor:hard:255"
       ],
-      "recallAt1": 0,
+      "recallAt1": 1,
       "recallAt5": 1,
       "groupRecallAt5": 1,
-      "mrr": 0.3333333333333333,
+      "mrr": 1,
       "precisionAt5": 0.2,
       "duplicatePairs": 0,
       "staleExpected": false,
@@ -4564,16 +4564,16 @@
       "id": "code:14",
       "category": "code-identifiers",
       "ranked": [
+        "code:14",
         "distractor:hard:259",
         "distractor:hard:258",
-        "code:14",
         "distractor:hard:245",
         "distractor:3:206"
       ],
-      "recallAt1": 0,
+      "recallAt1": 1,
       "recallAt5": 1,
       "groupRecallAt5": 1,
-      "mrr": 0.3333333333333333,
+      "mrr": 1,
       "precisionAt5": 0.2,
       "duplicatePairs": 0,
       "staleExpected": false,
@@ -4588,8 +4588,8 @@
       "category": "adversarial-distractor",
       "ranked": [
         "adversarial:0",
-        "adversarial:7",
         "adversarial:5",
+        "adversarial:7",
         "adversarial:2",
         "adversarial:1"
       ],
@@ -4612,9 +4612,9 @@
       "ranked": [
         "adversarial:1",
         "adversarial:9",
-        "adversarial:7",
         "adversarial:5",
-        "adversarial:2"
+        "adversarial:2",
+        "adversarial:7"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -4634,10 +4634,10 @@
       "category": "adversarial-distractor",
       "ranked": [
         "adversarial:2",
-        "adversarial:9",
-        "adversarial:7",
         "adversarial:1",
-        "adversarial:0"
+        "adversarial:9",
+        "adversarial:0",
+        "adversarial:7"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -4657,10 +4657,10 @@
       "category": "adversarial-distractor",
       "ranked": [
         "adversarial:3",
-        "adversarial:7",
         "adversarial:0",
         "adversarial:6",
-        "adversarial:4"
+        "adversarial:4",
+        "adversarial:7"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -4681,9 +4681,9 @@
       "ranked": [
         "adversarial:4",
         "adversarial:8",
+        "adversarial:0",
         "adversarial:7",
-        "adversarial:1",
-        "adversarial:0"
+        "adversarial:1"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -4703,10 +4703,10 @@
       "category": "adversarial-distractor",
       "ranked": [
         "adversarial:5",
-        "adversarial:7",
         "adversarial:2",
-        "adversarial:1",
-        "adversarial:0"
+        "adversarial:0",
+        "adversarial:7",
+        "adversarial:1"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -4726,10 +4726,10 @@
       "category": "adversarial-distractor",
       "ranked": [
         "adversarial:6",
-        "adversarial:9",
         "adversarial:2",
+        "adversarial:0",
         "adversarial:1",
-        "adversarial:0"
+        "adversarial:9"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -4749,10 +4749,10 @@
       "category": "adversarial-distractor",
       "ranked": [
         "adversarial:7",
-        "adversarial:9",
+        "adversarial:0",
         "adversarial:2",
         "adversarial:1",
-        "adversarial:0"
+        "adversarial:9"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -4774,8 +4774,8 @@
         "adversarial:8",
         "adversarial:7",
         "negation-wrong:19",
-        "adversarial:1",
-        "adversarial:0"
+        "adversarial:0",
+        "adversarial:1"
       ],
       "recallAt1": 1,
       "recallAt5": 1,
@@ -4796,8 +4796,8 @@
       "ranked": [
         "adversarial:9",
         "adversarial:1",
-        "adversarial:7",
         "adversarial:2",
+        "adversarial:7",
         "adversarial:0"
       ],
       "recallAt1": 1,
