@@ -14,6 +14,7 @@ const {
   listMemories,
   memoryStats,
   markExpanded,
+  recordOutcome,
   importMemory,
 } = await import('../../lib/store.mjs');
 
@@ -205,6 +206,60 @@ test('import preserves typed slots and supersedes the previous value', async () 
   assert.equal(result.imported, true);
   const previous = (await getMemories(db, [current.id]))[0];
   assert.equal(previous.status, 'superseded');
+});
+
+test('constraints are protected by default', async () => {
+  const rule = (await addMemory(db, {
+    body: 'Never force-push to main.',
+    title: 'No force-push',
+    kind: 'constraint',
+    scope: 'global',
+  })).memory;
+  assert.equal(rule.protected, true);
+
+  const preference = (await addMemory(db, {
+    body: 'Prefer pnpm for installs.',
+    title: 'Prefer pnpm',
+    kind: 'preference',
+    scope: 'global',
+  })).memory;
+  assert.equal(preference.protected, false);
+});
+
+test('records outcomes and adjusts confidence', async () => {
+  const lesson = (await addMemory(db, {
+    body: 'Clear the cache before retrying the build.',
+    title: 'Build retry',
+    kind: 'lesson',
+    scope: 'project',
+    projectId,
+    importance: 0.5,
+    confidence: 0.8,
+  })).memory;
+
+  const success = await recordOutcome(db, lesson.id, { outcome: 'success', note: 'worked' });
+  assert.equal(success.memory.successCount, 1);
+  assert.equal(success.memory.failureCount, 0);
+  assert.ok(success.memory.confidence > 0.8);
+
+  const failure = await recordOutcome(db, lesson.id, { outcome: 'failure', note: 'not enough' });
+  assert.equal(failure.memory.successCount, 1);
+  assert.equal(failure.memory.failureCount, 1);
+  assert.ok(failure.memory.confidence < success.memory.confidence);
+  assert.ok(failure.memory.lastOutcomeAt);
+});
+
+test('protected rules keep importance on failure', async () => {
+  const rule = (await addMemory(db, {
+    body: 'Always run the migration before restarting.',
+    title: 'Migration order',
+    kind: 'constraint',
+    scope: 'global',
+    importance: 0.9,
+  })).memory;
+  const result = await recordOutcome(db, rule.id, { outcome: 'failure' });
+  assert.equal(result.memory.importance, 0.9);
+  assert.equal(result.memory.failureCount, 1);
 });
 
 test.after(async () => db.close());

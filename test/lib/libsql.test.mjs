@@ -10,6 +10,7 @@ const {
   getMemories,
   deleteMemory,
   memoryStats,
+  recordOutcome,
 } = await import('../../lib/store.mjs');
 const { searchMemories } = await import('../../lib/search.mjs');
 const { DEFAULT_CONFIG } = await import('../../lib/config.mjs');
@@ -24,7 +25,7 @@ test('opens a local libSQL file with the SQLite dialect', async () => {
   const info = await db.info();
   assert.equal(info.driver, 'libsql');
   assert.equal(info.dialect, 'sqlite');
-  assert.equal(info.schemaVersion, 3);
+  assert.equal(info.schemaVersion, 4);
   assert.equal(typeof db.capabilities.fts, 'boolean');
 });
 
@@ -59,9 +60,13 @@ test('stores, searches and injects memories through libSQL', async () => {
   assert.ok(session.context.includes(`${chinese.id} — ${chinese.title}`), 'secondary memory missing');
   assert.ok(session.context.includes('<project_scope name="LibsqlDemo">'));
 
+  const outcome = await recordOutcome(db, chinese.id, { outcome: 'success', note: 'found it' });
+  assert.equal(outcome.memory.successCount, 1);
+
   const stats = await memoryStats(db);
   assert.equal(stats.driver, 'libsql');
   assert.ok(stats.total >= 2);
+  assert.ok(stats.successTotal >= 1);
 });
 
 test('typed slots replace in place and soft delete persists', async () => {

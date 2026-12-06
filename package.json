@@ -1,9 +1,9 @@
 {
   "name": "echoes-mcp",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "private": true,
   "type": "module",
-  "description": "Persistent memory for AI agents (MCP) on SQLite, libSQL/Turso, PostgreSQL, MySQL and MariaDB.",
+  "description": "Persistent, outcome-learning memory for AI agents (MCP) on SQLite, libSQL/Turso, PostgreSQL, MySQL and MariaDB.",
   "engines": {
     "node": ">=22.5"
   },

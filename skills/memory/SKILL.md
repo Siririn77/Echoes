@@ -21,11 +21,19 @@ Use these workflows when the user asks what you remember, wants to correct a sto
 4. `memory_add` with a one-line title and a 1-3 sentence body.
 5. `memory_distilled` for the processed episodes.
 
+## Learn
+
+1. After a task, record what worked with `memory_outcome(id, outcome="success")` and what misled you with `outcome="failure"`; include a short evidence note.
+2. When the user corrects you, `memory_search` for the wrong fact or rule, then `memory_update` it with `supersedes`; save the durable correction as `kind: "lesson"` or `"constraint"`.
+3. Save reusable workflows as `kind: "procedure"` with preconditions, steps and verification.
+4. Mark hard rules and important preferences `protected: true`; constraints are protected by default.
+5. Run `/echoes:reflect` after a task or session to review episodes, corrections and outcomes. Never invent evidence.
+
 ## Cleanup
 
 1. `memory_list` with status `active` and a high limit to audit.
 2. `memory_consolidate` in dry-run mode; apply only clear near-duplicates.
-3. Merge duplicates with `memory_update` and `supersedes`.
+3. Merge duplicates with `memory_update` and `supersedes`; do not auto-supersede protected entries.
 4. Soft-delete stale or wrong entries with `memory_delete`.
 5. Keep pinned and main memories small and unambiguous.
 

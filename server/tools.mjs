@@ -9,6 +9,7 @@ import {
   linkMemories,
   memoryStats,
   markExpanded,
+  recordOutcome,
   rowToMemory,
 } from '../lib/store.mjs';
 import { searchMemories, findNearDuplicates } from '../lib/search.mjs';
@@ -222,6 +223,16 @@ async function memoryStatsTool() {
   return memoryStats(await database());
 }
 
+async function memoryOutcome(args) {
+  if (!args.id) throw new Error('id is required');
+  if (!args.outcome) throw new Error('outcome is required');
+  return recordOutcome(await database(), args.id, {
+    outcome: args.outcome,
+    note: args.note,
+    actor: args.agent || 'agent',
+  });
+}
+
 async function memoryProject() {
   const context = resolveContext({});
   const db = await database();
@@ -304,6 +315,7 @@ async function memoryInjections(args) {
 }
 
 function chooseKeeper(left, right) {
+  if (left.protected !== right.protected) return left.protected ? left : right;
   if (left.pinned !== right.pinned) return left.pinned ? left : right;
   if (left.importance !== right.importance) return left.importance > right.importance ? left : right;
   return Date.parse(left.updatedAt) >= Date.parse(right.updatedAt) ? left : right;
@@ -326,6 +338,7 @@ async function memoryConsolidate(args) {
     if (rows.length < 2 || rows.some((row) => row.status !== 'active')) continue;
     const keeper = chooseKeeper(rows[0], rows[1]);
     const drop = keeper.id === rows[0].id ? rows[1] : rows[0];
+    if (drop.protected) continue;
     await updateMemory(db, drop.id, { status: 'superseded', validTo: now }, { actor: 'consolidate' });
     applied.push({ keep: keeper.id, superseded: drop.id, similarity: pair.similarity });
   }
@@ -370,6 +383,7 @@ const HANDLERS = {
   memory_list: memoryList,
   memory_link: memoryLink,
   memory_stats: memoryStatsTool,
+  memory_outcome: memoryOutcome,
   memory_project: memoryProject,
   memory_episodes: memoryEpisodes,
   memory_distilled: memoryDistilled,
@@ -400,6 +414,7 @@ export const TOOLS = [
         confidence: { type: 'number', minimum: 0, maximum: 1 },
         tags: { type: 'array', items: { type: 'string' } },
         pinned: { type: 'boolean', description: 'Pin as a main memory, injected in full at session start.' },
+        protected: { type: 'boolean', description: 'Protect a hard rule or important preference from decay and archival. Constraints are protected by default.' },
         key: { type: 'string', description: 'Typed slot such as pkg.manager; a newer value replaces the old one automatically.' },
         ttl_days: { type: 'number', minimum: 0, description: 'Expire the memory after this many days.' },
         agent: { type: 'string', description: 'Optional source agent name.' },
@@ -424,6 +439,7 @@ export const TOOLS = [
         confidence: { type: 'number', minimum: 0, maximum: 1 },
         tags: { type: 'array', items: { type: 'string' } },
         pinned: { type: 'boolean' },
+        protected: { type: 'boolean', description: 'Protect a hard rule or important preference from decay and archival.' },
         status: { type: 'string', enum: MEMORY_STATUSES },
         key: { type: 'string', description: 'Set or clear (null) a typed slot.' },
         ttl_days: { type: 'number', minimum: 0 },
@@ -530,6 +546,21 @@ export const TOOLS = [
     name: 'memory_stats',
     description: 'Show memory counts, database size and episode/injection statistics.',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+  },
+  {
+    name: 'memory_outcome',
+    description: 'Record whether a memory, lesson or procedure helped or misled you. Success raises confidence and importance; failure lowers them and flags the entry for reflection. Use after a task, a correction, or a successful workflow.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        id: { type: 'string' },
+        outcome: { type: 'string', enum: ['success', 'failure'] },
+        note: { type: 'string', description: 'Short reason or evidence for the outcome.' },
+        agent: { type: 'string', description: 'Optional source agent name.' },
+      },
+      required: ['id', 'outcome'],
+      additionalProperties: false,
+    },
   },
   {
     name: 'memory_project',

@@ -15,7 +15,7 @@ fs.writeFileSync(
 );
 
 const { openDatabase } = await import('../../lib/db.mjs');
-const { addMemory } = await import('../../lib/store.mjs');
+const { addMemory, recordOutcome } = await import('../../lib/store.mjs');
 const { projectIdFromCwd } = await import('../../lib/paths.mjs');
 
 const projectId = projectIdFromCwd(projectDir);
@@ -87,6 +87,29 @@ test('session-start emits nothing for an empty configured database', () => {
   });
   assert.equal(result.status, 0);
   assert.equal(result.stdout.trim(), '');
+});
+
+test('session-start nudges reflection after failure feedback', async () => {
+  const db2 = await openDatabase();
+  const { memory } = await addMemory(db2, {
+    body: 'A lesson that failed.',
+    title: 'Failed lesson',
+    kind: 'lesson',
+    scope: 'project',
+    projectId,
+    importance: 0.6,
+  });
+  await recordOutcome(db2, memory.id, { outcome: 'failure' });
+  await db2.close();
+
+  const result = runNode(path.join(repoRoot, 'hooks/session-start.mjs'), {
+    env: { KIMI_CODE_HOME: home },
+    input: JSON.stringify({ session_id: 's4', cwd: projectDir, source: 'startup' }),
+  });
+  assert.equal(result.status, 0);
+  const context = JSON.parse(result.stdout.trim()).hookSpecificOutput.additionalContext;
+  assert.match(context, /failure feedback/);
+  assert.match(context, /echoes:reflect/);
 });
 
 test('session-start fails open on malformed input', () => {

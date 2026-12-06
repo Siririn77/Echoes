@@ -35,7 +35,7 @@ function runNode(script, { args = [], input = '', env = {}, cwd = root } = {}) {
 }
 
 const { openDatabase } = await import('../lib/db.mjs');
-const { addMemory } = await import('../lib/store.mjs');
+const { addMemory, recordOutcome, memoryStats } = await import('../lib/store.mjs');
 const { searchMemories } = await import('../lib/search.mjs');
 const { projectIdFromCwd } = await import('../lib/paths.mjs');
 
@@ -176,6 +176,39 @@ await check('libSQL adapter stores and searches a local file', async () => {
     assert(results.some((row) => row.memory.id === memory.id), 'libSQL search failed');
   } finally {
     await libsql.close();
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+await check('outcome learning protects rules and records feedback', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'echoes-learning-verify-'));
+  const file = path.join(dir, 'memory.db');
+  const learning = await openDatabase({ driver: 'sqlite', file });
+  try {
+    const rule = (await addMemory(learning, {
+      body: 'Never skip the test suite.',
+      title: 'Never skip tests',
+      kind: 'constraint',
+      scope: 'global',
+      importance: 0.9,
+    })).memory;
+    assert(rule.protected === true, 'constraint is not protected');
+
+    const lesson = (await addMemory(learning, {
+      body: 'Clear the cache before retrying the build.',
+      title: 'Build retry',
+      kind: 'lesson',
+      scope: 'global',
+      importance: 0.4,
+    })).memory;
+    const outcome = await recordOutcome(learning, lesson.id, { outcome: 'success', note: 'worked' });
+    assert(outcome.memory.successCount === 1, 'outcome was not recorded');
+
+    const stats = await memoryStats(learning);
+    assert(stats.protected >= 1, 'protected count is wrong');
+    assert(stats.successTotal >= 1, 'success count is wrong');
+  } finally {
+    await learning.close();
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });

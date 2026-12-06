@@ -72,7 +72,7 @@ test('initialize negotiates a supported protocol', async () => {
 test('tools/list exposes the memory tool surface', async () => {
   const { tools } = await client.request('tools/list', {});
   const names = tools.map((tool) => tool.name);
-  for (const name of ['memory_add', 'memory_update', 'memory_delete', 'memory_search', 'memory_get', 'memory_list', 'memory_stats', 'memory_episodes', 'memory_distilled', 'memory_export']) {
+  for (const name of ['memory_add', 'memory_update', 'memory_delete', 'memory_search', 'memory_get', 'memory_list', 'memory_stats', 'memory_outcome', 'memory_episodes', 'memory_distilled', 'memory_export']) {
     assert.ok(names.includes(name), `missing ${name}`);
   }
 });
@@ -129,6 +129,43 @@ test('soft delete and list', async () => {
 
   const list = await client.callTool('memory_list', { scope: 'project', cwd: projectDir });
   assert.ok(!list.memories.some((row) => row.id === added.memory.id));
+});
+
+test('memory_outcome records success and failure', async () => {
+  const added = await client.callTool('memory_add', {
+    content: 'Clear the cache before retrying the build.',
+    title: 'Build retry',
+    kind: 'lesson',
+    scope: 'project',
+    cwd: projectDir,
+    importance: 0.4,
+  });
+  assert.equal(added.memory.kind, 'lesson');
+
+  const success = await client.callTool('memory_outcome', {
+    id: added.memory.id,
+    outcome: 'success',
+    note: 'worked',
+  });
+  assert.equal(success.memory.successCount, 1);
+  assert.equal(success.memory.failureCount, 0);
+
+  const failure = await client.callTool('memory_outcome', {
+    id: added.memory.id,
+    outcome: 'failure',
+  });
+  assert.equal(failure.memory.successCount, 1);
+  assert.equal(failure.memory.failureCount, 1);
+});
+
+test('constraints are protected by default', async () => {
+  const added = await client.callTool('memory_add', {
+    content: 'Never skip the test suite.',
+    kind: 'constraint',
+    scope: 'project',
+    cwd: projectDir,
+  });
+  assert.equal(added.memory.protected, true);
 });
 
 test('stats and export work', async () => {

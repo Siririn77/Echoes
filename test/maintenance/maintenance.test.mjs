@@ -14,6 +14,8 @@ const {
   decayImportance,
   archiveStale,
   promoteHot,
+  protectRules,
+  promoteProven,
   dedupeByContentHash,
   vacuumIfNeeded,
   quickCheck,
@@ -111,9 +113,57 @@ test('vacuum is safe and reports a boolean', async () => {
 
 test('runMaintenance returns a summary', async () => {
   const result = await runMaintenance(db, { config: DEFAULT_CONFIG, full: true });
-  for (const key of ['decayed', 'archived', 'deduped', 'pruned', 'vacuumed']) {
+  for (const key of ['protectedRules', 'decayed', 'archived', 'promotedProven', 'deduped', 'pruned', 'vacuumed']) {
     assert.ok(key in result);
   }
+});
+
+test('protected rules are not decayed or archived', async () => {
+  const { memory } = await addMemory(db, {
+    body: 'Never use npm in this repository.',
+    kind: 'constraint',
+    scope: 'global',
+    importance: 0.8,
+  });
+  assert.equal(memory.protected, true);
+  await db.prepare('UPDATE memories SET created_at = ?, updated_at = ?, last_used_at = NULL WHERE id = ?')
+    .run(daysAgo(400), daysAgo(400), memory.id);
+  await db.prepare('INSERT INTO meta(meta_key, meta_value) VALUES (?, ?) ON CONFLICT(meta_key) DO UPDATE SET meta_value = excluded.meta_value')
+    .run('last_decay_at', daysAgo(180));
+
+  await decayImportance(db, { halfLifeDays: 90 });
+  const afterDecay = await db.prepare('SELECT importance FROM memories WHERE id = ?').get(memory.id);
+  assert.equal(afterDecay.importance, 0.8);
+
+  await archiveStale(db, { archiveAfterDays: 180 });
+  const afterArchive = await db.prepare('SELECT status FROM memories WHERE id = ?').get(memory.id);
+  assert.equal(afterArchive.status, 'active');
+});
+
+test('protectRules protects high-importance preferences', async () => {
+  const { memory } = await addMemory(db, {
+    body: 'Prefer dark mode in terminals.',
+    kind: 'preference',
+    scope: 'global',
+    importance: 0.9,
+  });
+  await db.prepare('UPDATE memories SET protected = 0 WHERE id = ?').run(memory.id);
+  assert.ok((await protectRules(db)) >= 1);
+  const row = await db.prepare('SELECT protected FROM memories WHERE id = ?').get(memory.id);
+  assert.equal(row.protected, 1);
+});
+
+test('proven lessons and procedures are promoted', async () => {
+  const { memory } = await addMemory(db, {
+    body: 'Clear the cache before retrying the build.',
+    kind: 'lesson',
+    scope: 'global',
+    importance: 0.3,
+  });
+  await db.prepare('UPDATE memories SET success_count = 3, failure_count = 1 WHERE id = ?').run(memory.id);
+  assert.ok((await promoteProven(db)) >= 1);
+  const row = await db.prepare('SELECT importance FROM memories WHERE id = ?').get(memory.id);
+  assert.equal(row.importance, 0.8);
 });
 
 test('expires memories whose ttl has passed', async () => {

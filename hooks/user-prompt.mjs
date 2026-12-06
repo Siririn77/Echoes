@@ -2,6 +2,7 @@ import { openDatabase } from '../lib/db.mjs';
 import { loadConfig } from '../lib/config.mjs';
 import { projectIdentity, readActiveProject } from '../lib/paths.mjs';
 import { buildPromptContext } from '../lib/inject.mjs';
+import { detectCorrection } from '../lib/feedback.mjs';
 
 async function readStdin() {
   let data = '';
@@ -40,8 +41,17 @@ try {
     });
     await db.close();
 
-    if (context) {
-      process.stdout.write(`${JSON.stringify({ hookSpecificOutput: { additionalContext: context } })}\n`);
+    const feedback = detectCorrection(prompt).isCorrection
+      ? [
+        '<memory_feedback source="echoes" purpose="correction">',
+        'The user may be correcting an earlier answer, rule or preference. If a stored memory is wrong, fix it with memory_update (use supersedes when replacing) or memory_outcome(id, outcome="failure"). If the correction states a durable rule or preference, save it with protected=true.',
+        '</memory_feedback>',
+      ].join('\n')
+      : null;
+
+    const parts = [context, feedback].filter(Boolean);
+    if (parts.length > 0) {
+      process.stdout.write(`${JSON.stringify({ hookSpecificOutput: { additionalContext: parts.join('\n\n') } })}\n`);
     }
   }
 } catch (error) {

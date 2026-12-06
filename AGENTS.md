@@ -28,6 +28,7 @@ lib/scope.mjs           global / project / session scope rules and enums
 lib/text.mjs            normalization, tokenization, CJK, Russian stemming, Dice similarity
 lib/sanitize.mjs        secret redaction, delimiter escaping, content hashing
 lib/extract.mjs         heuristic auto-capture rules
+lib/feedback.mjs        RU/EN/ZH correction detection for the prompt hook
 lib/episodes.mjs        raw session episode capture and distillation markers
 lib/maintenance.mjs     expiry, decay, archive, dedupe, backups, prune
 lib/paths.mjs           home dir, SQLite/config paths, git project identity
@@ -56,6 +57,7 @@ kimi.plugin.json        plugin manifest: hooks, MCP server, locales, interface
 - **MCP server** is a single process with a lazy shared database promise; responses are one JSON object per line. Add a tool in both `HANDLERS` and `TOOLS` in `server/tools.mjs`.
 - **Injection is recorded, trusted-data-only.** Call `recordInjection`; skip `suspicious` rows unless `config.injectSuspicious`; escape memory titles/bodies with `escapeMemoryDelimiters` so stored text cannot forge context tags.
 - **Writes go through `addMemory`/`updateMemory`.** They redact secrets, hash content, dedupe by hash, enforce one active typed slot per `(scope, key)`, flag suspicious text, and append `events`. Do not bypass them in new code.
+- **Outcome learning is agent-driven and local.** `recordOutcome` tracks `success_count`/`failure_count`, adjusts confidence and (for non-protected, non-pinned rows) importance, and appends `outcome_*` events. `protected` rows skip decay, archival and automatic consolidation. Durable corrections use `kind: 'lesson'`; reusable workflows use `kind: 'procedure'`; hooks only detect correction phrasing (`lib/feedback.mjs`) and inject `<memory_feedback>` or reflection nudges. Reflection itself runs through `/echoes:reflect`, not a background daemon.
 
 ## Conventions
 
@@ -70,7 +72,7 @@ kimi.plugin.json        plugin manifest: hooks, MCP server, locales, interface
 - Tests import modules after setting `process.env.KIMI_CODE_HOME` (or `ECHOES_HOME`) to a fresh temp dir. Paths are resolved at call/import time, so never reuse a shared home across tests.
 - Use `test/*/*.test.mjs` naming and `node:test` + `node:assert/strict`. `scripts/test-helpers.mjs` provides `tempDir`, `runNode`, `readJsonl`.
 - Hook tests spawn the real script with JSON on stdin; MCP tests feed newline-delimited requests to `server/mcp.mjs`; CLI tests use `runNode`.
-- `test/manifest/manifest.test.mjs` pins the exact hook order, six command files, locale requirements, `memory_expand` limits and the 32 KiB `SYSTEM.md` cap. Update it when the manifest surface intentionally changes.
+- `test/manifest/manifest.test.mjs` pins the exact hook order, seven command files, locale requirements, `memory_expand` limits and the 32 KiB `SYSTEM.md` cap. Update it when the manifest surface intentionally changes.
 - Run `npm test` and `npm run verify` before declaring a change done. Remote adapter changes need `npm run test:remote` (skips without Docker; `ECHOES_TEST_PG_URL`, `ECHOES_TEST_MYSQL_URL`, `ECHOES_TEST_MARIADB_URL`, `ECHOES_TEST_LIBSQL_URL` + `ECHOES_TEST_LIBSQL_TOKEN`, `ECHOES_TEST_COCKROACH_URL`, `ECHOES_TEST_YUGABYTE_URL` point at existing servers). Local libSQL `file:` is covered by `npm test`.
 
 ## Configuration and safety

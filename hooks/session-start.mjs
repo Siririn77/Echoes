@@ -63,6 +63,11 @@ try {
         context = context ? `${context}\n\n${nudge}` : nudge;
       }
     }
+    const failedCount = Number((await db.prepare("SELECT COUNT(*) AS n FROM memories WHERE status = 'active' AND failure_count > 0").get()).n);
+    if (failedCount > 0) {
+      const nudge = `echoes: ${failedCount} memories have failure feedback; run /echoes:reflect to turn them into lessons.`;
+      context = context ? `${context}\n\n${nudge}` : nudge;
+    }
     await db.close();
   } catch (error) {
     notices.push([

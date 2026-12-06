@@ -11,6 +11,7 @@ import {
   getMemories,
   listMemories,
   memoryStats,
+  recordOutcome,
   rowToMemory,
   importMemory,
 } from '../lib/store.mjs';
@@ -24,7 +25,10 @@ import {
   normalizeDriver,
 } from '../lib/db/setup.mjs';
 
-const BOOLEAN_FLAGS = new Set(['json', 'hard', 'pinned', 'include-inactive', 'ssl', 'status', 'check', 'migrate', 'non-interactive']);
+const BOOLEAN_FLAGS = new Set([
+  'json', 'hard', 'pinned', 'include-inactive', 'ssl', 'status', 'check', 'migrate',
+  'non-interactive', 'success', 'failure',
+]);
 
 function parseFlags(args) {
   const flags = {};
@@ -94,6 +98,7 @@ function numeric(value) {
 }
 
 function chooseKeeper(left, right) {
+  if (left.protected !== right.protected) return left.protected ? left : right;
   if (left.pinned !== right.pinned) return left.pinned ? left : right;
   if (left.importance !== right.importance) return left.importance > right.importance ? left : right;
   return Date.parse(left.updatedAt) >= Date.parse(right.updatedAt) ? left : right;
@@ -325,6 +330,7 @@ Usage:
   echoes edit <id> [--title T] [--content C] [--kind K] [--importance N] [--pinned|--no-pinned] [--status S]
   echoes delete <id> [--hard]
   echoes stats [--json]
+  echoes outcome <id> --success|--failure [--note N] [--json]
   echoes export [file] [--file F]
   echoes import <file.jsonl>
   echoes log [id] [--limit N] [--json]
@@ -490,8 +496,22 @@ libSQL/Turso examples:
           for (const [status, count] of Object.entries(stats.byStatus)) {
             process.stdout.write(`  ${status}: ${count}\n`);
           }
-          process.stdout.write(`pinned: ${stats.pinned}\nprojects: ${stats.projects}\nepisodes: ${stats.episodes} (raw ${stats.rawEpisodes})\ninjections: ${stats.injections}\ndb: ${stats.dbBytes ?? 'n/a'} bytes\ndriver: ${stats.driver}\n`);
+          process.stdout.write(`pinned: ${stats.pinned}\nprotected: ${stats.protected}\nlessons: ${stats.lessons}\nprocedures: ${stats.procedures}\nfailed: ${stats.failed}\nprojects: ${stats.projects}\nepisodes: ${stats.episodes} (raw ${stats.rawEpisodes})\ninjections: ${stats.injections}\ndb: ${stats.dbBytes ?? 'n/a'} bytes\ndriver: ${stats.driver}\n`);
         }
+        return;
+      }
+
+      case 'outcome': {
+        const id = positional[0];
+        if (!id) throw new Error('usage: echoes outcome <id> --success|--failure [--note N]');
+        const outcome = flags.success ? 'success' : flags.failure ? 'failure' : null;
+        if (!outcome) throw new Error('outcome requires --success or --failure');
+        const result = await recordOutcome(db, id, {
+          outcome,
+          note: typeof flags.note === 'string' ? flags.note : null,
+        });
+        if (flags.json) printJson(result);
+        else process.stdout.write(`${result.outcome} ${result.memory.id}  ${result.memory.title}\n`);
         return;
       }
 
@@ -604,6 +624,7 @@ libSQL/Turso examples:
           if (rows.length < 2 || rows.some((row) => row.status !== 'active')) continue;
           const keeper = chooseKeeper(rows[0], rows[1]);
           const drop = keeper.id === rows[0].id ? rows[1] : rows[0];
+          if (drop.protected) continue;
           await updateMemory(db, drop.id, { status: 'superseded', validTo: now }, { actor: 'consolidate' });
           applied.push({ keep: keeper.id, superseded: drop.id, similarity: pair.similarity });
         }

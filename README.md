@@ -203,7 +203,20 @@ M:ab12cd34ef — Deployment uses Docker Compose in /srv/app
 </memory_context>
 ```
 
-Before each user prompt, request-relevant entries may be injected as `M:<id> — description · scope` lines only.
+Before each user prompt, request-relevant entries may be injected as `M:<id> — description · scope` lines only. When the prompt looks like a correction, the hook adds a `<memory_feedback>` block asking the agent to fix the wrong memory and record the outcome.
+
+## Learning from outcomes
+
+Echoes can learn from results without a background daemon or an external model call:
+
+- **`memory_outcome`** records `success` or `failure` for a memory, lesson or procedure. Success raises confidence and importance; failure lowers them and marks the entry for reflection.
+- **`kind: "lesson"`** stores durable corrections: what was wrong, what to do instead, and why.
+- **`kind: "procedure"`** stores reusable workflows with preconditions, steps and verification; repeated successes promote them toward main memory.
+- **`protected: true`** keeps hard rules and important preferences from being decayed or archived. Constraints are protected by default; important preferences can be protected explicitly.
+- **`UserPromptSubmit`** detects correction phrasing in Russian, English and Chinese and injects a `<memory_feedback>` block. The local model decides which memory to update.
+- **`/echoes:reflect`** reviews recent episodes, corrections and outcomes, updates or supersedes the wrong entries, saves lessons and procedures, and marks episodes distilled.
+
+Session start adds a nudge when memories have recorded failures, so unresolved feedback does not disappear. Maintenance protects rules, promotes proven lessons/procedures, and never auto-supersedes protected entries during consolidation.
 
 ## Project scopes
 
@@ -233,7 +246,7 @@ Simplified and traditional Chinese are stored and searched as written; cross-scr
 
 ## Tools
 
-`memory_add`, `memory_update`, `memory_delete`, `memory_search`, `memory_get`, `memory_expand`, `memory_list`, `memory_link`, `memory_stats`, `memory_project`, `memory_storage`, `memory_episodes`, `memory_distilled`, `memory_export`, `memory_injections`, `memory_consolidate`.
+`memory_add`, `memory_update`, `memory_delete`, `memory_search`, `memory_get`, `memory_expand`, `memory_list`, `memory_link`, `memory_stats`, `memory_outcome`, `memory_project`, `memory_storage`, `memory_episodes`, `memory_distilled`, `memory_export`, `memory_injections`, `memory_consolidate`.
 
 ## CLI
 
@@ -241,7 +254,8 @@ Simplified and traditional Chinese are stored and searched as written; cross-scr
 echoes setup [--driver …] [--url …] [--host …] [--port …] [--database …] [--user …] [--password …] [--token …] [--ssl] [--migrate] [--json]
 echoes setup --status|--check [--json]
 echoes storage [--json]
-echoes list|search|get|add|edit|delete|stats|export|import|log|injections|consolidate|backup|maintain|vacuum
+echoes list|search|get|add|edit|delete|stats|outcome|export|import|log|injections|consolidate|backup|maintain|vacuum
+echoes outcome <id> --success|--failure [--note N]
 ```
 
 The old `memoryctl` binary stays as a silent alias, so existing scripts keep working.
@@ -264,4 +278,5 @@ npm run test:remote
 - CockroachDB and YugabyteDB are supported through the PostgreSQL adapter; schema initialisation skips advisory locks and partial unique indexes when the engine does not provide them. Validate your version with the env-gated remote tests.
 - `memory_export` and `memory_import` work across backends, so JSONL is the portable migration path.
 - Secrets are redacted before insertion. Never store credentials in memory entries.
+- Outcome learning is local and agent-driven: hooks only detect signals and inject instructions; reflection and consolidation happen through the `memory_*` tools and `/echoes:reflect`, not through silent LLM calls.
 - The SQLite driver is marked experimental by Node; the warning on stderr is expected.

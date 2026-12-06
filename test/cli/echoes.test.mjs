@@ -51,6 +51,20 @@ test('stats reports counts', () => {
   assert.ok(stats.pinned >= 1);
 });
 
+test('outcome records success and failure', () => {
+  const success = cli(['outcome', memoryId, '--success', '--note', 'worked', '--json']);
+  assert.equal(success.status, 0, success.stderr);
+  const successPayload = JSON.parse(success.stdout);
+  assert.equal(successPayload.memory.successCount, 1);
+  assert.equal(successPayload.memory.failureCount, 0);
+
+  const failure = cli(['outcome', memoryId, '--failure', '--json']);
+  assert.equal(failure.status, 0, failure.stderr);
+  const failurePayload = JSON.parse(failure.stdout);
+  assert.equal(failurePayload.memory.successCount, 1);
+  assert.equal(failurePayload.memory.failureCount, 1);
+});
+
 test('export writes JSONL', () => {
   exportFile = path.join(tempDir(), 'export.jsonl');
   const result = cli(['export', exportFile]);

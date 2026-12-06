@@ -52,6 +52,18 @@ test('irrelevant prompts inject nothing', () => {
   assert.equal(result.stdout.trim(), '');
 });
 
+test('corrections inject a memory feedback nudge', () => {
+  const result = runNode(path.join(repoRoot, 'hooks/user-prompt.mjs'), {
+    env: { KIMI_CODE_HOME: home },
+    input: JSON.stringify({ session_id: 's1', cwd: projectDir, prompt: 'No, use pnpm instead of npm' }),
+  });
+  assert.equal(result.status, 0);
+  const context = JSON.parse(result.stdout.trim()).hookSpecificOutput.additionalContext;
+  assert.match(context, /<memory_feedback/);
+  assert.match(context, /memory_outcome/);
+  assert.match(context, /protected=true/);
+});
+
 test('malformed input fails open', () => {
   const result = runNode(path.join(repoRoot, 'hooks/user-prompt.mjs'), {
     env: { KIMI_CODE_HOME: home },
