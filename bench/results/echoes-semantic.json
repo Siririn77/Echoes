@@ -6,6 +6,7 @@
     "memories": 84,
     "queries": 72
   },
+  "seedMs": 2644.8,
   "overall": {
     "queries": 72,
     "recallAt1": 0.889,
@@ -15,7 +16,8 @@
     "duplicatePairs": 12,
     "duplicateRate": 0.167,
     "staleHits": 12,
-    "staleRate": 1
+    "staleRate": 1,
+    "groupRecallAt5": 1
   },
   "byCategory": {
     "exact": {
@@ -27,7 +29,8 @@
       "duplicatePairs": 0,
       "duplicateRate": 0,
       "staleHits": 0,
-      "staleRate": null
+      "staleRate": null,
+      "groupRecallAt5": 1
     },
     "paraphrase": {
       "queries": 12,
@@ -38,7 +41,8 @@
       "duplicatePairs": 0,
       "duplicateRate": 0,
       "staleHits": 0,
-      "staleRate": null
+      "staleRate": null,
+      "groupRecallAt5": 1
     },
     "russian": {
       "queries": 12,
@@ -49,7 +53,8 @@
       "duplicatePairs": 0,
       "duplicateRate": 0,
       "staleHits": 0,
-      "staleRate": null
+      "staleRate": null,
+      "groupRecallAt5": 1
     },
     "chinese": {
       "queries": 12,
@@ -60,7 +65,8 @@
       "duplicatePairs": 0,
       "duplicateRate": 0,
       "staleHits": 0,
-      "staleRate": null
+      "staleRate": null,
+      "groupRecallAt5": 1
     },
     "duplicate": {
       "queries": 12,
@@ -71,7 +77,8 @@
       "duplicatePairs": 12,
       "duplicateRate": 1,
       "staleHits": 0,
-      "staleRate": null
+      "staleRate": null,
+      "groupRecallAt5": 1
     },
     "stale": {
       "queries": 12,
@@ -82,12 +89,13 @@
       "duplicatePairs": 0,
       "duplicateRate": 0,
       "staleHits": 12,
-      "staleRate": 1
+      "staleRate": 1,
+      "groupRecallAt5": 1
     }
   },
   "latencyMs": {
-    "mean": 37.3,
-    "p95": 76.5
+    "mean": 36.5,
+    "p95": 71.9
   },
   "averageResultChars": 208.7
 }

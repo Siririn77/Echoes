@@ -7,7 +7,7 @@ Everything here needs an OpenAPI-compatible embedding endpoint. Two options are 
 ## What runs
 
 - `run-echoes.mjs` — seeds the corpus into an in-memory SQLite database through `addMemory`, embeds every memory, then issues the 72 queries through `searchMemories` (lexical + vector rerank). Writes `bench/results/echoes-semantic.json`.
-- `run-mem0.mjs` — same corpus into `mem0ai/oss` with `infer: false`, an in-memory vector store and top-k 5. Writes `bench/results/mem0.json`.
+- `run-mem0.mjs` — same corpus into `mem0ai/oss` with an in-memory vector store and top-k 5. With `MEM0_INFER=0` it stores verbatim (`infer: false`); with `MEM0_INFER=1` it uses mem0's default LLM extraction. Writes `bench/results/mem0.json` or `bench/results/mem0-infer.json`.
 - `local-embed-server.mjs` — CPU embedding server (`fastembed`, `fast-multilingual-e5-large`, FP32).
 - `gpu-worker.py` + `gpu-proxy.mjs` — the same model through `onnxruntime-gpu`, one worker per GPU, round-robin proxy in front.
 
@@ -56,6 +56,34 @@ curl http://127.0.0.1:18081/health
 Then run the same two commands with `BENCH_EMBED_BASE=http://127.0.0.1:18081/v1`.
 
 The proxy splits each batch across workers and keeps result order. Single-text requests alternate between cards; both GPUs help only when requests overlap.
+
+## mem0 default mode
+
+`run-mem0.mjs` switches to mem0's LLM write path with `MEM0_INFER=1` and an OpenAI-compatible LLM:
+
+```bash
+MEM0_INFER=1 \
+MEM0_LLM_BASE=https://ollama.com/v1 \
+MEM0_LLM_KEY=... \
+MEM0_LLM_MODEL=deepseek-v4.1-flash:1017 \
+BENCH_EMBED_BASE=http://127.0.0.1:18081/v1 \
+node run-mem0.mjs
+```
+
+Optional instrumentation:
+
+- `MEM0_STATS_URL` — an OpenAI-compatible proxy that exposes `/stats`; the runner resets it before seeding and records calls and token usage.
+- `MEM0_LOG=/path.jsonl` — one line per `add` with timing and the memory events mem0 returned.
+- `MEM0_DUMP=/path.json` — every stored memory with its `benchKey`, useful to audit what extraction actually wrote.
+
+`llm-stats-proxy.mjs` forwards chat completions to an upstream and exposes `/stats`, so the runner can record calls and tokens:
+
+```bash
+LLM_UPSTREAM=https://ollama.com PROXY_PORT=18100 node llm-stats-proxy.mjs
+# then point MEM0_LLM_BASE at http://127.0.0.1:18100/v1
+```
+
+Default-mode numbers depend on the LLM, so record the model name with the result.
 
 ## Caveats
 

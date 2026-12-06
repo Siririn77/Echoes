@@ -36,6 +36,10 @@ function duplicatePairs(ranked, keyToGroup) {
   return pairs;
 }
 
+function groupOf(key) {
+  return key.replace(/:(duplicate-[ab])$/, ':duplicate');
+}
+
 function p95(values) {
   if (values.length === 0) return null;
   const sorted = [...values].sort((left, right) => left - right);
@@ -48,6 +52,7 @@ try {
   const keyToId = new Map();
   const keyToGroup = new Map();
   let embedFailures = 0;
+  const seedStarted = performance.now();
   for (const entry of corpus.memories) {
     const { memory } = await addMemory(db, {
       body: entry.body,
@@ -63,6 +68,7 @@ try {
     const embedded = await embedMemory(db, memory, config);
     if (!embedded) embedFailures += 1;
   }
+  const seedMs = performance.now() - seedStarted;
   if (embedFailures > 0) throw new Error(`${embedFailures} memories could not be embedded`);
 
   const idToKey = new Map([...keyToId.entries()].map(([key, id]) => [id, key]));
@@ -82,10 +88,13 @@ try {
     latencies.push(performance.now() - started);
     const ranked = results.map((entry) => idToKey.get(entry.memory.id)).filter(Boolean);
     resultChars += results.reduce((sum, entry) => sum + entry.memory.body.length, 0);
+    const expectedGroups = new Set(query.expected.map(groupOf));
+    const rankedGroups = new Set(ranked.slice(0, 5).map(groupOf));
     rows.push({
       category: query.category,
       recallAt1: recallAt(ranked, query.expected, 1),
       recallAt5: recallAt(ranked, query.expected, 5),
+      groupRecallAt5: [...expectedGroups].some((group) => rankedGroups.has(group)) ? 1 : 0,
       mrr: meanReciprocalRank(ranked, query.expected),
       precisionAt5: precisionAt(ranked, query.expected, 5),
       duplicatePairs: duplicatePairs(ranked, keyToGroup),
@@ -99,12 +108,24 @@ try {
     byCategory[category] = summarize(rows.filter((row) => row.category === category));
   }
 
+  const overall = summarize(rows);
+  overall.groupRecallAt5 = round(
+    rows.reduce((sum, row) => sum + row.groupRecallAt5, 0) / Math.max(rows.length, 1),
+  );
+  for (const category of Object.keys(byCategory)) {
+    const subset = rows.filter((row) => row.category === category);
+    byCategory[category].groupRecallAt5 = round(
+      subset.reduce((sum, row) => sum + row.groupRecallAt5, 0) / Math.max(subset.length, 1),
+    );
+  }
+
   const report = {
     system: 'echoes',
     mode: 'hybrid lexical + vector',
     model: MODEL,
     corpus: { memories: corpus.memories.length, queries: corpus.queries.length },
-    overall: summarize(rows),
+    seedMs: round(seedMs, 1),
+    overall,
     byCategory,
     latencyMs: {
       mean: round(latencies.reduce((sum, value) => sum + value, 0) / latencies.length, 1),

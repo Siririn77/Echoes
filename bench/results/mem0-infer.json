@@ -1,0 +1,110 @@
+{
+  "system": "mem0-oss",
+  "mode": "default llm extraction (infer=true)",
+  "model": "fast-multilingual-e5-large",
+  "llm": {
+    "model": "deepseek-v4.1-flash:1017",
+    "calls": 84,
+    "promptTokens": 689099,
+    "completionTokens": 16436,
+    "errors": 0
+  },
+  "corpus": {
+    "memories": 84,
+    "queries": 72
+  },
+  "storedMemories": 71,
+  "emptyAdds": 13,
+  "seedMs": 155964.7,
+  "overall": {
+    "queries": 72,
+    "recallAt1": 0.528,
+    "recallAt5": 0.889,
+    "mrr": 0.677,
+    "precisionAt5": 0.194,
+    "duplicatePairs": 0,
+    "duplicateRate": 0,
+    "staleHits": 10,
+    "staleRate": 0.833,
+    "groupRecallAt5": 0.972
+  },
+  "byCategory": {
+    "exact": {
+      "queries": 12,
+      "recallAt1": 0.167,
+      "recallAt5": 1,
+      "mrr": 0.422,
+      "precisionAt5": 0.2,
+      "duplicatePairs": 0,
+      "duplicateRate": 0,
+      "staleHits": 0,
+      "staleRate": null,
+      "groupRecallAt5": 1
+    },
+    "paraphrase": {
+      "queries": 12,
+      "recallAt1": 1,
+      "recallAt5": 1,
+      "mrr": 1,
+      "precisionAt5": 0.2,
+      "duplicatePairs": 0,
+      "duplicateRate": 0,
+      "staleHits": 0,
+      "staleRate": null,
+      "groupRecallAt5": 1
+    },
+    "russian": {
+      "queries": 12,
+      "recallAt1": 1,
+      "recallAt5": 1,
+      "mrr": 1,
+      "precisionAt5": 0.2,
+      "duplicatePairs": 0,
+      "duplicateRate": 0,
+      "staleHits": 0,
+      "staleRate": null,
+      "groupRecallAt5": 1
+    },
+    "chinese": {
+      "queries": 12,
+      "recallAt1": 0.917,
+      "recallAt5": 0.917,
+      "mrr": 0.917,
+      "precisionAt5": 0.183,
+      "duplicatePairs": 0,
+      "duplicateRate": 0,
+      "staleHits": 0,
+      "staleRate": null,
+      "groupRecallAt5": 0.917
+    },
+    "duplicate": {
+      "queries": 12,
+      "recallAt1": 0.083,
+      "recallAt5": 0.5,
+      "mrr": 0.454,
+      "precisionAt5": 0.2,
+      "duplicatePairs": 0,
+      "duplicateRate": 0,
+      "staleHits": 0,
+      "staleRate": null,
+      "groupRecallAt5": 1
+    },
+    "stale": {
+      "queries": 12,
+      "recallAt1": 0,
+      "recallAt5": 0.917,
+      "mrr": 0.268,
+      "precisionAt5": 0.183,
+      "duplicatePairs": 0,
+      "duplicateRate": 0,
+      "staleHits": 10,
+      "staleRate": 0.833,
+      "groupRecallAt5": 0.917
+    }
+  },
+  "latencyMs": {
+    "mean": 95.8,
+    "p95": 396
+  },
+  "averageResultChars": 915.5
+}

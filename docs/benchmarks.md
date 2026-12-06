@@ -41,6 +41,9 @@ npm run bench -- --semantic   # requires embeddings.enabled + a provider
 | --- | --- | --- | --- | --- |
 | Echoes, hybrid | 0.889 | 0.984 | 0.167 | 37 ms |
 | mem0 OSS, vector-only | 0.861 | 0.972 | 0.639 | 82 ms |
+| mem0 OSS, default LLM | 0.528 | 0.677 | 0.000 | 96 ms |
+
+mem0's default mode collapses every duplicate, but writes the corpus with 84 LLM calls, ~705k tokens and 156 seconds, and grows the average answer from 209 to 916 characters. Retrieval-only keeps the vector layer comparable; default mode is a different product decision.
 
 Full tables, per-category numbers and the feature matrix for mem0, Letta, Zep/Graphiti and OpenViking: [comparison.md](comparison.md). Letta, Zep and OpenViking were not executed — they need their own service stacks.
 

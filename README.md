@@ -164,7 +164,7 @@ A deterministic synthetic corpus: 84 memories, 72 queries across exact, paraphra
 
 The stale-rule rate is published on purpose: retrieval surfaces the old rule in every stale case. Optional embeddings and explicit conflict review are the response.
 
-Against other memory layers, same corpus and same embedder: Echoes recall@1 0.889 and duplicate rate 0.167, mem0 OSS vector-only 0.861 and 0.639. The full head-to-head — mem0, Letta, Zep/Graphiti and OpenViking, with the feature matrix and the honest caveats — is in [docs/comparison.md](docs/comparison.md).
+Against other memory layers, same corpus and same embedder: Echoes recall@1 0.889 and duplicate rate 0.167, mem0 OSS vector-only 0.861 and 0.639. mem0's default LLM mode removes every duplicate but drops recall@1 to 0.528, grows answers to 916 characters and costs 84 LLM calls and ~705k tokens for 84 writes. The full head-to-head — mem0, Letta, Zep/Graphiti and OpenViking, with the feature matrix and the honest caveats — is in [docs/comparison.md](docs/comparison.md).
 
 ```bash
 npm run bench
