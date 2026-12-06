@@ -144,7 +144,7 @@ test('quick check reports ok', async () => {
 });
 
 test('daily backups rotate and stay inside the keep limit', async () => {
-  const dir = tempDir('kimi-memory-backups-');
+  const dir = tempDir('echoes-backups-');
   const first = await backupDatabase(db, { dir, keep: 2, now: new Date('2026-01-01T00:00:00Z') });
   const second = await backupDatabase(db, { dir, keep: 2, now: new Date('2026-01-02T00:00:00Z') });
   const third = await backupDatabase(db, { dir, keep: 2, now: new Date('2026-01-03T00:00:00Z') });
@@ -159,7 +159,7 @@ test('daily backups rotate and stay inside the keep limit', async () => {
 });
 
 test('same-day backup is not duplicated', async () => {
-  const dir = tempDir('kimi-memory-backups-');
+  const dir = tempDir('echoes-backups-');
   const now = new Date('2026-02-01T00:00:00Z');
   assert.equal((await backupDatabase(db, { dir, keep: 7, now })).created, true);
   assert.equal((await backupDatabase(db, { dir, keep: 7, now })).created, false);

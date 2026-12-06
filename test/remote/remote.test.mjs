@@ -16,9 +16,9 @@ import { searchMemories } from '../../lib/search.mjs';
 import { buildSessionStartContext, buildPromptContext } from '../../lib/inject.mjs';
 
 const BACKENDS = [
-  { name: 'PostgreSQL', driver: 'postgres', env: 'KIMI_MEMORY_TEST_PG_URL' },
-  { name: 'MySQL', driver: 'mysql', env: 'KIMI_MEMORY_TEST_MYSQL_URL' },
-  { name: 'MariaDB', driver: 'mariadb', env: 'KIMI_MEMORY_TEST_MARIADB_URL' },
+  { name: 'PostgreSQL', driver: 'postgres', env: 'ECHOES_TEST_PG_URL' },
+  { name: 'MySQL', driver: 'mysql', env: 'ECHOES_TEST_MYSQL_URL' },
+  { name: 'MariaDB', driver: 'mariadb', env: 'ECHOES_TEST_MARIADB_URL' },
 ];
 
 async function cleanup(db, { ids, sessionId }) {

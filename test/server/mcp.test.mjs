@@ -7,7 +7,7 @@ import readline from 'node:readline';
 import { repoRoot, tempDir } from '../../scripts/test-helpers.mjs';
 
 const home = tempDir();
-const projectDir = tempDir('kimi-memory-project-');
+const projectDir = tempDir('echoes-project-');
 
 function startServer() {
   const child = spawn(process.execPath, [path.join(repoRoot, 'server/mcp.mjs')], {
@@ -65,7 +65,7 @@ const client = startServer();
 test('initialize negotiates a supported protocol', async () => {
   const result = await client.request('initialize', { protocolVersion: '2024-11-05' });
   assert.equal(result.protocolVersion, '2024-11-05');
-  assert.equal(result.serverInfo.name, 'kimi-memory');
+  assert.equal(result.serverInfo.name, 'echoes');
   assert.ok(result.capabilities.tools);
 });
 

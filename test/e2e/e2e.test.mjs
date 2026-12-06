@@ -5,7 +5,7 @@ import path from 'node:path';
 import { repoRoot, tempDir, runNode } from '../../scripts/test-helpers.mjs';
 
 const home = tempDir();
-const projectDir = tempDir('kimi-memory-e2e-project-');
+const projectDir = tempDir('echoes-e2e-project-');
 process.env.KIMI_CODE_HOME = home;
 
 const { openDatabase } = await import('../../lib/db.mjs');
@@ -160,7 +160,7 @@ test('pre-compact and session-end hooks fail open', async () => {
 
 test('cli export contains the seeded memories', () => {
   const file = path.join(tempDir(), 'export.jsonl');
-  const result = runNode(path.join(repoRoot, 'bin/memoryctl.mjs'), {
+  const result = runNode(path.join(repoRoot, 'bin/echoes.mjs'), {
     args: ['export', file],
     env: { KIMI_CODE_HOME: home },
     cwd: projectDir,

@@ -1,9 +1,9 @@
 {
-  "name": "kimi-memory",
-  "version": "0.4.0",
+  "name": "echoes-mcp",
+  "version": "0.5.0",
   "private": true,
   "type": "module",
-  "description": "Persistent memory for Kimi Code with SQLite, PostgreSQL, MySQL and MariaDB backends, automatic injection and multilingual search.",
+  "description": "Persistent memory for AI agents (MCP) on SQLite, PostgreSQL, MySQL and MariaDB.",
   "engines": {
     "node": ">=22.5"
   },
@@ -15,5 +15,9 @@
   "dependencies": {
     "mysql2": "^3.26.1",
     "pg": "^8.23.1"
+  },
+  "bin": {
+    "echoes": "./bin/echoes.mjs",
+    "memoryctl": "./bin/memoryctl.mjs"
   }
 }

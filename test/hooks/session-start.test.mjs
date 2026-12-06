@@ -5,7 +5,7 @@ import path from 'node:path';
 import { repoRoot, tempDir, runNode } from '../../scripts/test-helpers.mjs';
 
 const home = tempDir();
-const projectDir = tempDir('kimi-memory-project-');
+const projectDir = tempDir('echoes-project-');
 process.env.KIMI_CODE_HOME = home;
 
 fs.mkdirSync(path.join(home, 'memory'), { recursive: true });

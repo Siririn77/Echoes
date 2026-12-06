@@ -10,18 +10,18 @@ The user wants to see or change where memories are stored.
 4. Run the setup wizard in a terminal:
 
 ```
-node bin/memoryctl.mjs setup
+node bin/echoes.mjs setup
 ```
 
 Or non-interactively, after the user has answered:
 
 ```
-node bin/memoryctl.mjs setup --driver postgres --url postgres://user:pass@host:5432/db --json
-node bin/memoryctl.mjs setup --driver mysql --host 10.0.0.5 --port 3306 --database kimi --user kimi --password '...' --json
+node bin/echoes.mjs setup --driver postgres --url postgres://user:pass@host:5432/db --json
+node bin/echoes.mjs setup --driver mysql --host 10.0.0.5 --port 3306 --database echoes --user echoes --password '...' --json
 ```
 
 Add `--migrate` to copy existing local SQLite memories into the new database. The wizard asks about migration explicitly.
 
-5. Verify with `memoryctl setup --check --json`. Restart the session or run `/reload` afterwards so hooks and the MCP server pick up the new configuration.
+5. Verify with `echoes setup --check --json`. Restart the session or run `/reload` afterwards so hooks and the MCP server pick up the new configuration.
 
 Never print the password back to the user or into a memory. The config file is written with mode 0600.

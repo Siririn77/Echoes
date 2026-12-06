@@ -12,9 +12,10 @@ const {
   projectIdFromCwd,
   writeActiveProject,
   readActiveProject,
+  resolveHome,
 } = await import('../../lib/paths.mjs');
 
-const repo = tempDir('kimi-memory-repo-');
+const repo = tempDir('echoes-repo-');
 execFileSync('git', ['init', '-q', repo]);
 execFileSync('git', ['-C', repo, 'remote', 'add', 'origin', 'git@gitlab.example:team/demo-repo.git']);
 
@@ -37,10 +38,21 @@ test('subdirectories map to the same project', () => {
 });
 
 test('non-git directories fall back to the directory name', () => {
-  const plain = tempDir('kimi-memory-plain-');
+  const plain = tempDir('echoes-plain-');
   const plainIdentity = projectIdentity(plain);
   assert.equal(plainIdentity.name, path.basename(plain));
   assert.match(plainIdentity.projectId, /^[0-9a-f]{12}$/);
+});
+
+test('ECHOES_HOME overrides the Kimi Code home', () => {
+  const previous = process.env.ECHOES_HOME;
+  try {
+    process.env.ECHOES_HOME = '/tmp/echoes-home';
+    assert.equal(resolveHome(), '/tmp/echoes-home');
+  } finally {
+    if (previous === undefined) delete process.env.ECHOES_HOME;
+    else process.env.ECHOES_HOME = previous;
+  }
 });
 
 test('active project marker preserves name, root and scope', () => {

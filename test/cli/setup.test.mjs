@@ -5,7 +5,7 @@ import path from 'node:path';
 import { repoRoot, tempDir, runNode } from '../../scripts/test-helpers.mjs';
 
 const home = tempDir();
-const cliPath = path.join(repoRoot, 'bin/memoryctl.mjs');
+const cliPath = path.join(repoRoot, 'bin/echoes.mjs');
 
 function cli(args) {
   return runNode(cliPath, { args, env: { KIMI_CODE_HOME: home }, cwd: repoRoot });

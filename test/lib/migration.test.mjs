@@ -9,7 +9,7 @@ const { openDatabase } = await import('../../lib/db.mjs');
 const { addMemory, getMemories } = await import('../../lib/store.mjs');
 const { searchMemories } = await import('../../lib/search.mjs');
 
-const dir = tempDir('kimi-memory-migration-');
+const dir = tempDir('echoes-migration-');
 const file = path.join(dir, 'memory.db');
 
 const legacy = new DatabaseSync(file);

@@ -24,7 +24,7 @@ async function handle(message) {
     reply(id, {
       protocolVersion,
       capabilities: { tools: { listChanged: false } },
-      serverInfo: { name: 'kimi-memory', version: '0.4.0' },
+      serverInfo: { name: 'echoes', version: '0.5.0' },
     });
     return;
   }
@@ -76,7 +76,7 @@ async function handleLine(line) {
     if (message?.id !== undefined && message?.id !== null) {
       replyError(message.id, -32603, error.message);
     } else {
-      console.error(`[kimi-memory] ${error.message}`);
+      console.error(`[echoes] ${error.message}`);
     }
   }
 }
@@ -86,7 +86,7 @@ let queue = Promise.resolve();
 
 input.on('line', (line) => {
   queue = queue.then(() => handleLine(line)).catch((error) => {
-    console.error(`[kimi-memory] ${error.message}`);
+    console.error(`[echoes] ${error.message}`);
   });
 });
 

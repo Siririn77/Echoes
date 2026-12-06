@@ -5,7 +5,7 @@ import path from 'node:path';
 import { repoRoot, tempDir, runNode } from '../../scripts/test-helpers.mjs';
 
 const home = tempDir();
-const cliPath = path.join(repoRoot, 'bin/memoryctl.mjs');
+const cliPath = path.join(repoRoot, 'bin/echoes.mjs');
 
 function cli(args, options = {}) {
   return runNode(cliPath, { args, env: { KIMI_CODE_HOME: home }, cwd: repoRoot, ...options });
@@ -110,6 +110,16 @@ test('consolidate, backup and maintain run', () => {
   const maintain = cli(['maintain', '--json']);
   assert.equal(maintain.status, 0, maintain.stderr);
   assert.equal(JSON.parse(maintain.stdout).integrity, 'ok');
+});
+
+test('legacy memoryctl binary is a working alias', () => {
+  const result = runNode(path.join(repoRoot, 'bin/memoryctl.mjs'), {
+    args: ['stats', '--json'],
+    env: { KIMI_CODE_HOME: home },
+    cwd: repoRoot,
+  });
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(typeof JSON.parse(result.stdout).total, 'number');
 });
 
 test('help prints usage', () => {

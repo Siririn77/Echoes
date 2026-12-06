@@ -14,7 +14,7 @@ try {
   await runMaintenance(db, { config: loadConfig(), full: true });
   await db.close();
 } catch (error) {
-  console.error(`[kimi-memory] session-end hook failed: ${error.message}`);
+  console.error(`[echoes] session-end hook failed: ${error.message}`);
 }
 
 process.exit(0);

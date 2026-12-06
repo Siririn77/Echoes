@@ -25,7 +25,7 @@ try {
     await db.close();
   }
 } catch (error) {
-  console.error(`[kimi-memory] pre-compact hook failed: ${error.message}`);
+  console.error(`[echoes] pre-compact hook failed: ${error.message}`);
 }
 
 process.exit(0);

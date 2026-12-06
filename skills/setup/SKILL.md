@@ -1,9 +1,9 @@
 ---
-name: memory-storage-setup
+name: echoes-storage-setup
 description: Choose a memory database backend during plugin installation or when the user wants to move memory to PostgreSQL, MySQL, MariaDB or another SQLite file. Also use when the agent sees <memory_setup_required> or <memory_storage_error>.
 ---
 
-# Memory storage setup
+# Echoes storage setup
 
 The plugin supports four backends:
 
@@ -19,12 +19,12 @@ The chosen backend is the single source of truth: there is no background sync be
 When the plugin is installed or the first session starts, check the storage state:
 
 ```
-node bin/memoryctl.mjs setup --status --json
+node bin/echoes.mjs setup --status --json
 ```
 
 If `configured` is `false`, or the context contains `<memory_setup_required>`, ask the user before saving anything:
 
-> Which database should Kimi Memory use: SQLite (local file), PostgreSQL, MySQL or MariaDB?
+> Which database should Echoes use: SQLite (local file), PostgreSQL, MySQL or MariaDB?
 
 Ask one question, list all four options, and wait for the answer. Do not pick a default on the user's behalf, even though SQLite keeps working in the meantime.
 
@@ -33,7 +33,7 @@ Ask one question, list all four options, and wait for the answer. Do not pick a 
 Use a terminal command, not a memory tool. Never paste a password into chat if the user can enter it themselves; prefer the interactive wizard:
 
 ```
-node bin/memoryctl.mjs setup
+node bin/echoes.mjs setup
 ```
 
 The wizard asks for the backend, connection method (URL or host/port/user/password), SSL, and whether to import existing SQLite memories. Passwords are read without echo.
@@ -41,10 +41,10 @@ The wizard asks for the backend, connection method (URL or host/port/user/passwo
 For non-interactive use after the user has provided details:
 
 ```
-node bin/memoryctl.mjs setup --driver sqlite --json
-node bin/memoryctl.mjs setup --driver postgres --url 'postgres://user:pass@host:5432/db' --json
-node bin/memoryctl.mjs setup --driver mysql --host 10.0.0.5 --port 3306 --database kimi --user kimi --password '...' --json
-node bin/memoryctl.mjs setup --driver mariadb --url 'mariadb://user:pass@host:3306/db' --json
+node bin/echoes.mjs setup --driver sqlite --json
+node bin/echoes.mjs setup --driver postgres --url 'postgres://user:pass@host:5432/db' --json
+node bin/echoes.mjs setup --driver mysql --host 10.0.0.5 --port 3306 --database echoes --user echoes --password '...' --json
+node bin/echoes.mjs setup --driver mariadb --url 'mariadb://user:pass@host:3306/db' --json
 ```
 
 Add `--migrate` only when the user wants the existing local SQLite memories copied into the new database. The wizard asks this question explicitly; non-interactive mode defaults to no migration.
@@ -52,8 +52,8 @@ Add `--migrate` only when the user wants the existing local SQLite memories copi
 ## Verification
 
 ```
-node bin/memoryctl.mjs setup --check --json
-node bin/memoryctl.mjs storage --json
+node bin/echoes.mjs setup --check --json
+node bin/echoes.mjs storage --json
 ```
 
 Both must report `ok: true` / `healthy: true`. Then start a new session or run `/reload`, because hooks and the MCP server are separate processes that read the config at startup.
@@ -68,7 +68,7 @@ Both must report `ok: true` / `healthy: true`. Then start a new session or run `
 
 ## Security
 
-- Write credentials only through `memoryctl setup`; it stores `config.json` with mode 0600.
+- Write credentials only through `echoes setup`; it stores `config.json` with mode 0600.
 - Never log, echo, or store a password in a memory entry.
 - `memory_storage` masks passwords in its output.
-- Environment overrides `KIMI_MEMORY_DATABASE_URL` and `KIMI_MEMORY_DRIVER` are supported for CI and containers.
+- Environment overrides `ECHOES_DATABASE_URL`, `ECHOES_DRIVER`, `ECHOES_SQLITE_FILE` and `ECHOES_HOME` are supported for CI and containers. Legacy `KIMI_MEMORY_*` names still work.

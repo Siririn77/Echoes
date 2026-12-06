@@ -8,7 +8,7 @@ const manifestPath = path.join(repoRoot, 'kimi.plugin.json');
 const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
 
 test('manifest has required identity fields', () => {
-  assert.equal(manifest.name, 'kimi-memory');
+  assert.equal(manifest.name, 'echoes');
   assert.match(manifest.name, /^[A-Za-z0-9_-]+$/);
   assert.match(manifest.version, /^\d+\.\d+\.\d+$/);
   assert.ok(manifest.description);

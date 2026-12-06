@@ -4,7 +4,7 @@ import path from 'node:path';
 import { repoRoot, tempDir, runNode } from '../../scripts/test-helpers.mjs';
 
 const home = tempDir();
-const projectDir = tempDir('kimi-memory-project-');
+const projectDir = tempDir('echoes-project-');
 process.env.KIMI_CODE_HOME = home;
 
 const { openDatabase } = await import('../../lib/db.mjs');

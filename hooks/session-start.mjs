@@ -11,10 +11,10 @@ async function readStdin() {
 }
 
 function setupNotice() {
-  const script = fileURLToPath(new URL('../bin/memoryctl.mjs', import.meta.url));
+  const script = fileURLToPath(new URL('../bin/echoes.mjs', import.meta.url));
   return [
     '<memory_setup_required>',
-    'Kimi Memory has no storage backend configured yet. Ask the user which database to use before saving anything:',
+    'Echoes has no storage backend configured yet. Ask the user which database to use before saving anything:',
     '  1) SQLite — local file, no server (default)',
     '  2) PostgreSQL — remote server',
     '  3) MySQL — remote server',
@@ -59,7 +59,7 @@ try {
     if (config.distillNudgeThreshold > 0) {
       const rawCount = Number((await db.prepare("SELECT COUNT(*) AS n FROM episodes WHERE status = 'raw'").get()).n);
       if (rawCount >= config.distillNudgeThreshold) {
-        const nudge = `kimi-memory: ${rawCount} undistilled episodes are waiting; run /kimi-memory:distill when convenient.`;
+        const nudge = `echoes: ${rawCount} undistilled episodes are waiting; run /echoes:distill when convenient.`;
         context = context ? `${context}\n\n${nudge}` : nudge;
       }
     }
@@ -81,7 +81,7 @@ try {
     process.stdout.write(`${JSON.stringify({ hookSpecificOutput: { additionalContext: context } })}\n`);
   }
 } catch (error) {
-  console.error(`[kimi-memory] session-start hook failed: ${error.message}`);
+  console.error(`[echoes] session-start hook failed: ${error.message}`);
 }
 
 process.exit(0);

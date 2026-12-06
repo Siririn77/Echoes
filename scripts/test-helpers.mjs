@@ -3,9 +3,11 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 
+delete process.env.ECHOES_HOME;
+
 export const repoRoot = path.resolve(import.meta.dirname, '..');
 
-export function tempDir(prefix = 'kimi-memory-test-') {
+export function tempDir(prefix = 'echoes-test-') {
   return fs.mkdtempSync(path.join(os.tmpdir(), prefix));
 }
 

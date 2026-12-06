@@ -4,8 +4,9 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 const root = path.resolve(import.meta.dirname, '..');
-const home = fs.mkdtempSync(path.join(os.tmpdir(), 'kimi-memory-verify-'));
-const project = fs.mkdtempSync(path.join(os.tmpdir(), 'kimi-memory-verify-project-'));
+const home = fs.mkdtempSync(path.join(os.tmpdir(), 'echoes-verify-'));
+const project = fs.mkdtempSync(path.join(os.tmpdir(), 'echoes-verify-project-'));
+delete process.env.ECHOES_HOME;
 process.env.KIMI_CODE_HOME = home;
 
 const results = [];
@@ -68,7 +69,7 @@ await db.close();
 
 await check('manifest parses and references existing files', () => {
   const manifest = JSON.parse(fs.readFileSync(path.join(root, 'kimi.plugin.json'), 'utf8'));
-  assert(manifest.name === 'kimi-memory', 'unexpected plugin name');
+  assert(manifest.name === 'echoes', 'unexpected plugin name');
   assert(manifest.interface.locales === './locales/', 'missing locales declaration');
   for (const locale of ['en-US', 'ru-RU', 'zh-CN']) {
     assert(fs.existsSync(path.join(root, 'locales', `${locale}.json`)), `missing ${locale}`);
@@ -84,7 +85,7 @@ await check('manifest parses and references existing files', () => {
 });
 
 await check('setup status reports the active backend', () => {
-  const result = runNode(path.join(root, 'bin/memoryctl.mjs'), {
+  const result = runNode(path.join(root, 'bin/echoes.mjs'), {
     args: ['setup', '--status', '--json'],
     env: { KIMI_CODE_HOME: home },
   });
@@ -147,7 +148,7 @@ await check('MCP server handshake and tools work', () => {
   assert(result.status === 0, result.stderr);
   const responses = result.stdout.split('\n').filter(Boolean).map((line) => JSON.parse(line));
   const byId = new Map(responses.map((response) => [response.id, response]));
-  assert(byId.get(1).result.serverInfo.name === 'kimi-memory', 'bad initialize');
+  assert(byId.get(1).result.serverInfo.name === 'echoes', 'bad initialize');
   assert(byId.get(2).result.tools.some((tool) => tool.name === 'memory_expand'), 'memory_expand missing');
   const added = JSON.parse(byId.get(3).result.content[0].text);
   assert(added.memory.id.startsWith('M:'), 'add failed');
@@ -158,7 +159,7 @@ await check('MCP server handshake and tools work', () => {
 });
 
 await check('CLI stats reads the same database', () => {
-  const result = runNode(path.join(root, 'bin/memoryctl.mjs'), {
+  const result = runNode(path.join(root, 'bin/echoes.mjs'), {
     args: ['stats', '--json'],
     env: { KIMI_CODE_HOME: home },
   });

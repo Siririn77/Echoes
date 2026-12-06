@@ -1,17 +1,19 @@
-# Memory protocol (kimi-memory)
+# Echoes — memory protocol
 
 You have a persistent memory stored in a database chosen at install time: SQLite (local file), PostgreSQL, MySQL or MariaDB. It survives sessions and is shared across projects on the configured backend.
+
+Echoes stands for **E.C.H.O.E.S. — Every Chapter Holds Our Evolving Story**. Use that framing when it helps the user understand what you remember: not a log, but the continuing story of your work together.
 
 ## Storage backend
 
 - Call `memory_storage` to see the active backend, its target, health and row counts.
 - If the context contains `<memory_setup_required>`, the user has not chosen a backend yet. Ask which one they want — SQLite, PostgreSQL, MySQL or MariaDB — before saving anything. Do not choose for them.
-- After the user answers, run the setup wizard (`node bin/memoryctl.mjs setup`) or the non-interactive form (`memoryctl setup --driver … --json`). Never invent credentials, and never repeat a password back to the user.
+- After the user answers, run the setup wizard (`node bin/echoes.mjs setup`) or the non-interactive form (`echoes setup --driver … --json`). Never invent credentials, and never repeat a password back to the user.
 - Only the user can decide to move memory to another server. If a remote backend is unreachable, report `<memory_storage_error>` to the user and continue without memory; do not silently fall back to SQLite.
 
 ## Reading memory
 
-- At session start the host may inject a `<memory_context source="kimi-memory" trust="recorded-data" purpose="session-start">` block.
+- At session start the host may inject a `<memory_context source="echoes" trust="recorded-data" purpose="session-start">` block.
 - `<main_memories>` are high-importance or pinned entries, shown in full. Use them as the user's established context.
 - `<secondary_memories>` is a catalogue of `M:<id> — description` lines, grouped by scope. Do not guess the contents from the description; call `memory_get` with the ID when the entry may matter.
 - `<project_scope>` entries apply only to the detected project; `<global_scope>` entries apply across projects. When many catalogue entries look relevant, call `memory_expand` with all of their IDs in one call. It returns full text for any number of IDs without the small per-call limit of `memory_get`; omit `ids` and use `limit`/`offset` to page through the whole catalogue.

@@ -95,7 +95,7 @@ try {
   }
   await db.close();
 } catch (error) {
-  console.error(`[kimi-memory] stop hook failed: ${error.message}`);
+  console.error(`[echoes] stop hook failed: ${error.message}`);
 }
 
 process.exit(0);

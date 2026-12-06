@@ -83,11 +83,41 @@ test('database URLs parse into drivers and options', () => {
   assert.equal(pg.options.password, 's3cret');
   assert.equal(pg.options.ssl, true);
 
-  const maria = parseDatabaseUrl('mariadb://root:pw@127.0.0.1:3307/kimi_memory');
+  const maria = parseDatabaseUrl('mariadb://root:pw@127.0.0.1:3307/echoes');
   assert.equal(maria.driver, 'mariadb');
   assert.equal(maria.options.port, 3307);
 
   assert.throws(() => parseDatabaseUrl('redis://localhost'), /unsupported database URL/);
+});
+
+test('ECHOES_* environment variables work and legacy KIMI_MEMORY_* still resolve', () => {
+  const saved = {
+    ECHOES_DRIVER: process.env.ECHOES_DRIVER,
+    ECHOES_SQLITE_FILE: process.env.ECHOES_SQLITE_FILE,
+    KIMI_MEMORY_DRIVER: process.env.KIMI_MEMORY_DRIVER,
+    KIMI_MEMORY_SQLITE_FILE: process.env.KIMI_MEMORY_SQLITE_FILE,
+  };
+  try {
+    delete process.env.ECHOES_DRIVER;
+    delete process.env.ECHOES_SQLITE_FILE;
+    delete process.env.KIMI_MEMORY_DRIVER;
+    delete process.env.KIMI_MEMORY_SQLITE_FILE;
+
+    process.env.ECHOES_DRIVER = 'sqlite';
+    process.env.ECHOES_SQLITE_FILE = '/tmp/echoes-env.db';
+    assert.equal(resolveStorageSpec().options.file, '/tmp/echoes-env.db');
+
+    delete process.env.ECHOES_DRIVER;
+    delete process.env.ECHOES_SQLITE_FILE;
+    process.env.KIMI_MEMORY_DRIVER = 'sqlite';
+    process.env.KIMI_MEMORY_SQLITE_FILE = '/tmp/legacy-env.db';
+    assert.equal(resolveStorageSpec().options.file, '/tmp/legacy-env.db');
+  } finally {
+    for (const [key, value] of Object.entries(saved)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  }
 });
 
 test('storage spec resolution honours the driver and masks secrets', () => {

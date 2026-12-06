@@ -45,7 +45,7 @@ try {
     }
   }
 } catch (error) {
-  console.error(`[kimi-memory] user-prompt hook failed: ${error.message}`);
+  console.error(`[echoes] user-prompt hook failed: ${error.message}`);
 }
 
 process.exit(0);

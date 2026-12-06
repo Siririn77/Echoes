@@ -1,9 +1,9 @@
 ---
-name: memory-workflows
-description: Recall, distill and clean up Kimi Memory entries with the memory_* tools.
+name: echoes-workflows
+description: Recall, distill and clean up Echoes entries with the memory_* tools.
 ---
 
-# Memory workflows
+# Echoes workflows
 
 Use these workflows when the user asks what you remember, wants to correct a stored fact, or wants to tidy the memory database.
 
