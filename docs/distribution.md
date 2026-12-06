@@ -2,6 +2,13 @@
 
 Echoes is MIT-licensed. These steps prepare a release; publishing requires the corresponding account.
 
+## Brand assets
+
+- `assets/banner.webp` — README hero banner.
+- `assets/water.webp` — secondary README illustration.
+- `assets/logo.png`, `assets/logo-round.png`, `assets/logo-256.png`, `assets/logo-64.png` — the mark at different sizes.
+- `assets/social-preview.png` — 1280×640 card for the repository social preview setting.
+
 ## npm
 
 ```bash

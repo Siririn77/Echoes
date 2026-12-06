@@ -42,7 +42,8 @@
     "README.md",
     "LICENSE",
     "kimi.plugin.json",
-    "docs"
+    "docs",
+    "assets"
   ],
   "repository": {
     "type": "git",

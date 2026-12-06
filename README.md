@@ -1,8 +1,18 @@
+<p align="center">
+  <img src="assets/banner.webp" alt="Echoes — two young people lying on still water under an aurora, holding hands" width="100%">
+</p>
+
 # Echoes
 
 **E.C.H.O.E.S. — Every Chapter Holds Our Evolving Story.**
 
 Echoes is a persistent memory layer for **coding agents**: Kimi Code first, then any MCP-capable host. It keeps durable preferences, decisions and project facts across sessions, then injects them back into context at the right moment, so every session continues the story instead of starting over.
+
+<p align="center">
+  <img src="assets/water.webp" alt="Anime illustration of two people holding hands in still water" width="88%">
+</p>
+
+> *Memory is the water we leave behind: every session ripples into the next.*
 
 Memories survive sessions and are injected into the model context automatically:
 
@@ -525,6 +535,14 @@ Node's test runner already runs test files in parallel; tests inside a file stay
 ```
 
 `test:remote` starts `postgres:16`, `mysql:8` and `mariadb:11` with Docker, runs the adapter scenario against each, then removes the containers. Without Docker it skips. To use existing servers instead, set `ECHOES_TEST_PG_URL`, `ECHOES_TEST_MYSQL_URL` and `ECHOES_TEST_MARIADB_URL`. The same scenario also runs against `ECHOES_TEST_LIBSQL_URL` (with `ECHOES_TEST_LIBSQL_TOKEN` when needed), `ECHOES_TEST_COCKROACH_URL` and `ECHOES_TEST_YUGABYTE_URL`; these are env-gated and never start containers automatically.
+
+## Brand
+
+<p align="center">
+  <img src="assets/logo-round.png" alt="Echoes logo: a pearl of memory cradled above still water" width="148">
+</p>
+
+The mark is a pearl of memory held above still water — an echo that stays after the voice is gone. The banner and social card live in `assets/`; `assets/social-preview.png` is sized for a repository social preview.
 
 ## License
 

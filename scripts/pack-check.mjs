@@ -39,6 +39,8 @@ const required = [
   'server/mcp.mjs',
   'commands/embrace.md',
   'locales/en-US.json',
+  'assets/banner.webp',
+  'assets/logo-round.png',
 ];
 const forbidden = ['test/', 'node_modules/', '.tower/', '.git/', '.kimi-code/'];
 

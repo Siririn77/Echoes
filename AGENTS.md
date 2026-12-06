@@ -77,6 +77,7 @@ skills/                 plugin skills: memory/SKILL.md, setup/SKILL.md
 commands/               eighteen slash-command markdown files (map, embrace, reflect, ...)
 locales/                en-US, ru-RU, zh-CN interface strings and tryPrompts
 bench/                  deterministic corpus, metrics and generated results
+assets/                 banner, illustrations, logo and social preview
 docs/                   host, benchmark, distribution and threat-model notes
 test/                   node:test suites by area (see Tests)
 scripts/                verify.mjs, test-remote.mjs, test-hosts.mjs, run-tests.mjs, pack-check.mjs, test-helpers.mjs
