@@ -177,6 +177,7 @@ async function memorySearch(args) {
     kinds: args.kind ? [args.kind] : undefined,
     limit: args.limit ?? 10,
     includeInactive: Boolean(args.include_inactive),
+    includeSuspicious: Boolean(args.include_suspicious),
     graphBoost: loadConfig().graphBoost !== false,
     identity,
   });
@@ -665,6 +666,7 @@ export const TOOLS = [
         hard: { type: 'boolean', description: 'delete: remove the row instead of soft-deleting.' },
         query: { type: 'string', description: 'search: 2-3 distinctive keywords.' },
         include_inactive: { type: 'boolean' },
+        include_suspicious: { type: 'boolean', description: 'Return memories flagged as prompt-injection attempts (hidden by default).' },
         status: { type: 'string', enum: [...MEMORY_STATUSES, 'all'] },
         offset: { type: 'number', minimum: 0 },
         limit: { type: 'number', minimum: 1, maximum: 10000 },
