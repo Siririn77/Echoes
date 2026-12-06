@@ -351,14 +351,14 @@ export function callTool(name, args = {}) {
 export const TOOLS = [
   {
     name: 'memory_add',
-    description: 'Save a durable memory (preference, decision, fact, procedure, constraint). Secrets are redacted. Default scope is the current project.',
+    description: 'Save a durable memory (preference, decision, fact, procedure, constraint). Secrets are redacted. Choose the scope deliberately: project for this repository, global for cross-project user preferences. If you cannot tell, ask the user before calling this tool.',
     inputSchema: {
       type: 'object',
       properties: {
         content: { type: 'string', description: 'Full memory text, preferably 1-3 sentences.' },
         title: { type: 'string', description: 'One-line description used in the secondary memory list. Defaults to the content.' },
         kind: { type: 'string', enum: MEMORY_KINDS },
-        scope: { type: 'string', enum: ['global', 'project', 'session'], description: 'Default project.' },
+        scope: { type: 'string', enum: ['global', 'project', 'session'], description: 'project = this repository only; global = across projects. Ask the user when unsure; do not guess.' },
         importance: { type: 'number', minimum: 0, maximum: 1, description: '0.8+ makes it a main memory injected in full.' },
         confidence: { type: 'number', minimum: 0, maximum: 1 },
         tags: { type: 'array', items: { type: 'string' } },
