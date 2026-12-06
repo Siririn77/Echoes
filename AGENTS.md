@@ -14,6 +14,7 @@ node bin/echoes.mjs setup --status --json
 node bin/echoes.mjs storage --json
 node bin/echoes.mjs doctor --json
 node bin/echoes.mjs history --json
+node bin/echoes.mjs scan --json
 ```
 
 There is no build, lint or format step, and no runtime dependency for the default SQLite path. `@libsql/client`, `pg` and `mysql2` are optional imports loaded only by their adapters.
@@ -42,6 +43,7 @@ lib/project-map.mjs     compact project map slot, stale handling, update nudge
 lib/history.mjs         audit events with field-level before/after diffs
 lib/doctor.mjs          health report: schema, permissions, profile, handoff, map, backups
 lib/mode.mjs            memory/sovereign presets, mode block and status
+lib/repo-scan.mjs       repository inventory: files, key entries, git history and hotspots
 lib/episodes.mjs        raw session episode capture and distillation markers
 lib/maintenance.mjs     expiry, decay, archive, dedupe, backups, prune
 lib/paths.mjs           home dir, SQLite/config paths, git project identity

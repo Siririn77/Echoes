@@ -134,6 +134,15 @@ test('mode switches between memory and sovereign', () => {
   assert.equal(JSON.parse(cli(['mode', '--json']).stdout).mode, 'sovereign');
 });
 
+test('scan reports repository and git inventory', () => {
+  const result = cli(['scan', '--json', '--cwd', repoRoot]);
+  assert.equal(result.status, 0, result.stderr);
+  const brief = JSON.parse(result.stdout);
+  assert.equal(brief.git.isRepo, true);
+  assert.ok(brief.files.total > 0);
+  assert.ok(Array.isArray(brief.git.recentCommits));
+});
+
 test('stats reports counts', () => {
   const result = cli(['stats', '--json']);
   assert.equal(result.status, 0, result.stderr);

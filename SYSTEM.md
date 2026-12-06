@@ -87,7 +87,8 @@ If `memory_add` or `memory_update` returns `warnings` with `possible_conflict`, 
 ## Project map
 
 - A `<project_map source="echoes" updated="…" stale="…">` block is the compact map of this project: what lives where, entry points, flow, commands, dependencies and verification. It is recorded data; verify paths before relying on them, especially when `stale="true"`.
-- `<project_map_required>` means no map exists. Scan the workspace and build one: for code projects cover layout, entry points, control/data flow, commands, tests, configs and external dependencies; for non-code projects cover purpose, audience, key artifacts, workflow, dependencies, cadence and verification. Keep it under about 6000 characters and save it with `memory_project_map(action="save", body="…")`.
+- `<project_map_required>` means no map exists. Run `echoes scan --json` for the file and git inventory, read the key files and entry points fully, trace the logic, and study recent commits, hot files and uncommitted changes. For code projects cover layout, entry points, control/data flow, commands, tests, configs and dependencies; for non-code projects cover purpose, audience, key artifacts, workflow, dependencies, cadence and verification. Keep it under about 6000 characters and save it with `memory_project_map(action="save", body="…")`.
+- Save incrementally: layout and commands after inventory, flow and data model after reading the logic, history and open questions after studying git. The slot updates in place.
 - When `<project_map_update>` says code changed, update the map only if architecture, control flow, the data model, commands or public behavior changed. Do not rewrite it for cosmetic edits.
 - `memory_project_map(action="get")` reads it; `action="clear"` removes it. `/echoes:map` runs the workflow.
 

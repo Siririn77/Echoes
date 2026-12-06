@@ -268,7 +268,7 @@ A confirmation phrase ("верно", "exactly", "正确", …) triggers `<memory
 
 Each project can have a compact map stored in the `project.map` slot: what lives where, entry points, control and data flow, commands, dependencies, conventions and verification. `SessionStart` injects it before the handoff and main memories as `<project_map>`; after `projectMapStaleDays` (30 by default) it is marked `stale="true"`.
 
-- `/echoes:map` scans the workspace and saves or refreshes the map.
+- `/echoes:embrace` (or `/echoes:map`) runs the full refresh: `echoes scan --json`, read the key files and entry points, trace the logic, study `git log`/`git show` for architecture changes and hotspots, then save the map incrementally.
 - `memory_project_map` is the agent-facing tool (`action="get"|"save"|"clear"`).
 - `echoes map [--clear] [--json]` reads or clears it from the CLI.
 - When a code edit is detected in a turn, `Stop` adds `<project_map_update>`: update the map only if architecture, control flow, data model, commands or public behavior changed.
@@ -321,6 +321,7 @@ echoes storage [--json]
 echoes list|search|get|add|edit|delete|stats|profile|handoff|map|conflicts|history|outcome|export|import|log|injections|consolidate|backup|maintain|vacuum
 echoes doctor [--deep] [--json]
 echoes mode [memory|sovereign] [--json]
+echoes scan [--cwd PATH] [--max-files N] [--json]
 echoes outcome <id> --success|--failure [--note N]
 ```
 

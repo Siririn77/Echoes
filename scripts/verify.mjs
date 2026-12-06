@@ -434,6 +434,18 @@ await check('prune removes old events and injections', async () => {
   }
 });
 
+await check('repository scan reports files and git history', () => {
+  const result = runNode(path.join(root, 'bin/echoes.mjs'), {
+    args: ['scan', '--json', '--cwd', root],
+    env: { KIMI_CODE_HOME: home },
+  });
+  assert(result.status === 0, result.stderr);
+  const brief = JSON.parse(result.stdout);
+  assert(brief.git.isRepo, 'scan did not detect git');
+  assert(brief.files.total > 0, 'scan found no files');
+  assert(Array.isArray(brief.git.recentCommits), 'scan found no commits');
+});
+
 await check('CLI stats reads the same database', () => {
   const result = runNode(path.join(root, 'bin/echoes.mjs'), {
     args: ['stats', '--json'],

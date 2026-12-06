@@ -23,6 +23,7 @@ import { conflictReport } from '../lib/conflicts.mjs';
 import { runDoctor } from '../lib/doctor.mjs';
 import { memoryHistory } from '../lib/history.mjs';
 import { readProjectMap, clearProjectMap } from '../lib/project-map.mjs';
+import { scanRepository, formatScan } from '../lib/repo-scan.mjs';
 import { runMaintenance, backupDatabase } from '../lib/maintenance.mjs';
 import {
   setupStorage,
@@ -347,6 +348,7 @@ Usage:
   echoes storage [--json]
   echoes doctor [--deep] [--json]
   echoes mode [memory|sovereign] [--json]
+  echoes scan [--cwd PATH] [--max-files N] [--json]
   echoes list [--scope global|project|session] [--kind K] [--status S] [--limit N] [--json]
   echoes search <query> [--limit N] [--kind K] [--json]
   echoes get <id...> [--json]
@@ -471,6 +473,16 @@ Whimsy:
       const status = modeStatus(loadConfig());
       if (flags.json) printJson({ ...status, configFile: file });
       else write(`mode: ${status.mode} — ${status.label} (saved to ${file})`);
+      return;
+    }
+
+    case 'scan': {
+      const brief = scanRepository(
+        typeof flags.cwd === 'string' ? flags.cwd : process.cwd(),
+        { maxFiles: numeric(flags['max-files']) },
+      );
+      if (flags.json) printJson(brief);
+      else write(formatScan(brief));
       return;
     }
 
