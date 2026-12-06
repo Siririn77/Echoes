@@ -1,12 +1,12 @@
 {
   "$schema": "https://statics.kimi.ai/catalog/schemas/kimi.plugin.schema.json",
   "name": "echoes",
-  "version": "0.16.0",
-  "description": "Persistent, outcome-learning memory for AI agents on SQLite, libSQL/Turso, PostgreSQL, MySQL or MariaDB. Every chapter holds our evolving story.",
+  "version": "0.17.0",
+  "description": "Persistent, outcome-learning memory for coding agents on SQLite, libSQL/Turso, PostgreSQL, MySQL or MariaDB. Every chapter holds our evolving story.",
   "keywords": [
     "echoes",
     "memory",
-    "agent-memory",
+    "coding-agent",
     "mcp",
     "sqlite",
     "libsql",
@@ -64,7 +64,7 @@
   ],
   "interface": {
     "displayName": "Echoes",
-    "shortDescription": "Persistent memory for AI agents",
+    "shortDescription": "Persistent memory for coding agents",
     "longDescription": "Echoes (E.C.H.O.E.S. — Every Chapter Holds Our Evolving Story) stores durable preferences, decisions and project facts in SQLite, libSQL/Turso, PostgreSQL, MySQL or MariaDB. A setup wizard asks which database to use at install time, tests the connection and can copy existing local memories. Managed PostgreSQL and MySQL services work through their connection URLs, and PostgreSQL-compatible engines such as CockroachDB and YugabyteDB are supported. Main memories are injected automatically at session start, secondary memories are listed by ID and description, and the agent can add, edit, expand or delete entries with dedicated tools. Outcome feedback lets the agent learn from mistakes: the stop hook detects failed commands, failing tests and repeated requests, it records successes and failures, protects hard rules and preferences, saves lessons and procedures, and reflects on corrections. A personality snapshot records who the user is, who the agent is and how they work together, and is injected at every session start. A project handoff keeps the next session oriented, contradiction review catches stale rules, and confirmation feedback records what worked. A compact project map records the layout and data flow for each project and is refreshed when code changes; `echoes scan` collects the file and git inventory for a full refresh. Audit history, a doctor command and event/injection pruning keep the store healthy. Two aggressiveness modes let Echoes act as an optional memory aid or as the agent's canonical memory. Project detection keeps repository facts separate from global user preferences. Hybrid search handles Russian inflection, Chinese substrings and mixed-language text. Works with Kimi Code and any MCP-capable agent.",
     "category": "PRODUCTIVITY",
     "defaultLocale": "en-US",

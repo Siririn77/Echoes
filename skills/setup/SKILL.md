@@ -29,6 +29,12 @@ If `configured` is `false`, or the context contains `<memory_setup_required>`, a
 
 Ask one question, list all five options, and wait for the answer. Do not pick a default on the user's behalf, even though SQLite keeps working in the meantime.
 
+Then ask the workspace question, or mention that the wizard asks it first:
+
+> Single-user memory, or a team workspace shared with other people?
+
+For a team workspace also ask for the user's name, the team name and the role (`admin`, `member` or `reader`). Never invent these values.
+
 ## After the user answers
 
 Use a terminal command, not a memory tool. Never paste a password into chat if the user can enter it themselves; prefer the interactive wizard:
@@ -37,12 +43,13 @@ Use a terminal command, not a memory tool. Never paste a password into chat if t
 node bin/echoes.mjs setup
 ```
 
-The wizard asks for the backend, connection method (URL or host/port/user/password), SSL, and whether to import existing SQLite memories. Passwords are read without echo.
+The wizard asks for the workspace mode (single or team, with user, team and role), the backend, connection method (URL or host/port/user/password), SSL, and whether to import existing SQLite memories. Passwords are read without echo.
 
 For non-interactive use after the user has provided details:
 
 ```
-node bin/echoes.mjs setup --driver sqlite --json
+node bin/echoes.mjs setup --driver sqlite --workspace single --user alex --json
+node bin/echoes.mjs setup --driver sqlite --workspace team --user alex --team acme --role member --json
 node bin/echoes.mjs setup --driver libsql --url 'libsql://db-name.turso.io' --token '...' --json
 node bin/echoes.mjs setup --driver libsql --url 'file:/path/to/memory.db' --json
 node bin/echoes.mjs setup --driver postgres --url 'postgres://user:pass@host:5432/db' --json

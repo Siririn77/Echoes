@@ -46,7 +46,7 @@ If you cannot tell, **stop and ask the user** before saving: "Should I remember 
 
 ## Project map
 
-`<project_map_required>` means no map exists: run `echoes scan --json`, read entry points and key files, trace the flow, study recent commits, then save `memory(action="map_save", body=…)` — at most about 6000 characters covering layout, entry points, control and data flow, commands, tests, configs and dependencies (non-code: purpose, audience, artifacts, workflow, cadence, verification). Save incrementally after inventory, logic and git. `<project_map_update>` means code changed: update only when architecture, control flow, the data model, commands or public behavior changed.
+`<project_map_required>` means no map exists: run `echoes scan --json`, read entry points and key files, trace the flow, study recent commits, then save `memory(action="map_save", body=…)` — at most about 6000 characters covering layout, entry points, control and data flow, commands, tests, configs and dependencies. Save incrementally after inventory, logic and git. `<project_map_update>` means code changed: update only when architecture, control flow, the data model, commands or public behavior changed.
 
 ## Session handoff
 
@@ -55,6 +55,14 @@ Before compaction or when work continues later: `memory(action="handoff_save", g
 ## Contradictions
 
 `memory(action="conflicts")` lists explicit `contradicts` links and active opposite-polarity pairs. Resolve with `supersedes`, or `memory(action="link", relation="contradicts")` when both must stay. Never leave two active contradictory protected rules; ask before superseding one.
+
+## Workspaces
+
+- `<memory_workspace_required>` means the user has not chosen yet. Ask whether they want single-user or team memory, then call `memory(action="workspace_set", workspace="single"|"team", user=…, team=…, role="admin"|"member"|"reader")`. Never choose for them.
+- `single` (default): private memory for one person; nothing is shared.
+- `team`: every memory carries an owner and visibility. `private` is visible to its owner and to admins; `shared` is visible to the whole team. Project maps are shared automatically; profile and handoff stay personal.
+- Roles: `admin` reads and edits the whole team, `member` edits own and shared entries but cannot remove other people's, `reader` only reads.
+- Pass `visibility="shared"` when a fact belongs to the team; keep personal preferences private.
 
 ## Modes
 

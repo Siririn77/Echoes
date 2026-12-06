@@ -25,7 +25,7 @@ test('opens a local libSQL file with the SQLite dialect', async () => {
   const info = await db.info();
   assert.equal(info.driver, 'libsql');
   assert.equal(info.dialect, 'sqlite');
-  assert.equal(info.schemaVersion, 5);
+  assert.equal(info.schemaVersion, 6);
   assert.equal(typeof db.capabilities.fts, 'boolean');
 });
 

@@ -16,6 +16,7 @@ import {
   buildFailureFeedback,
 } from '../lib/evidence.mjs';
 import { projectMapUpdateNudge, isCodePath } from '../lib/project-map.mjs';
+import { workspaceIdentity } from '../lib/workspace.mjs';
 
 const EDIT_TOOL_RE = /^(?:edit|write|multiedit|notebookedit|apply_patch|str_replace_editor)$/iu;
 
@@ -67,6 +68,7 @@ try {
   });
 
   const config = applyMode(loadConfig());
+  const identity = workspaceIdentity(loadConfig());
   if (config.autoCapture && userPrompt) {
     const candidates = extractCandidates(userPrompt, { max: config.autoCaptureMaxPerTurn });
     for (const candidate of candidates) {
@@ -76,6 +78,7 @@ try {
         sessionId,
         threshold: 0.82,
         max: 1,
+        identity,
       });
       if (similar.length > 0) continue;
       await addMemory(db, {
@@ -85,6 +88,7 @@ try {
         scope: 'project',
         projectId,
         sessionId,
+        identity,
         importance: candidate.importance,
         confidence: candidate.confidence,
         trust: 'auto',

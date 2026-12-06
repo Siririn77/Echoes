@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Echoes is a Kimi Code plugin and standalone MCP server that gives agents persistent memory. Memories live in SQLite (default), libSQL/Turso, PostgreSQL, MySQL or MariaDB and are injected back into context by lifecycle hooks.
+Echoes is a Kimi Code plugin and standalone MCP server that gives coding agents persistent memory. Memories live in SQLite (default), libSQL/Turso, PostgreSQL, MySQL or MariaDB and are injected back into context by lifecycle hooks.
 
 ## Commands
 
@@ -30,6 +30,7 @@ lib/store.mjs           CRUD, slots, supersede, audit events, stats, import/expo
 lib/search.mjs          hybrid rank: FTS/BM25 + trigram + character-gram scan
 lib/graph.mjs           link-based ranking signal: confirmed-neighbour support, scope-aware
 lib/inject.mjs          builds <memory_context> blocks for hooks
+lib/workspace.mjs       single/team identity, visibility, roles and personal slots
 lib/scope.mjs           global / project / session scope rules and enums
 lib/text.mjs            normalization, tokenization, CJK, Russian stemming, Dice similarity
 lib/sanitize.mjs        secret redaction, delimiter escaping, content hashing
@@ -84,6 +85,7 @@ kimi.plugin.json        plugin manifest: hooks, MCP server, locales, interface
 - **History and doctor.** `lib/history.mjs` parses `events` into field-level diffs; `lib/doctor.mjs` aggregates connection, schema, permissions, profile, handoff, map, backups, failed memories and raw episodes. `echoes doctor` is the operator entry point.
 - **Efficiency and gists.** `lib/efficiency.mjs` derives token, recall, gist and link metrics from `injections` and memory counters; `echoes efficiency` prints them. `backfillGists` in `lib/maintenance.mjs` fills legacy `gist` columns for long bodies without touching `updated_at`, and is explicit (`echoes maintain --gists`) rather than part of `runMaintenance`, so opening a large database never pays for a full scan.
 - **Modes.** `lib/mode.mjs` defines the `memory` and `sovereign` presets. Hooks call `applyMode(loadConfig())` before behavior; `memory` disables auto-capture, evidence/confirmation and profile/map nudges and shrinks budgets, while `sovereign` is the default full behavior. `SessionStart` injects `<memory_mode>`; config writes go through `writeConfig`.
+- **Workspaces.** `lib/workspace.mjs` resolves identity from `ECHOES_WORKSPACE|USER|TEAM|ROLE` or `config.json` (`workspaceMode`, `userName`, `teamName`, `userRole`, `workspaceConfigured`). `single` leaves behavior unchanged; `team` adds `owner`, `team_id` and `visibility` to every write, filters reads through `visibilityWhere`, and enforces `canWrite` roles (`admin` all, `member` own and shared but no removals of others', `reader` none). Personal slots are suffixed per user (`profile.user.<user>`, `session.handoff.<user>`); `project.map` is shared. `claimLegacyMemories` moves `local` rows to the first team user. `SessionStart` emits `<memory_workspace_required>` until the mode is chosen.
 - **Contradictions.** `lib/conflicts.mjs` reports explicit `contradicts` links and possible opposite-polarity pairs. Resolution is explicit: `memory(action="update", supersedes=[...])`, or `memory(action="link", relation="contradicts")`; protected rules require user confirmation.
 - **Confirmation and redaction.** `lib/feedback.mjs` detects confirmation phrases alongside corrections; `lib/sanitize.mjs` covers token families and a conservative entropy check. Add new secret shapes with tests.
 
@@ -100,7 +102,7 @@ kimi.plugin.json        plugin manifest: hooks, MCP server, locales, interface
 - Tests import modules after setting `process.env.KIMI_CODE_HOME` (or `ECHOES_HOME`) to a fresh temp dir. Paths are resolved at call/import time, so never reuse a shared home across tests.
 - Use `test/*/*.test.mjs` naming and `node:test` + `node:assert/strict`. `scripts/test-helpers.mjs` provides `tempDir`, `runNode`, `readJsonl`.
 - Hook tests spawn the real script with JSON on stdin; MCP tests feed newline-delimited requests to `server/mcp.mjs`; CLI tests use `runNode`. `test/hooks/stop.test.mjs` exercises transcript parsing, failure evidence, project-map nudges and nudge dedup end to end. `test/lib/{project-map,doctor,history}.test.mjs` cover the newer slots and diagnostics.
-- `test/manifest/manifest.test.mjs` pins the exact hook order, seventeen command files, locale requirements, the single `memory` tool schema (including its action enum and size cap), the 32 KiB `SYSTEM.md` cap and the profile/handoff/conflicts/history/map/mode actions. Update it when the manifest surface intentionally changes.
+- `test/manifest/manifest.test.mjs` pins the exact hook order, eighteen command files, locale requirements, the single `memory` tool schema (including its action enum and size cap), the 32 KiB `SYSTEM.md` cap and the profile/handoff/conflicts/history/map/mode/workspace actions. Update it when the manifest surface intentionally changes.
 - Run `npm test` and `npm run verify` before declaring a change done. Remote adapter changes need `npm run test:remote` (skips without Docker; `ECHOES_TEST_PG_URL`, `ECHOES_TEST_MYSQL_URL`, `ECHOES_TEST_MARIADB_URL`, `ECHOES_TEST_LIBSQL_URL` + `ECHOES_TEST_LIBSQL_TOKEN`, `ECHOES_TEST_COCKROACH_URL`, `ECHOES_TEST_YUGABYTE_URL` point at existing servers). Local libSQL `file:` is covered by `npm test`.
 
 ## Configuration and safety

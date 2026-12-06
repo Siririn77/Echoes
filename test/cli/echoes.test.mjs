@@ -264,3 +264,21 @@ test('maintain --gists performs a dry run', () => {
   assert.equal(payload.dryRun, true);
   assert.equal(typeof payload.eligible, 'number');
 });
+
+test('workspace reports and switches the mode', () => {
+  const current = cli(['workspace', '--json']);
+  assert.equal(current.status, 0, current.stderr);
+  const before = JSON.parse(current.stdout);
+  assert.equal(before.mode, 'single');
+
+  const set = cli(['workspace', '--workspace', 'team', '--user', 'Alice', '--team', 'Acme', '--role', 'member', '--json']);
+  assert.equal(set.status, 0, set.stderr);
+  const after = JSON.parse(set.stdout);
+  assert.equal(after.mode, 'team');
+  assert.equal(after.user, 'alice');
+  assert.equal(after.team, 'acme');
+
+  const status = cli(['setup', '--status', '--json']);
+  assert.equal(status.status, 0, status.stderr);
+  assert.equal(JSON.parse(status.stdout).workspace.mode, 'team');
+});

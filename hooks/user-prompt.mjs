@@ -4,6 +4,7 @@ import { applyMode } from '../lib/mode.mjs';
 import { projectIdentity, readActiveProject } from '../lib/paths.mjs';
 import { buildPromptContext } from '../lib/inject.mjs';
 import { detectCorrection, detectConfirmation } from '../lib/feedback.mjs';
+import { workspaceIdentity } from '../lib/workspace.mjs';
 
 async function readStdin() {
   let data = '';
@@ -39,6 +40,7 @@ try {
       projectName: project.name,
       prompt,
       config,
+      identity: workspaceIdentity(loadConfig()),
     });
     await db.close();
 

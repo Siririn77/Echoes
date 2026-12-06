@@ -60,7 +60,7 @@ test('legacy SQLite databases migrate key, meta and FTS in place', async () => {
     assert.equal(row.slot_key, 'deploy.target', 'slot_key was not backfilled from key');
 
     const meta = await db.prepare('SELECT meta_value FROM meta WHERE meta_key = ?').get('schema_version');
-    assert.equal(meta.meta_value, '5');
+    assert.equal(meta.meta_value, '6');
 
     const results = await searchMemories(db, { query: '部署', ngramScanLimit: 100 });
     assert.ok(results.some((entry) => entry.memory.id === 'M:legacy000001'), 'FTS was not rebuilt');

@@ -65,7 +65,7 @@ test('declares commands and skill directories', () => {
   assert.equal(manifest.commands, './commands/');
   assert.equal(manifest.skills, './skills/');
   const commandFiles = fs.readdirSync(path.join(repoRoot, 'commands')).filter((name) => name.endsWith('.md'));
-  assert.equal(commandFiles.length, 17);
+  assert.equal(commandFiles.length, 18);
   for (const name of commandFiles) {
     const content = fs.readFileSync(path.join(repoRoot, 'commands', name), 'utf8');
     assert.ok(content.startsWith('---'));
@@ -81,7 +81,7 @@ test('memory tool exposes the full action surface and stays compact', async () =
   const [tool] = TOOLS;
   assert.equal(tool.name, 'memory');
   assert.deepEqual(tool.inputSchema.properties.action.enum, MEMORY_ACTIONS);
-  for (const action of ['add', 'update', 'delete', 'search', 'get', 'expand', 'list', 'link', 'stats', 'outcome', 'profile_get', 'profile_save', 'handoff_get', 'handoff_save', 'handoff_clear', 'map_get', 'map_save', 'map_clear', 'mode_get', 'mode_set', 'project', 'storage', 'episodes', 'distilled', 'export', 'injections', 'consolidate', 'history', 'conflicts']) {
+  for (const action of ['add', 'update', 'delete', 'search', 'get', 'expand', 'list', 'link', 'stats', 'outcome', 'profile_get', 'profile_save', 'handoff_get', 'handoff_save', 'handoff_clear', 'map_get', 'map_save', 'map_clear', 'mode_get', 'mode_set', 'workspace_get', 'workspace_set', 'project', 'storage', 'episodes', 'distilled', 'export', 'injections', 'consolidate', 'history', 'conflicts']) {
     assert.ok(MEMORY_ACTIONS.includes(action), `missing action ${action}`);
   }
   const schema = tool.inputSchema.properties;

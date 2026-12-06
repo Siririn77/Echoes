@@ -6,6 +6,7 @@ import { projectIdentity, writeActiveProject } from '../lib/paths.mjs';
 import { buildSessionStartContext } from '../lib/inject.mjs';
 import { profileStatus, profileNudge } from '../lib/profile.mjs';
 import { readProjectMap, projectMapNudge } from '../lib/project-map.mjs';
+import { workspaceIdentity } from '../lib/workspace.mjs';
 
 async function readStdin() {
   let data = '';
@@ -34,6 +35,20 @@ function setupNotice() {
   ].join('\n');
 }
 
+function workspaceNudge() {
+  return [
+    '<memory_workspace_required>',
+    'Echoes needs a workspace mode before team features can work. Ask the user which one they want:',
+    '1. single — private memory for one person (default, no sharing).',
+    '2. team — shared project memory with an owner, team name and role.',
+    'For single: memory(action="workspace_set", workspace="single", user="NAME").',
+    'For team: memory(action="workspace_set", workspace="team", user="NAME", team="TEAM", role="admin|member|reader").',
+    'The CLI equivalent: echoes workspace --workspace single|team --user NAME [--team TEAM] [--role ROLE].',
+    'Do not choose for the user.',
+    '</memory_workspace_required>',
+  ].join('\n');
+}
+
 try {
   const raw = await readStdin();
   const payload = raw.trim() ? JSON.parse(raw) : {};
@@ -51,6 +66,7 @@ try {
   try {
     const db = await openDatabase();
     const config = applyMode(loadConfig());
+    const identity = workspaceIdentity(loadConfig());
     const built = await buildSessionStartContext(db, {
       sessionId,
       projectId: project.projectId,
@@ -58,6 +74,7 @@ try {
       projectRoot: project.root,
       cwd,
       config,
+      identity,
     });
     context = built.context;
 
@@ -78,8 +95,12 @@ try {
       const nudge = `echoes: ${failedCount} memories have failure feedback; run /echoes:reflect to turn them into lessons.`;
       context = context ? `${context}\n\n${nudge}` : nudge;
     }
+    if (status.configured && !loadConfig().workspaceConfigured) {
+      const nudge = workspaceNudge();
+      context = context ? `${context}\n\n${nudge}` : nudge;
+    }
     if (status.configured && config.profileNudge) {
-      const profile = await profileStatus(db);
+      const profile = await profileStatus(db, { identity });
       if (!profile.complete) {
         const nudge = profileNudge(profile);
         context = context ? `${context}\n\n${nudge}` : nudge;
@@ -89,6 +110,7 @@ try {
       const map = await readProjectMap(db, {
         projectId: project.projectId,
         staleDays: config.projectMapStaleDays,
+        identity,
       });
       if (!map) {
         const nudge = projectMapNudge();

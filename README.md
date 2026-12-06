@@ -2,7 +2,7 @@
 
 **E.C.H.O.E.S. — Every Chapter Holds Our Evolving Story.**
 
-Echoes is a persistent memory layer for Kimi Code and any MCP-capable agent. It keeps durable preferences, decisions and project facts across sessions, then injects them back into context at the right moment, so every session continues the story instead of starting over.
+Echoes is a persistent memory layer for **coding agents**: Kimi Code first, then any MCP-capable host. It keeps durable preferences, decisions and project facts across sessions, then injects them back into context at the right moment, so every session continues the story instead of starting over.
 
 Memories survive sessions and are injected into the model context automatically:
 
@@ -12,6 +12,7 @@ Memories survive sessions and are injected into the model context automatically:
 - **Project detection** resolves the git root, remote and project name, then keeps repository facts separate from global user preferences.
 - **Hybrid retrieval** combines FTS5 BM25, a trigram index for CJK and character-gram similarity on SQLite; remote servers use a SQL prefilter plus the same character-gram scoring.
 - **Typed slots** (`key`) keep configuration-like facts from drifting: one active value per key and scope.
+- **Two workspace modes** — single-user or team — chosen during setup, with owners, visibility and roles.
 - **Automatic capture** extracts high-precision facts from user turns, tagged `trust: auto`.
 - **Safety rails**: secret redaction, suspicious-content detection, trust levels, TTL, soft deletes and an audit log.
 
@@ -197,6 +198,25 @@ Switch with `echoes mode memory|sovereign`, or `memory(action="mode_set", mode=�
 }
 ```
 
+## Workspace modes
+
+Separate from aggressiveness, `workspaceMode` says **who the memory belongs to**. The setup wizard asks for it; an existing install can change it any time:
+
+```bash
+echoes workspace --workspace single --user alex
+echoes workspace --workspace team --user alex --team acme --role member
+echoes workspace --json
+```
+
+| Mode | Behavior |
+|---|---|
+| `single` (default) | One person. Every memory is private to `local`; nothing changes from earlier versions. |
+| `team` | Memories carry `owner`, `team_id` and `visibility`. `private` is visible to its owner and to admins; `shared` is visible to the whole team. Project maps are shared automatically; profile and handoff stay personal. |
+
+Roles: `admin` reads and edits the whole team, `member` edits own and shared entries but cannot remove other people's, `reader` only reads. Every write records its owner; `SessionStart` shows a `<memory_workspace_required>` nudge until the mode is chosen.
+
+Agents use the same switch through `memory(action="workspace_set", workspace=…, user=…, team=…, role=…)` and read it with `workspace_get`. Add `visibility="shared"` when saving a fact that belongs to the team; keep personal preferences private. Switching from single to team claims existing `local` memories for the first user and converts the project map to shared.
+
 ## What gets injected
 
 At session start the hook emits a block like:
@@ -308,7 +328,6 @@ Each project can have a compact map stored in the `project.map` slot: what lives
 - `memory(action="map_get")` is the agent-facing tool (`map_get`, `map_save`, `map_clear`).
 - `echoes map [--clear] [--json]` reads or clears it from the CLI.
 - When a code edit is detected in a turn, `Stop` adds `<project_map_update>`: update the map only if architecture, control flow, data model, commands or public behavior changed.
-- For non-code projects the same command uses generic sections: purpose, audience, key artifacts, workflow, dependencies, cadence and verification.
 
 The map is capped at about 6000 characters and is protected from decay and archival.
 
@@ -400,6 +419,7 @@ echoes efficiency [--days N] [--json]
 echoes maintain [--gists] [--limit N] [--dry-run] [--json]
 echoes doctor [--deep] [--json]
 echoes mode [memory|sovereign] [--json]
+echoes workspace [--workspace single|team] [--user NAME] [--team TEAM] [--role ROLE] [--json]
 echoes scan [--cwd PATH] [--max-files N] [--json]
 echoes outcome <id> --success|--failure [--note N]
 ```

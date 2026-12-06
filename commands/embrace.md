@@ -25,5 +25,5 @@ description: Embrace the project — read the repository, understand its logic, 
    - after git: history, hotspots, active work, open questions.
    Call `memory(action="map_save", body="...")` after each milestone; the slot updates in place.
 7. Keep the map under 6000 characters. Sections: purpose, stack, layout, entry points, flow, data model, commands, tests, configs and dependencies, deploy, conventions, hotspots and history, open questions. No raw code, secrets or huge trees.
-8. For a non-code project use generic sections: purpose, audience, key artifacts, workflow, dependencies, cadence and verification. Still study git and recent changes.
+8. Keep the map under 6000 characters. Sections: purpose, stack, layout, entry points, flow, data model, commands, tests, configs and dependencies, deploy, conventions, hotspots and history, open questions. No raw code, secrets or huge trees.
 9. Report what you read, what changed in the map, and what remains uncertain.

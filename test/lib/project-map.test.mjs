@@ -73,7 +73,8 @@ test('distinguishes code from prose paths', () => {
 
 test('nudges mention the map and escape injected tags', () => {
   assert.match(projectMapNudge(), /<project_map_required>/);
-  assert.match(projectMapNudge(), /non-code project/);
+  assert.match(projectMapNudge(), /entry points/);
+  assert.ok(!projectMapNudge().includes('non-code'));
   const nudge = projectMapUpdateNudge(['src/app.js', 'src/<evil>.ts']);
   assert.match(nudge, /<project_map_update>/);
   assert.match(nudge, /src\/app\.js/);

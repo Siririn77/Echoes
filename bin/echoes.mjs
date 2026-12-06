@@ -4,6 +4,13 @@ import { createInterface } from 'node:readline/promises';
 import { openDatabase, storageStatus, maskTarget } from '../lib/db.mjs';
 import { loadConfig, writeConfig } from '../lib/config.mjs';
 import { MEMORY_MODES, modeStatus } from '../lib/mode.mjs';
+import {
+  workspaceStatus,
+  configureWorkspace,
+  claimLegacyMemories,
+  workspaceIdentity,
+  visibilityWhere,
+} from '../lib/workspace.mjs';
 import { dbPath, projectIdFromCwd } from '../lib/paths.mjs';
 import {
   addMemory,
@@ -88,6 +95,10 @@ function printMemories(memories) {
     return;
   }
   for (const memory of memories) printMemoryLine(memory);
+}
+
+function currentIdentity() {
+  return workspaceIdentity(loadConfig());
 }
 
 const COMMAND_ALIASES = Object.freeze({
@@ -196,6 +207,24 @@ async function interactiveSetup() {
   let options;
   try {
     write('');
+    write('Echoes — workspace mode');
+    write('');
+    write('  1) Single user  private memory for one person (default)');
+    write('  2) Team         shared project memory with owner, team and role');
+    write('');
+    const workspaceChoice = (await ask('Choose the workspace mode', '1')).trim();
+    if (workspaceChoice === '2') {
+      const user = await ask('Your name');
+      const team = await ask('Team name');
+      const roleChoice = (await ask('Role: 1) admin 2) member 3) reader', '2')).trim();
+      const role = roleChoice === '1' ? 'admin' : roleChoice === '3' ? 'reader' : 'member';
+      configureWorkspace({ mode: 'team', user, team, role });
+    } else {
+      const user = await ask('Your name', 'local');
+      configureWorkspace({ mode: 'single', user, role: 'admin' });
+    }
+
+    write('');
     write('Echoes — storage setup');
     write('');
     write('  1) SQLite    local file, no server (default)');
@@ -269,6 +298,7 @@ async function askSafe(question, fallback) {
 }
 
 function printSetupResult(result) {
+  const workspace = workspaceStatus(loadConfig());
   write('');
   write(`Connected: ${result.driver} at ${result.target}`);
   if (result.info?.server) write(`Server: ${result.info.server}`);
@@ -276,6 +306,7 @@ function printSetupResult(result) {
   if (result.migrationSource) {
     write(`Imported ${result.migrated} memories from ${result.migrationSource} (skipped ${result.migrationSkipped})`);
   }
+  write(`Workspace: ${workspace.mode}${workspace.team ? ` / ${workspace.team}` : ''} (${workspace.user}, ${workspace.role})`);
   write(`Config saved: ${result.configFile}`);
   write('Echoes storage is ready.');
   write('Next: run /echoes:profile to record who you are and how the agent should work with you.');
@@ -285,7 +316,7 @@ async function setupCommand() {
   if (flags.status) {
     const status = storageStatus();
     const details = describeSetup();
-    const payload = { ...status, target: maskTarget(status.target), storage: details };
+    const payload = { ...status, target: maskTarget(status.target), storage: details, workspace: workspaceStatus(loadConfig()) };
     if (flags.json) printJson(payload);
     else {
       write(`driver:     ${status.driver}`);
@@ -293,6 +324,8 @@ async function setupCommand() {
       write(`configured: ${status.configured ? 'yes' : 'no'}`);
       write(`source:     ${status.source}`);
       write(`config:     ${status.configFile}`);
+      const ws = payload.workspace;
+      write(`workspace:  ${ws.mode}${ws.team ? ` / ${ws.team}` : ''} (${ws.user}, ${ws.role})`);
       if (details.activeProject) write(`project:    ${details.activeProject.name || details.activeProject.projectId}`);
     }
     return;
@@ -324,6 +357,17 @@ async function setupCommand() {
   }
 
   const result = await setupStorage(setupOptionsFromFlags());
+  if (flags.workspace) {
+    configureWorkspace({
+      mode: flags.workspace,
+      user: flags.user,
+      team: flags.team,
+      role: flags.role,
+    });
+    const db = await openDatabase();
+    await claimLegacyMemories(db, workspaceIdentity(loadConfig()));
+    await db.close();
+  }
   if (flags.json) printJson(result);
   else printSetupResult(result);
 }
@@ -349,12 +393,13 @@ Usage:
   echoes storage [--json]
   echoes doctor [--deep] [--json]
   echoes mode [memory|sovereign] [--json]
+  echoes workspace [--workspace single|team] [--user NAME] [--team TEAM] [--role admin|member|reader] [--json]
   echoes scan [--cwd PATH] [--max-files N] [--json]
   echoes list [--scope global|project|session] [--kind K] [--status S] [--limit N] [--json]
   echoes search <query> [--limit N] [--kind K] [--json]
   echoes get <id...> [--json]
-  echoes add <content> [--title T] [--kind K] [--scope S] [--importance N] [--pinned] [--json]
-  echoes edit <id> [--title T] [--content C] [--kind K] [--importance N] [--pinned|--no-pinned] [--status S]
+  echoes add <content> [--title T] [--kind K] [--scope S] [--importance N] [--visibility private|shared] [--pinned] [--json]
+  echoes edit <id> [--title T] [--content C] [--kind K] [--importance N] [--visibility private|shared] [--pinned|--no-pinned] [--status S]
   echoes delete <id> [--hard]
   echoes stats [--json]
   echoes efficiency [--days N] [--json]
@@ -478,6 +523,42 @@ Whimsy:
       return;
     }
 
+    case 'workspace': {
+      const requested = typeof flags.workspace === 'string' ? flags.workspace : null;
+      if (!requested) {
+        const status = workspaceStatus(loadConfig());
+        if (flags.json) printJson(status);
+        else {
+          write(`workspace: ${status.mode}`);
+          write(`user:      ${status.user}`);
+          write(`team:      ${status.team || '(none)'}`);
+          write(`role:      ${status.role}`);
+          write(`configured: ${status.configured ? 'yes' : 'no'}`);
+        }
+        return;
+      }
+      const status = configureWorkspace({
+        mode: requested,
+        user: flags.user,
+        team: flags.team,
+        role: flags.role,
+      });
+      const db = await openDatabase();
+      const claimed = await claimLegacyMemories(db, workspaceIdentity(loadConfig()));
+      await db.close();
+      if (flags.json) printJson({ ...status, claimed });
+      else {
+        write(`workspace: ${status.mode}`);
+        write(`user:      ${status.user}`);
+        write(`team:      ${status.team || '(none)'}`);
+        write(`role:      ${status.role}`);
+        if (claimed.claimed || claimed.renamed || claimed.shared) {
+          write(`claimed:   ${claimed.claimed} memories, ${claimed.renamed} slots renamed, ${claimed.shared} shared`);
+        }
+      }
+      return;
+    }
+
     case 'scan': {
       const brief = scanRepository(
         typeof flags.cwd === 'string' ? flags.cwd : process.cwd(),
@@ -505,6 +586,7 @@ Whimsy:
           limit: numeric(flags.limit) ?? 50,
           offset: numeric(flags.offset) ?? 0,
           includeDeleted: Boolean(flags['include-inactive']),
+          identity: currentIdentity(),
         };
         if (flags.scope) filter.scope = flags.scope;
         if (flags.key) filter.key = flags.key;
@@ -525,6 +607,7 @@ Whimsy:
           kind: flags.kind,
           limit: numeric(flags.limit) ?? 10,
           includeInactive: Boolean(flags['include-inactive']),
+          identity: currentIdentity(),
         });
         if (flags.json) {
           printJson(results.map(({ memory, score, relevance }) => ({
@@ -543,7 +626,7 @@ Whimsy:
 
       case 'get': {
         if (positional.length === 0) throw new Error('usage: echoes get <id...> [--json]');
-        const memories = await getMemories(db, positional);
+        const memories = await getMemories(db, positional, { identity: currentIdentity() });
         if (flags.json) printJson({ memories });
         else {
           for (const memory of memories) {
@@ -556,7 +639,7 @@ Whimsy:
 
       case 'add': {
         const content = flags.content || positional.join(' ');
-        if (!content) throw new Error('usage: echoes add <content> [--title T] [--kind K] [--scope global|project|session] [--importance N] [--pinned]');
+        if (!content) throw new Error('usage: echoes add <content> [--title T] [--kind K] [--scope global|project|session] [--importance N] [--visibility private|shared] [--pinned]');
         const ctx = context();
         const { memory, deduplicated, replaced, warnings } = await addMemory(db, {
           body: content,
@@ -570,6 +653,8 @@ Whimsy:
           key: flags.key,
           ttlDays: numeric(flags['ttl-days']),
           agent: flags.agent,
+          visibility: typeof flags.visibility === 'string' ? flags.visibility : undefined,
+          identity: currentIdentity(),
           projectId: ctx.projectId,
           sessionId: ctx.sessionId,
         });
@@ -580,10 +665,11 @@ Whimsy:
 
       case 'edit': {
         const id = positional[0];
-        if (!id) throw new Error('usage: echoes edit <id> [--title T] [--content C] [--kind K] [--importance N] [--pinned|--no-pinned] [--status S]');
+        if (!id) throw new Error('usage: echoes edit <id> [--title T] [--content C] [--kind K] [--importance N] [--visibility private|shared] [--pinned|--no-pinned] [--status S]');
         const patch = {};
         if (flags.title !== undefined) patch.title = flags.title;
         if (flags.content !== undefined) patch.body = flags.content;
+        if (flags.visibility !== undefined) patch.visibility = flags.visibility;
         if (flags.kind !== undefined) patch.kind = flags.kind;
         if (flags.importance !== undefined) patch.importance = numeric(flags.importance);
         if (flags.confidence !== undefined) patch.confidence = numeric(flags.confidence);
@@ -591,7 +677,7 @@ Whimsy:
         if (flags.status !== undefined) patch.status = flags.status;
         if (flags.key !== undefined) patch.key = flags.key;
         if (flags['ttl-days'] !== undefined) patch.ttlDays = numeric(flags['ttl-days']);
-        const { memory } = await updateMemory(db, id, patch);
+        const { memory } = await updateMemory(db, id, patch, { identity: currentIdentity() });
         if (flags.json) printJson({ memory });
         else process.stdout.write(`updated ${memory.id}  ${memory.title}\n`);
         return;
@@ -600,14 +686,14 @@ Whimsy:
       case 'delete': {
         const id = positional[0];
         if (!id) throw new Error('usage: echoes delete <id> [--hard]');
-        const result = await deleteMemory(db, id, { hard: Boolean(flags.hard) });
+        const result = await deleteMemory(db, id, { hard: Boolean(flags.hard), identity: currentIdentity() });
         if (flags.json) printJson(result);
         else process.stdout.write(`deleted ${result.id}${result.hard ? ' (hard)' : ''}\n`);
         return;
       }
 
       case 'profile': {
-        const profile = await profileStatus(db);
+        const profile = await profileStatus(db, { identity: currentIdentity() });
         if (flags.json) printJson(profile);
         else {
           if (profile.complete) write('Profile is complete.');
@@ -624,7 +710,7 @@ Whimsy:
       case 'handoff': {
         const ctx = context();
         if (flags.clear) {
-          const result = await clearHandoff(db, { projectId: ctx.projectId });
+          const result = await clearHandoff(db, { projectId: ctx.projectId, identity: currentIdentity() });
           if (flags.json) printJson(result);
           else write(result.cleared ? `cleared ${result.id}` : 'no handoff');
           return;
@@ -633,6 +719,7 @@ Whimsy:
         const handoff = await readHandoff(db, {
           projectId: ctx.projectId,
           staleDays: config.handoffStaleDays,
+          identity: currentIdentity(),
         });
         if (flags.json) printJson(handoff ?? { handoff: null });
         else if (!handoff) write('no handoff');
@@ -648,7 +735,7 @@ Whimsy:
       case 'map': {
         const ctx = context();
         if (flags.clear) {
-          const result = await clearProjectMap(db, { projectId: ctx.projectId });
+          const result = await clearProjectMap(db, { projectId: ctx.projectId, identity: currentIdentity() });
           if (flags.json) printJson(result);
           else write(result.cleared ? `cleared ${result.id}` : 'no project map');
           return;
@@ -656,6 +743,7 @@ Whimsy:
         const map = await readProjectMap(db, {
           projectId: ctx.projectId,
           staleDays: loadConfig().projectMapStaleDays,
+          identity: currentIdentity(),
         });
         if (flags.json) printJson(map ?? { map: null });
         else if (!map) write('no project map');
@@ -675,6 +763,7 @@ Whimsy:
           sessionId: ctx.sessionId,
           limit: numeric(flags.limit) ?? 50,
           threshold: numeric(flags.threshold) ?? 0.55,
+          identity: currentIdentity(),
         });
         if (flags.json) printJson(report);
         else {
@@ -717,6 +806,7 @@ Whimsy:
         const result = await recordOutcome(db, id, {
           outcome,
           note: typeof flags.note === 'string' ? flags.note : null,
+          identity: currentIdentity(),
         });
         if (flags.json) printJson(result);
         else process.stdout.write(`${result.outcome} ${result.memory.id}  ${result.memory.title}\n`);
@@ -724,7 +814,10 @@ Whimsy:
       }
 
       case 'export': {
-        const rows = (await db.prepare("SELECT * FROM memories WHERE status != 'deleted' ORDER BY created_at").all()).map(rowToMemory);
+        const visible = visibilityWhere(currentIdentity());
+        const rows = (await db.prepare(`SELECT * FROM memories
+          WHERE status != 'deleted'${visible.sql ? ` AND ${visible.sql}` : ''}
+          ORDER BY created_at`).all(...visible.params)).map(rowToMemory);
         const jsonl = rows.map((row) => JSON.stringify(row)).join('\n');
         const file = positional[0] || flags.file;
         if (file) {

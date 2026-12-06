@@ -22,6 +22,12 @@ import { MEMORY_MODES, modeStatus } from '../lib/mode.mjs';
 import { memoryHistory } from '../lib/history.mjs';
 import { readProjectMap, saveProjectMap, clearProjectMap } from '../lib/project-map.mjs';
 import { MEMORY_KINDS, MEMORY_STATUSES, LINK_RELATIONS } from '../lib/scope.mjs';
+import {
+  workspaceIdentity,
+  workspaceStatus,
+  configureWorkspace,
+  claimLegacyMemories,
+} from '../lib/workspace.mjs';
 
 let dbPromise = null;
 
@@ -88,8 +94,26 @@ function contextArgs(args, context) {
   };
 }
 
+function currentIdentity() {
+  return workspaceIdentity(loadConfig());
+}
+
+function requireWriter(identity) {
+  if (identity.mode === 'team' && identity.role === 'reader') {
+    throw new Error('the reader role cannot write memories');
+  }
+}
+
+function requireAdmin(identity, action) {
+  if (identity.mode === 'team' && identity.role !== 'admin') {
+    throw new Error(`${action} requires the admin role in team mode`);
+  }
+}
+
 async function memoryAdd(args) {
   const context = resolveContext(args);
+  const identity = currentIdentity();
+  requireWriter(identity);
   const db = await database();
   const result = await addMemory(db, {
     body: args.content,
@@ -104,13 +128,15 @@ async function memoryAdd(args) {
     protected: args.protected,
     key: args.key,
     ttlDays: args.ttl_days,
+    visibility: args.visibility,
+    identity,
     ...contextArgs(args, context),
     source: { ...contextArgs(args, context).source, agent: args.agent || null },
   });
   let superseded = [];
   let warnings = result.warnings || [];
   if (Array.isArray(args.supersedes) && args.supersedes.length > 0) {
-    const updated = await updateMemory(db, result.memory.id, {}, { supersedes: args.supersedes });
+    const updated = await updateMemory(db, result.memory.id, {}, { supersedes: args.supersedes, identity });
     superseded = updated.superseded;
     warnings = [...warnings, ...(updated.warnings || [])];
   }
@@ -126,17 +152,24 @@ async function memoryAdd(args) {
 async function memoryUpdate(args) {
   const { id, supersedes, cwd, ...patch } = args;
   if (!id) throw new Error('id is required');
-  const { memory, superseded, warnings } = await updateMemory(await database(), id, patch, { supersedes: supersedes || [] });
+  const { memory, superseded, warnings } = await updateMemory(await database(), id, patch, {
+    supersedes: supersedes || [],
+    identity: currentIdentity(),
+  });
   return { memory, superseded, warnings };
 }
 
 async function memoryDelete(args) {
   if (!args.id) throw new Error('id is required');
-  return deleteMemory(await database(), args.id, { hard: Boolean(args.hard) });
+  return deleteMemory(await database(), args.id, {
+    hard: Boolean(args.hard),
+    identity: currentIdentity(),
+  });
 }
 
 async function memorySearch(args) {
   const context = resolveContext(args);
+  const identity = currentIdentity();
   const results = await searchMemories(await database(), {
     query: args.query,
     projectId: context.projectId,
@@ -145,6 +178,7 @@ async function memorySearch(args) {
     limit: args.limit ?? 10,
     includeInactive: Boolean(args.include_inactive),
     graphBoost: loadConfig().graphBoost !== false,
+    identity,
   });
   return {
     query: args.query,
@@ -170,17 +204,18 @@ async function memorySearch(args) {
 async function memoryGet(args) {
   const db = await database();
   const ids = Array.isArray(args.ids) ? args.ids : [];
-  const memories = await getMemories(db, ids);
+  const memories = await getMemories(db, ids, { identity: currentIdentity() });
   await markExpanded(db, memories.map((memory) => memory.id));
   return { memories };
 }
 
 async function memoryExpand(args) {
   const db = await database();
+  const identity = currentIdentity();
   const ids = Array.isArray(args.ids) ? args.ids.map(String) : [];
 
   if (ids.length > 0) {
-    const memories = await getMemories(db, ids);
+    const memories = await getMemories(db, ids, { identity });
     await markExpanded(db, memories.map((memory) => memory.id));
     const found = new Set(memories.map((memory) => memory.id));
     const missing = ids.filter((id) => !found.has(id));
@@ -197,6 +232,7 @@ async function memoryExpand(args) {
     status: args.status || 'active',
     limit,
     offset,
+    identity,
   };
   if (args.scope) filter.scope = args.scope;
   const memories = await listMemories(db, filter);
@@ -218,6 +254,7 @@ async function memoryList(args) {
     status: args.status || 'active',
     limit: args.limit ?? 50,
     offset: args.offset ?? 0,
+    identity: currentIdentity(),
   };
   if (args.scope) filter.scope = args.scope;
   if (args.key) filter.key = args.key;
@@ -241,26 +278,29 @@ async function memoryOutcome(args) {
     outcome: args.outcome,
     note: args.note,
     actor: args.agent || 'agent',
+    identity: currentIdentity(),
   });
 }
 
 async function memoryProfile(args) {
   const db = await database();
+  const identity = currentIdentity();
   if (args.action === 'save') {
     return saveProfile(db, {
       user: args.user,
       agent: args.agent,
       workstyle: args.workstyle,
-    });
+    }, { identity });
   }
-  return profileStatus(db);
+  return profileStatus(db, { identity });
 }
 
 async function memoryHandoff(args) {
   const context = resolveContext(args);
   const db = await database();
+  const identity = currentIdentity();
   if (args.action === 'clear') {
-    return clearHandoff(db, { projectId: context.projectId });
+    return clearHandoff(db, { projectId: context.projectId, identity });
   }
   if (args.action === 'save') {
     const body = args.body || composeHandoff(args);
@@ -273,11 +313,13 @@ async function memoryHandoff(args) {
       ttlDays: args.ttl_days ?? config.handoffTtlDays,
       source: { path: context.cwd, agent: args.agent || null },
       actor: args.agent || 'agent',
+      identity,
     });
   }
   const handoff = await readHandoff(db, {
     projectId: context.projectId,
     staleDays: loadConfig().handoffStaleDays,
+    identity,
   });
   return handoff ?? { memory: null, stale: false, ageDays: null };
 }
@@ -290,10 +332,17 @@ async function memoryConflicts(args) {
     limit: args.limit,
     scanLimit: args.scan_limit,
     threshold: args.threshold,
+    identity: currentIdentity(),
   });
 }
 
 async function memoryHistoryTool(args) {
+  const identity = currentIdentity();
+  if (identity.mode === 'team' && identity.role !== 'admin') {
+    if (!args.id) throw new Error('team members must pass an id to history');
+    const [memory] = await getMemories(await database(), [args.id], { identity });
+    if (!memory) throw new Error('memory not found or not visible');
+  }
   const events = await memoryHistory(await database(), {
     id: args.id || null,
     limit: args.limit,
@@ -305,8 +354,9 @@ async function memoryHistoryTool(args) {
 async function memoryProjectMap(args) {
   const context = resolveContext(args);
   const db = await database();
+  const identity = currentIdentity();
   if (args.action === 'clear') {
-    return clearProjectMap(db, { projectId: context.projectId });
+    return clearProjectMap(db, { projectId: context.projectId, identity });
   }
   if (args.action === 'save') {
     if (!args.body) throw new Error('project map body is required');
@@ -316,17 +366,36 @@ async function memoryProjectMap(args) {
       title: args.title || `Project map: ${context.projectName || context.projectId}`,
       source: { path: context.cwd, agent: args.agent || null },
       actor: args.agent || 'agent',
+      identity,
     });
   }
   const map = await readProjectMap(db, {
     projectId: context.projectId,
     staleDays: loadConfig().projectMapStaleDays,
+    identity,
   });
   return map ?? { memory: null, stale: false, ageDays: null };
 }
 
-async function memoryMode(args) {
+async function memoryWorkspace(args = {}) {
   if (args.action === 'set') {
+    const status = configureWorkspace({
+      mode: args.workspace,
+      user: args.user,
+      team: args.team,
+      role: args.role,
+    });
+    const db = await database();
+    const claimed = await claimLegacyMemories(db, workspaceIdentity(loadConfig()));
+    return { ...status, claimed };
+  }
+  return workspaceStatus(loadConfig());
+}
+
+async function memoryMode(args) {
+  const identity = currentIdentity();
+  if (args.action === 'set') {
+    requireAdmin(identity, 'mode_set');
     const mode = String(args.mode || '');
     if (!MEMORY_MODES.includes(mode)) throw new Error('mode must be memory or sovereign');
     writeConfig({ mode });
@@ -353,10 +422,12 @@ async function memoryProject() {
     markerFresh: Boolean(marker),
     projectMemories,
     globalMemories,
+    workspace: workspaceStatus(loadConfig()),
   };
 }
 
 async function memoryEpisodes(args) {
+  requireAdmin(currentIdentity(), 'episodes');
   const episodes = await listEpisodes(await database(), {
     status: args.status || 'raw',
     limit: args.limit ?? 10,
@@ -365,11 +436,13 @@ async function memoryEpisodes(args) {
 }
 
 async function memoryDistilled(args) {
+  requireAdmin(currentIdentity(), 'distilled');
   const ids = Array.isArray(args.ids) ? args.ids : [];
   return { marked: await markEpisodesDistilled(await database(), ids) };
 }
 
 async function memoryExport(args) {
+  requireAdmin(currentIdentity(), 'export');
   const limit = Math.min(10000, Math.max(1, Number(args.limit) || 5000));
   const rows = (await (await database()).prepare("SELECT * FROM memories WHERE status != 'deleted' ORDER BY created_at LIMIT ?")
     .all(limit))
@@ -390,6 +463,10 @@ function safeParse(value) {
 }
 
 async function memoryInjections(args) {
+  const identity = currentIdentity();
+  if (identity.mode === 'team' && identity.role !== 'admin' && !args.session_id) {
+    throw new Error('team members must pass session_id to inspect injections');
+  }
   const where = [];
   const params = [];
   if (args.session_id) {
@@ -424,6 +501,7 @@ function chooseKeeper(left, right) {
 }
 
 async function memoryConsolidate(args) {
+  requireAdmin(currentIdentity(), 'consolidate');
   const threshold = Math.min(0.99, Math.max(0.5, Number(args.threshold) || 0.85));
   const db = await database();
   const pairs = await findNearDuplicates(db, {
@@ -499,6 +577,7 @@ const HANDLERS = {
   memory_injections: memoryInjections,
   memory_consolidate: memoryConsolidate,
   memory_storage: memoryStorage,
+  memory_workspace: memoryWorkspace,
 };
 
 const ACTION_MAP = {
@@ -524,6 +603,8 @@ const ACTION_MAP = {
   map_clear: ['memory_project_map', { action: 'clear' }],
   mode_get: ['memory_mode', { action: 'get' }],
   mode_set: ['memory_mode', { action: 'set' }],
+  workspace_get: ['memory_workspace', { action: 'get' }],
+  workspace_set: ['memory_workspace', { action: 'set' }],
   project: 'memory_project',
   storage: 'memory_storage',
   episodes: 'memory_episodes',
@@ -562,7 +643,7 @@ export const TOOLS = [
         action: {
           type: 'string',
           enum: MEMORY_ACTIONS,
-          description: 'add|update|delete manage entries; search|get|expand|list recall them; outcome records success or failure; profile_* is the personality snapshot; handoff_* and map_* are working state; mode_* switches aggressiveness; stats|storage|project|history|conflicts|episodes|distilled|export|injections|consolidate are diagnostics.',
+          description: 'add|update|delete manage entries; search|get|expand|list recall them; outcome records success or failure; profile_* is the personality snapshot; handoff_* and map_* are working state; mode_* switches aggressiveness; workspace_* selects single or team memory; stats|storage|project|history|conflicts|episodes|distilled|export|injections|consolidate are diagnostics.',
         },
         id: { type: 'string' },
         ids: { type: 'array', items: { type: 'string' } },
@@ -571,6 +652,7 @@ export const TOOLS = [
         gist: { type: 'string', description: 'One-sentence summary injected at session start; derived automatically for long bodies. Null disables it.' },
         kind: { type: 'string', enum: MEMORY_KINDS },
         scope: { type: 'string', enum: ['global', 'project', 'session'], description: 'project = this repository; global = across projects. Ask the user when unsure.' },
+        visibility: { type: 'string', enum: ['private', 'shared'], description: 'Team mode only: private is yours, shared is visible to the whole team.' },
         importance: { type: 'number', minimum: 0, maximum: 1, description: '0.8 or higher makes it a main memory.' },
         confidence: { type: 'number', minimum: 0, maximum: 1 },
         tags: { type: 'array', items: { type: 'string' } },
@@ -591,8 +673,11 @@ export const TOOLS = [
         relation: { type: 'string', enum: LINK_RELATIONS },
         outcome: { type: 'string', enum: ['success', 'failure'] },
         note: { type: 'string', description: 'Short evidence for the outcome.' },
-        user: { type: 'string', description: 'profile_save: who the user is.' },
+        user: { type: 'string', description: 'profile_save: who the user is; workspace_set: your name.' },
         workstyle: { type: 'string', description: 'profile_save: language, tone, autonomy, priorities, no-gos.' },
+        workspace: { type: 'string', enum: ['single', 'team'], description: 'workspace_set: single-user or team memory.' },
+        team: { type: 'string', description: 'workspace_set team mode: team name shared by members.' },
+        role: { type: 'string', enum: ['admin', 'member', 'reader'], description: 'workspace_set: admin edits everything, member edits own and shared, reader reads only.' },
         body: { type: 'string', description: 'handoff_save or map_save: full text.' },
         goal: { type: 'string', description: 'handoff_save: what this work is trying to achieve.' },
         done: { type: 'string', description: 'handoff_save: what is already done and verified.' },
