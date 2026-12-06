@@ -15,9 +15,14 @@ node bin/echoes.mjs storage --json
 node bin/echoes.mjs doctor --json
 node bin/echoes.mjs history --json
 node bin/echoes.mjs scan --json
+node bin/echoes.mjs help   # authoritative list of every subcommand and flag
 ```
 
 There is no build, lint or format step, and no runtime dependency for the default SQLite path. `@libsql/client`, `pg` and `mysql2` are optional imports loaded only by their adapters.
+
+CLI subcommands live in one switch in `bin/echoes.mjs`: `setup`, `storage`, `doctor`, `mode`, `workspace`, `scan`, `list`, `search`, `get`, `add`, `edit`, `delete`, `stats`, `efficiency`, `profile`, `handoff`, `map`, `conflicts`, `outcome`, `export`, `import`, `log`, `history`, `injections`, `consolidate`, `backup`, `maintain`, `vacuum`, `help`. Whimsy aliases (`embrace`, `letgo`, `whoami`, `baton`, `pulse`, `remember`, `whisper`, `story`, `confess`) map onto those commands; add aliases in the same dispatch table, not as new logic.
+
+CI is `.gitlab-ci.yml`: a `unit` job runs `npm test` and `npm run verify` on `node:22`, and `remote:*` jobs start Postgres/MySQL/MariaDB service containers with `ECHOES_TEST_DOCKER=0`. Keep both green before pushing.
 
 ## Layout
 
@@ -49,8 +54,11 @@ lib/repo-scan.mjs       repository inventory: files, key entries, git history an
 lib/episodes.mjs        raw session episode capture and distillation markers
 lib/maintenance.mjs     expiry, decay, archive, dedupe, backups, prune, gist backfill
 lib/efficiency.mjs      token, recall, gist and link metrics for the efficiency report
+lib/config.mjs          DEFAULT_CONFIG and config read/write helpers
+lib/db.mjs              re-export facade for lib/db plus id/timestamp helpers
 lib/paths.mjs           home dir, SQLite/config paths, git project identity
 lib/db/index.mjs        openDatabase / probeStorage / storageStatus facade
+lib/db/config.mjs       env/config resolution into a storage spec
 lib/db/schema.mjs       dialect-aware tables, indexes, FTS, additive columns
 lib/db/sqlite.mjs       node:sqlite adapter (FTS5 + trigram, VACUUM INTO)
 lib/db/libsql.mjs       libSQL/Turso adapter (SQLite dialect, optional FTS, VACUUM INTO for file:)
@@ -58,10 +66,17 @@ lib/db/postgres.mjs     pg adapter (advisory-lock schema init where supported)
 lib/db/mysql.mjs        mysql2 adapter (MySQL + MariaDB)
 lib/db/setup.mjs        setup wizard backend, SQLite migration
 lib/db/sql.mjs          ?-placeholder conversion, statement splitting, dialect helpers
-skills/ commands/       plugin skill and slash-command markdown
+skills/                 plugin skills: memory/SKILL.md, setup/SKILL.md
+commands/               eighteen slash-command markdown files (map, embrace, reflect, ...)
+locales/                en-US, ru-RU, zh-CN interface strings and tryPrompts
+test/                   node:test suites by area (see Tests)
+scripts/                verify.mjs, test-remote.mjs, test-helpers.mjs
 SYSTEM.md               agent-facing memory protocol (max 32 KiB, enforced by tests)
 kimi.plugin.json        plugin manifest: hooks, MCP server, locales, interface
+.gitlab-ci.yml          unit (node:22) and remote database CI jobs
 ```
+
+Plugin surface is pinned by `test/manifest/manifest.test.mjs`: five hooks in the order `SessionStart`, `UserPromptSubmit`, `Stop`, `PreCompact`, `SessionEnd`; exactly eighteen command files (each needs a `description:` front-matter field); `skills/` with `memory` and `setup`; three locales whose `longDescription` must mention libSQL; a single `memory` MCP tool; and `SYSTEM.md` under 32 KiB. Change the test deliberately when the surface changes.
 
 ## Architecture rules
 
@@ -100,7 +115,7 @@ kimi.plugin.json        plugin manifest: hooks, MCP server, locales, interface
 ## Tests
 
 - Tests import modules after setting `process.env.KIMI_CODE_HOME` (or `ECHOES_HOME`) to a fresh temp dir. Paths are resolved at call/import time, so never reuse a shared home across tests.
-- Use `test/*/*.test.mjs` naming and `node:test` + `node:assert/strict`. `scripts/test-helpers.mjs` provides `tempDir`, `runNode`, `readJsonl`.
+- Use `test/*/*.test.mjs` naming and `node:test` + `node:assert/strict`. `scripts/test-helpers.mjs` provides `tempDir`, `runNode`, `readJsonl`. Suites are grouped by area: `test/lib` (modules), `test/hooks` (real hook scripts), `test/cli` (CLI via `runNode`), `test/server` (MCP JSON-RPC), `test/e2e` (hook-to-injection round trip), `test/maintenance`, `test/perf` (10k-row ranking budget), `test/remote` (Docker/env-gated adapters), `test/manifest` (plugin surface). Node runs files in parallel by default; use `npm run test:serial` for shared-state debugging.
 - Hook tests spawn the real script with JSON on stdin; MCP tests feed newline-delimited requests to `server/mcp.mjs`; CLI tests use `runNode`. `test/hooks/stop.test.mjs` exercises transcript parsing, failure evidence, project-map nudges and nudge dedup end to end. `test/lib/{project-map,doctor,history}.test.mjs` cover the newer slots and diagnostics.
 - `test/manifest/manifest.test.mjs` pins the exact hook order, eighteen command files, locale requirements, the single `memory` tool schema (including its action enum and size cap), the 32 KiB `SYSTEM.md` cap and the profile/handoff/conflicts/history/map/mode/workspace actions. Update it when the manifest surface intentionally changes.
 - Run `npm test` and `npm run verify` before declaring a change done. Remote adapter changes need `npm run test:remote` (skips without Docker; `ECHOES_TEST_PG_URL`, `ECHOES_TEST_MYSQL_URL`, `ECHOES_TEST_MARIADB_URL`, `ECHOES_TEST_LIBSQL_URL` + `ECHOES_TEST_LIBSQL_TOKEN`, `ECHOES_TEST_COCKROACH_URL`, `ECHOES_TEST_YUGABYTE_URL` point at existing servers). Local libSQL `file:` is covered by `npm test`.
@@ -108,6 +123,7 @@ kimi.plugin.json        plugin manifest: hooks, MCP server, locales, interface
 ## Configuration and safety
 
 - Runtime config: `$ECHOES_HOME|$KIMI_CODE_HOME|~/.kimi-code/memory/config.json` (mode 0600) and `memory.db`. Env overrides: `ECHOES_DRIVER`, `ECHOES_DATABASE_URL`, `ECHOES_SQLITE_FILE`, `ECHOES_LIBSQL_URL`, `ECHOES_LIBSQL_AUTH_TOKEN`, `ECHOES_HOME`; legacy `KIMI_MEMORY_*` aliases still work.
+- `lib/config.mjs` holds `DEFAULT_CONFIG` (`mode: 'sovereign'`, `workspaceMode: 'single'`, `workspaceConfigured: false`, budgets, retention). Add new knobs there and read them through `loadConfig()` so mode presets and env overrides stay in one place.
 - Never print or store passwords or libSQL auth tokens. Keep the token separate from the URL (config `storage.libsql.authToken` or env), and note that `maskTarget`/`memory_storage` mask credentials and `authToken` query parameters; the setup wizard reads both without echo.
 - The SQLite driver (`node:sqlite`) is experimental; its stderr warning is expected.
 - Remote backends cannot back up, vacuum or use FTS; report `skipped` rather than pretending. Local libSQL `file:` uses `VACUUM INTO` like SQLite; libSQL/Turso relies on the provider and may lack FTS5, in which case search falls back to `LIKE` + character grams.
