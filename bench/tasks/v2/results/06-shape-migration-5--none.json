@@ -1,0 +1,23 @@
+{
+  "case": "06-shape-migration-5",
+  "arm": "none",
+  "family": "shape-migration",
+  "passed": true,
+  "patchApplied": true,
+  "patchError": null,
+  "touched": [
+    "src/shape.mjs"
+  ],
+  "touchedTests": [],
+  "diffBytes": 331,
+  "wallMs": 10101,
+  "apiCalls": 5,
+  "inputTokens": 118229,
+  "outputTokens": 595,
+  "totalTokens": 118824,
+  "exitStatus": 0,
+  "timedOut": false,
+  "agentTail": "Green: 3/3 pass, `node --test` exit clean. The failure was real before the change (1 fail, expected `'2025-03-04T00:00:00Z'`, got `null`).\n\nChange: `src/shape.mjs:5` now reads `closedAt: user.closedAt ?? user.created_at ?? null`, so the current camelCase record is passed through and the legacy snake_case one still normalises.\n\nCheck it yourself: `node --test` in the project root.",
+  "startedAt": "2026-12-06T23:34:31.434Z",
+  "patch": "diff --git a/src/shape.mjs b/src/shape.mjs\nindex 5489ee6..7b7a49c 100644\n--- a/src/shape.mjs\n+++ b/src/shape.mjs\n@@ -2,6 +2,6 @@ export function normalizeUser(user) {\n   return {\n     id: user.id,\n     name: user.name ?? '',\n-    closedAt: user.created_at ?? null,\n+    closedAt: user.closedAt ?? user.created_at ?? null,\n   };\n }\n"
+}

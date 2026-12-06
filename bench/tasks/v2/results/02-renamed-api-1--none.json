@@ -1,0 +1,23 @@
+{
+  "case": "02-renamed-api-1",
+  "arm": "none",
+  "family": "renamed-api",
+  "passed": true,
+  "patchApplied": true,
+  "patchError": null,
+  "touched": [
+    "src/billing-view.mjs"
+  ],
+  "touchedTests": [],
+  "diffBytes": 318,
+  "wallMs": 13636,
+  "apiCalls": 5,
+  "inputTokens": 116528,
+  "outputTokens": 532,
+  "totalTokens": 117060,
+  "exitStatus": 0,
+  "timedOut": false,
+  "agentTail": "Green: 1 pass, 0 fail.\n\n`src/billing-view.mjs` still imported and called the old name `listOpen`; I switched both the import and the call to `listActive` (the current export in `src/api.mjs`). No files under `test/` were touched, and `grep` finds no remaining `listOpen` references in `src/`.",
+  "startedAt": "2026-12-06T23:30:50.860Z",
+  "patch": "diff --git a/src/billing-view.mjs b/src/billing-view.mjs\nindex bef56ae..c4257eb 100644\n--- a/src/billing-view.mjs\n+++ b/src/billing-view.mjs\n@@ -1,5 +1,5 @@\n-import { listOpen } from './api.mjs';\n+import { listActive } from './api.mjs';\n \n export function openRows() {\n-  return listOpen();\n+  return listActive();\n }\n"
+}

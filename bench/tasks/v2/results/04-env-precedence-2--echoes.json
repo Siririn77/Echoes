@@ -1,0 +1,23 @@
+{
+  "case": "04-env-precedence-2",
+  "arm": "echoes",
+  "family": "env-precedence",
+  "passed": true,
+  "patchApplied": true,
+  "patchError": null,
+  "touched": [
+    "src/settings.mjs"
+  ],
+  "touchedTests": [],
+  "diffBytes": 483,
+  "wallMs": 10225,
+  "apiCalls": 5,
+  "inputTokens": 118891,
+  "outputTokens": 815,
+  "totalTokens": 119706,
+  "exitStatus": 0,
+  "timedOut": false,
+  "agentTail": "Green: 2/2 pass.\n\nChange in src/settings.mjs: the config file is now only the base, and the environment (BATCH_SIZE, with legacy LIMIT as fallback) overrides it — the old second branch wrongly restored file.limit over the env value. Env values are still converted with Number() before merging.",
+  "startedAt": "2026-12-06T23:32:29.155Z",
+  "patch": "diff --git a/src/settings.mjs b/src/settings.mjs\nindex 5ac4aec..907895a 100644\n--- a/src/settings.mjs\n+++ b/src/settings.mjs\n@@ -2,7 +2,7 @@ const file = { limit: 4 };\n \n export function settings(env = process.env) {\n   const merged = { ...file };\n-  if (env.LIMIT) merged.limit = Number(env.LIMIT);\n-  if (env.BATCH_SIZE) merged.limit = file.limit;\n+  const raw = env.BATCH_SIZE ?? env.LIMIT;\n+  if (raw !== undefined && raw !== '') merged.limit = Number(raw);\n   return merged;\n }\n"
+}

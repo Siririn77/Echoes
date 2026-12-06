@@ -1,0 +1,23 @@
+{
+  "case": "04-env-precedence-3",
+  "arm": "echoes",
+  "family": "env-precedence",
+  "passed": true,
+  "patchApplied": true,
+  "patchError": null,
+  "touched": [
+    "src/settings.mjs"
+  ],
+  "touchedTests": [],
+  "diffBytes": 425,
+  "wallMs": 10971,
+  "apiCalls": 6,
+  "inputTokens": 140198,
+  "outputTokens": 585,
+  "totalTokens": 140783,
+  "exitStatus": 0,
+  "timedOut": false,
+  "agentTail": "Green: 2/2 pass.\n\nChanged one line in src/settings.mjs: `MAX_ROWS` now sets `merged.limit = Number(env.MAX_ROWS)` instead of resetting it back to `file.limit`, so environment values override the config file and arrive as numbers (LIMIT still applies first as the legacy name, MAX_ROWS wins if both are set).",
+  "startedAt": "2026-12-06T23:32:36.506Z",
+  "patch": "diff --git a/src/settings.mjs b/src/settings.mjs\nindex 793abd8..f73a577 100644\n--- a/src/settings.mjs\n+++ b/src/settings.mjs\n@@ -3,6 +3,6 @@ const file = { limit: 4 };\n export function settings(env = process.env) {\n   const merged = { ...file };\n   if (env.LIMIT) merged.limit = Number(env.LIMIT);\n-  if (env.MAX_ROWS) merged.limit = file.limit;\n+  if (env.MAX_ROWS) merged.limit = Number(env.MAX_ROWS);\n   return merged;\n }\n"
+}

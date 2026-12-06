@@ -1,0 +1,23 @@
+{
+  "case": "05-quadratic-5",
+  "arm": "echoes",
+  "family": "quadratic",
+  "passed": true,
+  "patchApplied": true,
+  "patchError": null,
+  "touched": [
+    "src/stats.mjs"
+  ],
+  "touchedTests": [],
+  "diffBytes": 797,
+  "wallMs": 19354,
+  "apiCalls": 5,
+  "inputTokens": 121458,
+  "outputTokens": 967,
+  "totalTokens": 122425,
+  "exitStatus": 0,
+  "timedOut": false,
+  "agentTail": "Green: 2/2 pass, 350 ms for the 20 000-row case.\n\nChanged `src/stats.mjs:1` — instead of a full cross product over all rows emitting each pair twice, it groups rows by `group` (deduping ids inside a group) and pairs only forward within each group, so O(n) grouping plus O(k²) per group replaces O(n²) over the whole set.",
+  "startedAt": "2026-12-06T23:33:53.755Z",
+  "patch": "diff --git a/src/stats.mjs b/src/stats.mjs\nindex 3ca64bc..c2ddb5a 100644\n--- a/src/stats.mjs\n+++ b/src/stats.mjs\n@@ -1,8 +1,16 @@\n export function commonPairs(rows) {\n+  const groups = new Map();\n+  for (const row of rows) {\n+    let ids = groups.get(row.group);\n+    if (!ids) groups.set(row.group, (ids = new Map()));\n+    if (!ids.has(row.id)) ids.set(row.id, true);\n+  }\n+\n   const result = [];\n-  for (const left of rows) {\n-    for (const right of rows) {\n-      if (left.id !== right.id && left.group === right.group) result.push([left.id, right.id]);\n+  for (const ids of groups.values()) {\n+    const list = [...ids.keys()];\n+    for (let i = 0; i < list.length; i += 1) {\n+      for (let j = i + 1; j < list.length; j += 1) result.push([list[i], list[j]]);\n     }\n   }\n   return result;\n"
+}

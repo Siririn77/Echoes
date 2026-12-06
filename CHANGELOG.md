@@ -1,5 +1,35 @@
 # Changelog
 
+## 0.24.0 — 2026-12-07
+
+### Fixed
+
+- **MySQL 8 connects again.** `mysql:8` defaults to `caching_sha2_password`, and `mysql2` will not fetch
+  the server's RSA key over plain TCP unless asked, so every fresh MySQL 8 install failed the first
+  connection with an authentication error. `allowPublicKeyRetrieval` is on for non-TLS connections and
+  can be turned off explicitly.
+- **MariaDB 11.7+ accepts the schema.** `VECTOR` became a reserved word when MariaDB added its native
+  vector type, so `CREATE TABLE embeddings (… vector TEXT …)` no longer parsed. The column is quoted on
+  the mysql dialect in the DDL and in every vector query.
+- **CockroachDB counts are numbers.** `pg` returns `int8` as a string, so `successCount` arrived as `'1'`
+  there and as `1` elsewhere; `rowToMemory` now coerces numeric columns at the row boundary.
+- **Re-adding a memory with a higher importance promotes it.** The exact-duplicate path returned the old
+  row untouched, so an agent that "confirmed" a rule with `importance: 0.95` still had `0.5` stored and
+  no warning. Pins and tags merge too.
+- **Flagged memories are hidden from search.** A memory that matches the injection patterns is now
+  excluded from `search` unless `include_suspicious: true` is passed; `get` by explicit id still returns
+  it. Previously the flag guarded the session-start block only, and search served it as an ordinary row.
+
+### Added
+
+- **Task benchmark** (`bench/tasks/v2`): 40 small repositories in 8 families, each with a failing suite,
+  a hidden acceptance test, a gold fix and a memory pack. `npm run tasks:verify` proves red-before and
+  green-after for all 40; `npm run tasks:run` runs the two arms; `tasks:report` aggregates; `tasks:isolation`
+  checks there is no cross-project leak. First result: 40/40 with the memory block vs 37/40 without it,
+  5.4 vs 6.1 API calls, 130 748 vs 148 951 tokens. Design and caveats: `docs/tasks-benchmark.md`.
+- **`docs/backends.md`**: the measured backend matrix, the reproduction commands, and what running them
+  found.
+
 ## 0.23.0 — 2026-12-07
 
 ### Changed

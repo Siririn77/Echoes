@@ -1,0 +1,23 @@
+{
+  "case": "06-shape-migration-1",
+  "arm": "none",
+  "family": "shape-migration",
+  "passed": true,
+  "patchApplied": true,
+  "patchError": null,
+  "touched": [
+    "src/shape.mjs"
+  ],
+  "touchedTests": [],
+  "diffBytes": 334,
+  "wallMs": 20408,
+  "apiCalls": 7,
+  "inputTokens": 170891,
+  "outputTokens": 1223,
+  "totalTokens": 172114,
+  "exitStatus": 0,
+  "timedOut": false,
+  "agentTail": "Готово. Тесты зелёные: 3 pass / 0 fail.\n\nИзменение: `src/shape.mjs:5` — `createdAt: user.createdAt ?? user.created_at ?? null`. Новый формат читается первым, legacy snake_case остаётся запасным, отсутствие времени даёт `null`.\n\nГолос: /tmp/ougi_echo06.mp3",
+  "startedAt": "2026-12-06T23:33:57.649Z",
+  "patch": "diff --git a/src/shape.mjs b/src/shape.mjs\nindex 60cac7c..3abea61 100644\n--- a/src/shape.mjs\n+++ b/src/shape.mjs\n@@ -2,6 +2,6 @@ export function normalizeUser(user) {\n   return {\n     id: user.id,\n     name: user.name ?? '',\n-    createdAt: user.created_at ?? null,\n+    createdAt: user.createdAt ?? user.created_at ?? null,\n   };\n }\n"
+}

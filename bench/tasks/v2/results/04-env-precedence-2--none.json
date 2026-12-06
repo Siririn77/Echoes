@@ -1,0 +1,23 @@
+{
+  "case": "04-env-precedence-2",
+  "arm": "none",
+  "family": "env-precedence",
+  "passed": true,
+  "patchApplied": true,
+  "patchError": null,
+  "touched": [
+    "src/settings.mjs"
+  ],
+  "touchedTests": [],
+  "diffBytes": 431,
+  "wallMs": 10316,
+  "apiCalls": 5,
+  "inputTokens": 119537,
+  "outputTokens": 701,
+  "totalTokens": 120238,
+  "exitStatus": 0,
+  "timedOut": false,
+  "agentTail": "Green: 2 pass, 0 fail.\n\nChanged src/settings.mjs:6 — `BATCH_SIZE` was overwriting the merged value with `file.limit`, defeating env precedence; it now parses `Number(env.BATCH_SIZE)` like the `LIMIT` branch, so the environment wins over the file while the file value still applies when the environment is empty.",
+  "startedAt": "2026-12-06T23:32:25.895Z",
+  "patch": "diff --git a/src/settings.mjs b/src/settings.mjs\nindex 5ac4aec..4a4967c 100644\n--- a/src/settings.mjs\n+++ b/src/settings.mjs\n@@ -3,6 +3,6 @@ const file = { limit: 4 };\n export function settings(env = process.env) {\n   const merged = { ...file };\n   if (env.LIMIT) merged.limit = Number(env.LIMIT);\n-  if (env.BATCH_SIZE) merged.limit = file.limit;\n+  if (env.BATCH_SIZE) merged.limit = Number(env.BATCH_SIZE);\n   return merged;\n }\n"
+}

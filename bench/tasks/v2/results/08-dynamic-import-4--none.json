@@ -1,0 +1,23 @@
+{
+  "case": "08-dynamic-import-4",
+  "arm": "none",
+  "family": "dynamic-import",
+  "passed": true,
+  "patchApplied": true,
+  "patchError": null,
+  "touched": [
+    "src/registry.mjs"
+  ],
+  "touchedTests": [],
+  "diffBytes": 353,
+  "wallMs": 26429,
+  "apiCalls": 11,
+  "inputTokens": 276078,
+  "outputTokens": 1859,
+  "totalTokens": 277937,
+  "exitStatus": 0,
+  "timedOut": false,
+  "agentTail": "Готово — суть правки:\n\nРеестр `src/registry.mjs` указывал пути плагинов от корня `src` (`./reader-avro.mjs`), тогда как файлы лежат в `src/plugins/` — dynamic import падал с ERR_MODULE_NOT_FOUND. Заменила записи на `./plugins/reader-avro.mjs` и `./plugins/reader-tsv.mjs`; `node --test` теперь 2/2 зелёные.\n\nГолос: /root/.hermes/profiles/ougi/cache/tts/ougi_reply_1796600159.mp3",
+  "startedAt": "2026-12-06T23:35:40.154Z",
+  "patch": "diff --git a/src/registry.mjs b/src/registry.mjs\nindex 5ee7788..04773c9 100644\n--- a/src/registry.mjs\n+++ b/src/registry.mjs\n@@ -1,6 +1,6 @@\n export const plugins = {\n-  'avro': './reader-avro.mjs',\n-  tsv: './reader-tsv.mjs',\n+  'avro': './plugins/reader-avro.mjs',\n+  tsv: './plugins/reader-tsv.mjs',\n };\n \n export async function loadReader(format) {\n"
+}

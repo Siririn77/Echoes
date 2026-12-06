@@ -1,6 +1,6 @@
 {
   "name": "echoes-mcp",
-  "version": "0.23.0",
+  "version": "0.24.0",
   "license": "MIT",
   "type": "module",
   "description": "Persistent, outcome-learning memory for coding agents (MCP) on SQLite, libSQL/Turso, PostgreSQL, MySQL and MariaDB.",
@@ -29,7 +29,12 @@
     "bench:hard:echoes": "node bench/hard/run-echoes.mjs",
     "bench:hard:mem0": "node bench/hard/run-mem0.mjs",
     "bench:hard:openviking": "python3 bench/hard/run-openviking.py",
-    "bench:hard:summary": "node bench/hard/summarize.mjs"
+    "bench:hard:summary": "node bench/hard/summarize.mjs",
+    "tasks:generate": "node bench/tasks/v2/generate.mjs",
+    "tasks:verify": "node bench/tasks/v2/verify-cases.mjs",
+    "tasks:run": "node bench/tasks/v2/batch.mjs --cases * --arms none,echoes",
+    "tasks:report": "node bench/tasks/v2/report.mjs",
+    "tasks:isolation": "node bench/tasks/v2/isolation.mjs"
   },
   "dependencies": {
     "@libsql/client": "^0.18.0",

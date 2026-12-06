@@ -1,0 +1,23 @@
+{
+  "case": "06-shape-migration-4",
+  "arm": "echoes",
+  "family": "shape-migration",
+  "passed": true,
+  "patchApplied": true,
+  "patchError": null,
+  "touched": [
+    "src/shape.mjs"
+  ],
+  "touchedTests": [],
+  "diffBytes": 331,
+  "wallMs": 9671,
+  "apiCalls": 5,
+  "inputTokens": 117111,
+  "outputTokens": 507,
+  "totalTokens": 117618,
+  "exitStatus": 0,
+  "timedOut": false,
+  "agentTail": "Suite is green: 3 pass, 0 fail.\n\nFixed `src/shape.mjs:5` so `normalizeUser` reads `user.openedAt ?? user.created_at ?? null` — the current camelCase field wins and the legacy snake_case one is only a fallback, with a missing timestamp still normalising to `null` rather than an empty string.",
+  "startedAt": "2026-12-06T23:34:29.690Z",
+  "patch": "diff --git a/src/shape.mjs b/src/shape.mjs\nindex 62860c5..90e2e20 100644\n--- a/src/shape.mjs\n+++ b/src/shape.mjs\n@@ -2,6 +2,6 @@ export function normalizeUser(user) {\n   return {\n     id: user.id,\n     name: user.name ?? '',\n-    openedAt: user.created_at ?? null,\n+    openedAt: user.openedAt ?? user.created_at ?? null,\n   };\n }\n"
+}

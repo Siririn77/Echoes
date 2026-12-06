@@ -1,0 +1,24 @@
+{
+  "case": "01-misleading-stack-3",
+  "arm": "echoes",
+  "family": "misleading-stack",
+  "passed": true,
+  "patchApplied": true,
+  "patchError": null,
+  "touched": [
+    "src/config.mjs",
+    "src/report.mjs"
+  ],
+  "touchedTests": [],
+  "diffBytes": 496,
+  "wallMs": 23637,
+  "apiCalls": 7,
+  "inputTokens": 173077,
+  "outputTokens": 1639,
+  "totalTokens": 174716,
+  "exitStatus": 0,
+  "timedOut": false,
+  "agentTail": "st` — 1 pass, 0 fail.\n\nЧто изменилось:\n- `src/config.mjs:2` — `pageSize: 3` → `50` (тройка была остатком прототипа; 50 — настоящее значение по умолчанию для каталога).\n- `src/report.mjs:4` — `pageOf(items, 5)` → `pageOf(items)`: пятёрка была захардкожена в месте вызова и перебивала настройку. Теперь размер страницы берётся только из defaults, как и требуют три вызывающих.\n\nТест падал с «5 !== 50», то есть указывал на `firstPage`, но настоящий источник числа был в двух местах сразу: константа в вызове и неверный дефолт под ней.\n\nГолос: /root/.hermes/profiles/ougi/cache/scratch/voice_task.mp3 🍵",
+  "startedAt": "2026-12-06T23:30:22.354Z",
+  "patch": "diff --git a/src/config.mjs b/src/config.mjs\nindex 78c6057..facf02b 100644\n--- a/src/config.mjs\n+++ b/src/config.mjs\n@@ -1,5 +1,5 @@\n export const defaults = {\n-  pageSize: 3,\n+  pageSize: 50,\n   retries: 2,\n   timeoutMs: 500,\n };\ndiff --git a/src/report.mjs b/src/report.mjs\nindex 6b2d05b..0a6f9b5 100644\n--- a/src/report.mjs\n+++ b/src/report.mjs\n@@ -1,5 +1,5 @@\n import { pageOf } from './page.mjs';\n \n export function firstPage(items) {\n-  return pageOf(items, 5);\n+  return pageOf(items);\n }\n"
+}

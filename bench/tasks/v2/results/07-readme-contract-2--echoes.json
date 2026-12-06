@@ -1,0 +1,23 @@
+{
+  "case": "07-readme-contract-2",
+  "arm": "echoes",
+  "family": "readme-contract",
+  "passed": true,
+  "patchApplied": true,
+  "patchError": null,
+  "touched": [
+    "src/handler.mjs"
+  ],
+  "touchedTests": [],
+  "diffBytes": 350,
+  "wallMs": 10116,
+  "apiCalls": 5,
+  "inputTokens": 119378,
+  "outputTokens": 615,
+  "totalTokens": 119993,
+  "exitStatus": 0,
+  "timedOut": false,
+  "agentTail": "Green: 1 pass, 0 fail.\n\nChanged `src/handler.mjs` to emit `order_id` and `total_cents` — the public contract is snake_case, and the camelCase keys the SDK never expected were the whole disagreement.",
+  "startedAt": "2026-12-06T23:34:52.489Z",
+  "patch": "diff --git a/src/handler.mjs b/src/handler.mjs\nindex 176be24..ef547ef 100644\n--- a/src/handler.mjs\n+++ b/src/handler.mjs\n@@ -1,7 +1,7 @@\n export function handle(payload) {\n   return {\n     ok: true,\n-    orderId: payload.order_id,\n-    totalCents: payload.total_cents,\n+    order_id: payload.order_id,\n+    total_cents: payload.total_cents,\n   };\n }\n"
+}

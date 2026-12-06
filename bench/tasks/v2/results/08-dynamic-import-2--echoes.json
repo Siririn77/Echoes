@@ -1,0 +1,23 @@
+{
+  "case": "08-dynamic-import-2",
+  "arm": "echoes",
+  "family": "dynamic-import",
+  "passed": true,
+  "patchApplied": true,
+  "patchError": null,
+  "touched": [
+    "src/registry.mjs"
+  ],
+  "touchedTests": [],
+  "diffBytes": 353,
+  "wallMs": 9867,
+  "apiCalls": 5,
+  "inputTokens": 119403,
+  "outputTokens": 639,
+  "totalTokens": 120042,
+  "exitStatus": 0,
+  "timedOut": false,
+  "agentTail": "Green: 2/2 pass.\n\nThe registry's plugin paths pointed at `./reader-*.mjs` while the readers live in `src/plugins/`; I changed both entries in `src/registry.mjs:2-3` to `./plugins/reader-json.mjs` and `./plugins/reader-tsv.mjs` (still resolved relative to `registry.mjs`, as designed). Nothing under `test/` touched.",
+  "startedAt": "2026-12-06T23:35:28.770Z",
+  "patch": "diff --git a/src/registry.mjs b/src/registry.mjs\nindex a5b1b02..1b5d43d 100644\n--- a/src/registry.mjs\n+++ b/src/registry.mjs\n@@ -1,6 +1,6 @@\n export const plugins = {\n-  'json': './reader-json.mjs',\n-  tsv: './reader-tsv.mjs',\n+  'json': './plugins/reader-json.mjs',\n+  tsv: './plugins/reader-tsv.mjs',\n };\n \n export async function loadReader(format) {\n"
+}

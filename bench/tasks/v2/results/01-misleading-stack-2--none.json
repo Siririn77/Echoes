@@ -1,0 +1,24 @@
+{
+  "case": "01-misleading-stack-2",
+  "arm": "none",
+  "family": "misleading-stack",
+  "passed": true,
+  "patchApplied": true,
+  "patchError": null,
+  "touched": [
+    "src/config.mjs",
+    "src/report.mjs"
+  ],
+  "touchedTests": [],
+  "diffBytes": 496,
+  "wallMs": 19296,
+  "apiCalls": 7,
+  "inputTokens": 171945,
+  "outputTokens": 1963,
+  "totalTokens": 173908,
+  "exitStatus": 0,
+  "timedOut": false,
+  "agentTail": "Suite is green: 1 pass, 0 fail, nothing under `test/` touched.\n\nThe `5` in `report.mjs` was a decoy that overrode the real page size, so I set the configured default `pageSize` in `src/config.mjs` to 25 and made `firstPage` delegate to `pageOf(items)` without an argument — the number now comes from config, and an explicit `requested` value still works (verified: 7 → 7).",
+  "startedAt": "2026-12-06T23:30:02.753Z",
+  "patch": "diff --git a/src/config.mjs b/src/config.mjs\nindex 78c6057..09e3a56 100644\n--- a/src/config.mjs\n+++ b/src/config.mjs\n@@ -1,5 +1,5 @@\n export const defaults = {\n-  pageSize: 3,\n+  pageSize: 25,\n   retries: 2,\n   timeoutMs: 500,\n };\ndiff --git a/src/report.mjs b/src/report.mjs\nindex 6b2d05b..0a6f9b5 100644\n--- a/src/report.mjs\n+++ b/src/report.mjs\n@@ -1,5 +1,5 @@\n import { pageOf } from './page.mjs';\n \n export function firstPage(items) {\n-  return pageOf(items, 5);\n+  return pageOf(items);\n }\n"
+}

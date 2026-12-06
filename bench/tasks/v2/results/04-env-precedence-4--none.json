@@ -1,0 +1,23 @@
+{
+  "case": "04-env-precedence-4",
+  "arm": "none",
+  "family": "env-precedence",
+  "passed": true,
+  "patchApplied": true,
+  "patchError": null,
+  "touched": [
+    "src/settings.mjs"
+  ],
+  "touchedTests": [],
+  "diffBytes": 490,
+  "wallMs": 11976,
+  "apiCalls": 5,
+  "inputTokens": 119782,
+  "outputTokens": 719,
+  "totalTokens": 120501,
+  "exitStatus": 0,
+  "timedOut": false,
+  "agentTail": "Green: 2/2 pass, only `src/settings.mjs` modified.\n\nThe bug was a stray line that reset `merged.limit` back to the file value whenever `CHUNK_SIZE` was set, and the override read the wrong key (`LIMIT`). `src/settings.mjs` now lets `CHUNK_SIZE` (falling back to `LIMIT`) convert and override the file value, so the environment wins when present and the file value stands when it's empty.",
+  "startedAt": "2026-12-06T23:32:39.701Z",
+  "patch": "diff --git a/src/settings.mjs b/src/settings.mjs\nindex 120b8eb..a974d10 100644\n--- a/src/settings.mjs\n+++ b/src/settings.mjs\n@@ -2,7 +2,7 @@ const file = { limit: 4 };\n \n export function settings(env = process.env) {\n   const merged = { ...file };\n-  if (env.LIMIT) merged.limit = Number(env.LIMIT);\n-  if (env.CHUNK_SIZE) merged.limit = file.limit;\n+  if (env.CHUNK_SIZE) merged.limit = Number(env.CHUNK_SIZE);\n+  else if (env.LIMIT) merged.limit = Number(env.LIMIT);\n   return merged;\n }\n"
+}

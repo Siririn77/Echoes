@@ -1,0 +1,23 @@
+{
+  "case": "06-shape-migration-4",
+  "arm": "none",
+  "family": "shape-migration",
+  "passed": true,
+  "patchApplied": true,
+  "patchError": null,
+  "touched": [
+    "src/shape.mjs"
+  ],
+  "touchedTests": [],
+  "diffBytes": 331,
+  "wallMs": 10763,
+  "apiCalls": 6,
+  "inputTokens": 140354,
+  "outputTokens": 466,
+  "totalTokens": 140820,
+  "exitStatus": 0,
+  "timedOut": false,
+  "agentTail": "Green: 3 pass, 0 fail.\n\nChange: `src/shape.mjs` now reads `user.openedAt ?? user.created_at ?? null`, so camelCase records keep their timestamp instead of collapsing to `null`, while legacy snake_case and missing-timestamp records behave as before.",
+  "startedAt": "2026-12-06T23:34:25.627Z",
+  "patch": "diff --git a/src/shape.mjs b/src/shape.mjs\nindex 62860c5..90e2e20 100644\n--- a/src/shape.mjs\n+++ b/src/shape.mjs\n@@ -2,6 +2,6 @@ export function normalizeUser(user) {\n   return {\n     id: user.id,\n     name: user.name ?? '',\n-    openedAt: user.created_at ?? null,\n+    openedAt: user.openedAt ?? user.created_at ?? null,\n   };\n }\n"
+}

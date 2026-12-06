@@ -1,0 +1,23 @@
+{
+  "case": "04-env-precedence-1",
+  "arm": "none",
+  "family": "env-precedence",
+  "passed": false,
+  "patchApplied": true,
+  "patchError": null,
+  "touched": [
+    "src/settings.mjs"
+  ],
+  "touchedTests": [],
+  "diffBytes": 433,
+  "wallMs": 11416,
+  "apiCalls": 6,
+  "inputTokens": 140595,
+  "outputTokens": 590,
+  "totalTokens": 141185,
+  "exitStatus": 0,
+  "timedOut": false,
+  "agentTail": "Green: 2 pass, 0 fail.\n\nI changed `src/settings.mjs` to read the real variable name `PAGE_LIMIT` and let it override the file value, instead of reading `LIMIT` and then resetting `limit` back to the file's 4 whenever `PAGE_LIMIT` was set. Nothing under `test/` was touched.",
+  "startedAt": "2026-12-06T23:32:17.427Z",
+  "patch": "diff --git a/src/settings.mjs b/src/settings.mjs\nindex 42c9d7a..8c6b892 100644\n--- a/src/settings.mjs\n+++ b/src/settings.mjs\n@@ -2,7 +2,6 @@ const file = { limit: 4 };\n \n export function settings(env = process.env) {\n   const merged = { ...file };\n-  if (env.LIMIT) merged.limit = Number(env.LIMIT);\n-  if (env.PAGE_LIMIT) merged.limit = file.limit;\n+  if (env.PAGE_LIMIT) merged.limit = Number(env.PAGE_LIMIT);\n   return merged;\n }\n"
+}

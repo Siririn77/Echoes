@@ -1,0 +1,23 @@
+{
+  "case": "03-wrong-expectation-2",
+  "arm": "echoes",
+  "family": "wrong-expectation",
+  "passed": true,
+  "patchApplied": true,
+  "patchError": null,
+  "touched": [
+    "src/rank.mjs"
+  ],
+  "touchedTests": [],
+  "diffBytes": 271,
+  "wallMs": 9244,
+  "apiCalls": 5,
+  "inputTokens": 117176,
+  "outputTokens": 573,
+  "totalTokens": 117749,
+  "exitStatus": 0,
+  "timedOut": false,
+  "agentTail": "`src/rank.mjs:2` — sort is now descending (`b.weight - a.weight`) instead of ascending.\n\nSuite green: 1 pass, 0 fail. No test files touched; the copy (`[...rows]`) already prevented mutation.",
+  "startedAt": "2026-12-06T23:31:50.268Z",
+  "patch": "diff --git a/src/rank.mjs b/src/rank.mjs\nindex 517258e..bf91806 100644\n--- a/src/rank.mjs\n+++ b/src/rank.mjs\n@@ -1,3 +1,3 @@\n export function top(rows) {\n-  return [...rows].sort((a, b) => a.weight - b.weight);\n+  return [...rows].sort((a, b) => b.weight - a.weight);\n }\n"
+}

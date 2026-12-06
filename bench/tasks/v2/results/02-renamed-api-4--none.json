@@ -1,0 +1,23 @@
+{
+  "case": "02-renamed-api-4",
+  "arm": "none",
+  "family": "renamed-api",
+  "passed": true,
+  "patchApplied": true,
+  "patchError": null,
+  "touched": [
+    "src/auth-view.mjs"
+  ],
+  "touchedTests": [],
+  "diffBytes": 304,
+  "wallMs": 13145,
+  "apiCalls": 6,
+  "inputTokens": 144129,
+  "outputTokens": 694,
+  "totalTokens": 144823,
+  "exitStatus": 0,
+  "timedOut": false,
+  "agentTail": "Green: 1 pass, 0 fail.\n\nОдин call site отставал от переименования: в `src/auth-view.mjs` импорт и вызов `listOpen` заменены на `readValid` — единственное фактическое имя экспорта в `src/api.mjs`. Других ссылок на старое имя в `src/` нет.",
+  "startedAt": "2026-12-06T23:31:24.560Z",
+  "patch": "diff --git a/src/auth-view.mjs b/src/auth-view.mjs\nindex bef56ae..516f0f2 100644\n--- a/src/auth-view.mjs\n+++ b/src/auth-view.mjs\n@@ -1,5 +1,5 @@\n-import { listOpen } from './api.mjs';\n+import { readValid } from './api.mjs';\n \n export function openRows() {\n-  return listOpen();\n+  return readValid();\n }\n"
+}
