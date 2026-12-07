@@ -1,0 +1,16 @@
+Key visual for a Japanese animated film, ufotable night-scene style.
+CRISP CEL ANIMATION: thin consistent ink outlines, flat two-tone shading, hard-edged shadows,
+matte surfaces, no glossy plastic skin, no airbrush.
+WIDE SIDE VIEW: two young figures lie head to head on a mirror-still black lake, seen from a low
+camera, whole bodies in frame, small in the composition. Their inner arms reach sideways and their
+hands meet and clasp between them, drawn simply and correctly at this distance.
+Above: a deep indigo sky, one brilliant four-pointed star, thin gold constellation lines.
+Volumetric moonlight in visible shafts, hard rim light along hair and shoulders, fine light motes,
+mirror reflection broken into stars. Cinematic 2.39:1. No text, no letters.
+The clasped hands are the brightest point after the star, lit from above; the bodies sit in the
+middle band of the square, not near the bottom.
+
+negative: deformed hands, fused fingers, extra fingers, six fingers, blob hands, glossy 3d render,
+plastic skin, oversaturated, watermark, text
+
+model: wan2.7-image-pro (Alibaba, chat/completions with image output), size 1664*928, returns 2048x2048

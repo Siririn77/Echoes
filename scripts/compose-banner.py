@@ -9,7 +9,7 @@ call. The script does what a model is bad at: the wide crop, the fade and the ty
 import sys
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
 ROOT = Path(__file__).resolve().parent.parent
 FONTS = ROOT / "assets" / "fonts"
@@ -32,19 +32,39 @@ def font(path, size, weight=None):
     return face
 
 
-def cover(art, size):
-    """Кроп по принципу cover: заполнить кадр, сохранив центр по вертикали."""
+def cover(art, size, focus=0.5, lift=0.0):
+    """Кроп по принципу cover. focus — доля высоты, попадающая в центр кадра;
+    lift сдвигает кадр вверх, чтобы сюжет не утонул в нижней плате."""
     target_w, target_h = size
     scale = max(target_w / art.width, target_h / art.height)
     resized = art.resize((round(art.width * scale), round(art.height * scale)), Image.LANCZOS)
     left = (resized.width - target_w) // 2
-    top = (resized.height - target_h) // 2
+    top = int((resized.height - target_h) * focus - target_h * lift)
+    top = max(0, min(top, resized.height - target_h))
     return resized.crop((left, top, left + target_w, top + target_h))
+
+
+def four_point_star(image, cx, cy, length, waist=0.055, glow=2.2):
+    """Четырёхлучевая звезда: два узких ромба крестом, диагональные лучи короче,
+    плюс мягкое гало. Рисуется поверх неба, потому что при кропе в 2.4:1
+    звезда из квадратного исходника не выживает."""
+    layer = Image.new("RGB", image.size, (0, 0, 0))
+    draw = ImageDraw.Draw(layer)
+    arm = length
+    thin = max(2.0, length * waist)
+    for length_scale, width_scale in ((1.0, 1.0), (0.62, 0.55)):
+        a, b = arm * length_scale, thin * width_scale
+        draw.polygon([(cx - a, cy), (cx, cy - b), (cx + a, cy), (cx, cy + b)], fill=(255, 245, 222))
+        draw.polygon([(cx, cy - a), (cx - b, cy), (cx, cy + a), (cx + b, cy)], fill=(255, 245, 222))
+    halo = layer.filter(ImageFilter.GaussianBlur(length * 0.55)).point(lambda v: int(v * 0.55))
+    core = layer.filter(ImageFilter.GaussianBlur(length * 0.12))
+    # Сложение, а не смешение: чёрные поля слоя не должны гасить остальной кадр.
+    return ImageChops.add(ImageChops.add(image, halo), core)
 
 
 def compose(source, destination):
     art = Image.open(source).convert("RGB")
-    canvas = cover(art, (W, H))
+    canvas = cover(art, (W, H), focus=0.5, lift=0.0)
 
     image = canvas.copy()
 
@@ -54,13 +74,17 @@ def compose(source, destination):
     image = Image.blend(image, Image.composite(image, glow, image.convert("L").point(lambda v: min(255, v * 2))), 0.22)
 
     # Переход к плате: арт уходит в темноту градиентом, а не обрезом по линейке.
-    fade_top = H - int(BAND * 2.8)
+    fade_top = H - int(BAND * 1.15)
     fade = Image.new("L", (W, H - fade_top), 0)
     fade_draw = ImageDraw.Draw(fade)
     for y in range(H - fade_top):
-        fade_draw.line([(0, y), (W, y)], fill=int(255 * min(1.0, (y / (H - fade_top)) * 1.25) ** 1.35))
+        fade_draw.line([(0, y), (W, y)], fill=int(255 * (y / (H - fade_top)) ** 1.1))
     image.paste(Image.new("RGB", (W, H - fade_top), (6, 10, 20)), (0, fade_top), fade)
 
+    image = four_point_star(image, W * 0.5, H * 0.17, 62)
+
+    # Draw создаётся после звезды: four_point_star возвращает новый объект, и всё,
+    # нарисованное на старом, в файл не попадает.
     draw = ImageDraw.Draw(image)
 
     # Тонкая золотая линия, гаснущая к краям: рамка платы, а не подчёркивание.
