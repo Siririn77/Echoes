@@ -30,6 +30,7 @@ Echoes is private memory for one person: a Kimi Code plugin and a standalone MCP
 - Search is hybrid with RRF — FTS5/BM25 for precision, trigram and Dice for CJK and inflection, cosine as a tie-breaking signal.
 - Hooks fail open and record every injected block — a broken hook must never block the host.
 - Sovereign mode re-injects a standing memory block on every user prompt — memory must not depend on the agent remembering to call a tool; the block serves the function of AGENTS.md and is not duplicated into it.
+- The standing block carries only the head of the project map (`standingMapChars`, 1200) plus a `map_get` nudge until the full map is read in that session or the map is updated — the full map costs ~4 KB per turn.
 - Host adapters merge configs idempotently and uninstall only Echoes entries — re-running `init --write` must not duplicate hooks or touch another tool's settings.
 - Secrets are redacted and delimiters escaped before storage and injection — stored text cannot forge context tags.
 - Typed slots replace in place, one active value per `(scope, key)` — partial unique index in SQLite.

@@ -112,6 +112,33 @@ fn prompt_context_merges_hits_and_does_not_repeat_standing_entries() {
 }
 
 #[test]
+fn standing_map_is_compressed_and_nudges_until_read() {
+    let db = seeded();
+    let config = Config {
+        standing_map_chars: 10,
+        ..Config::default()
+    };
+    let text =
+        build_prompt_context(&db, Some("demo"), Some("Demo"), Some("s1"), "ok", &config).unwrap();
+    assert!(text.contains("truncated=\"true\""));
+    assert!(text.contains("<project_map_hint>"));
+    assert!(text.contains("<project_map_unread>"));
+    let start = build_session_start_context(
+        &db,
+        Some("demo"),
+        Some("Demo"),
+        Some("s1"),
+        &Config::default(),
+        false,
+    )
+    .unwrap();
+    assert!(start.contains("<project_map"));
+    let after =
+        build_prompt_context(&db, Some("demo"), Some("Demo"), Some("s1"), "ok", &config).unwrap();
+    assert!(!after.contains("<project_map_unread>"));
+}
+
+#[test]
 fn standing_layer_can_be_disabled() {
     let db = seeded();
     let config = Config {

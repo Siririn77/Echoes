@@ -12,7 +12,7 @@ Echoes injects memory automatically; you never need to call a tool just to see i
 
 - `<main_memories>` — pinned or high-importance entries. A `| gist` marker means you see a one-sentence summary: call `memory(action="expand", ids=[...])` for the full text when it matters.
 - `<secondary_memories>` — `M:<id> — description` lines. Expand the IDs that may matter in one call; never infer contents from a description.
-- `<project_map>` — compact map of this repository. Verify paths, especially when `stale="true"`.
+- `<project_map>` — compact map of this repository. The standing block carries only its head (`truncated="true"`, `chars="…"`); when `<project_map_unread>` appears, call `memory(action="map_get")` once for the full map, then verify paths. `<project_map_hint>` repeats the pointer until the full map is read.
 - `<session_handoff>` — where the previous session stopped. Working state, not a durable fact.
 - `<project_scope>` applies to this repository, `<global_scope>` across projects. Prompt-time blocks use `purpose="relevant-to-request"`.
 

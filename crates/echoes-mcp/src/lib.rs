@@ -349,18 +349,27 @@ impl McpServer {
                 Ok(json!({"cleared":true}))
             }
             "map_get" => {
-                let (project, _) = self.project(args);
+                let (project, session) = self.project(args);
                 let scope = project
                     .map(|id| format!("project:{id}"))
                     .unwrap_or_else(|| "global".into());
-                Ok(self
+                let memory = self
                     .db
                     .get_slot(&scope, "project.map")
-                    .map_err(|error| error.to_string())?
-                    .map_or(
-                        Value::Null,
-                        |memory| json!({"text":memory.body,"memoryId":memory.id}),
-                    ))
+                    .map_err(|error| error.to_string())?;
+                if let Some(memory) = &memory {
+                    let _ = self.db.record_injection(
+                        session.as_deref(),
+                        "map_read",
+                        std::slice::from_ref(&memory.id),
+                        memory.body.len(),
+                        None,
+                    );
+                }
+                Ok(memory.map_or(
+                    Value::Null,
+                    |memory| json!({"text":memory.body,"memoryId":memory.id}),
+                ))
             }
             "map_save" => {
                 let (project, _) = self.project(args);

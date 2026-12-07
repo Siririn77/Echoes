@@ -79,6 +79,16 @@ fn session_start_hook_emits_kimi_context_and_fails_open() {
             .unwrap()
             .contains("<memory_context")
     );
+    let marker: Value = serde_json::from_str(
+        &std::fs::read_to_string(home.path().join("memory").join("active-project.json")).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(marker["sessionId"], "s1");
+    assert!(
+        marker["projectId"]
+            .as_str()
+            .is_some_and(|id| id.len() == 12)
+    );
     let bad = command(home.path())
         .args(["hook", "session-start", "--host", "kimi"])
         .write_stdin("not json")

@@ -1,7 +1,9 @@
 mod lifecycle;
 
 use echoes_context::{build_prompt_context, build_session_start_context};
-use echoes_domain::{Config, MemoryKind, load_config, project_identity};
+use echoes_domain::{
+    ActiveProject, Config, MemoryKind, load_config, project_identity, write_active_project,
+};
 use echoes_embed::{Embedder, LocalEmbedder, backfill};
 use echoes_hosts::adapters::{
     AdapterOptions, HostConfig, HostStatus, Scope, hosts_status, render, uninstall, write,
@@ -295,6 +297,23 @@ fn memory_ids_in(text: &str) -> Vec<String> {
 fn session_start(args: &Args) -> Result<String, String> {
     session_start_with(args, None, None)
 }
+fn mark_active_project(cwd: Option<&str>, session: Option<&str>) {
+    let path = cwd
+        .filter(|value| !value.is_empty())
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(|| std::env::current_dir().unwrap_or_default());
+    let identity = project_identity(&path);
+    let _ = write_active_project(ActiveProject {
+        cwd: path,
+        project_id: Some(identity.project_id),
+        session_id: session.map(str::to_owned),
+        root: Some(identity.root),
+        name: Some(identity.name),
+        remote: identity.remote,
+        scope: None,
+        ts: String::new(),
+    });
+}
 fn session_start_with(
     args: &Args,
     cwd: Option<&str>,
@@ -360,12 +379,18 @@ fn run_hook(event: &str, args: &Args) -> Result<String, String> {
     let normalized = normalize_payload(&payload, host, Some(event));
     let cfg = config();
     let text = match event {
-        "session-start" => session_start_with(
-            args,
-            (!normalized.cwd.is_empty()).then_some(normalized.cwd.as_str()),
-            normalized.session_id.as_deref(),
-        )
-        .unwrap_or_default(),
+        "session-start" => {
+            mark_active_project(
+                (!normalized.cwd.is_empty()).then_some(normalized.cwd.as_str()),
+                normalized.session_id.as_deref(),
+            );
+            session_start_with(
+                args,
+                (!normalized.cwd.is_empty()).then_some(normalized.cwd.as_str()),
+                normalized.session_id.as_deref(),
+            )
+            .unwrap_or_default()
+        }
         "user-prompt" => prompt_context(
             &normalized.prompt,
             normalized.session_id.as_deref(),
@@ -593,10 +618,21 @@ pub fn run(argv: Vec<String>) -> Result<String, String> {
                 .map_err(|error| error.to_string())?;
                 Ok(json!({"saved":true}).to_string())
             } else {
-                Ok(db
+                let memory = db
                     .get_slot(&scope, "project.map")
-                    .map_err(|error| error.to_string())?
-                    .map_or_else(|| "null".into(), |memory| memory.body))
+                    .map_err(|error| error.to_string())?;
+                if let Some(memory) = &memory {
+                    if let Some(active) = echoes_domain::read_active_project(86_400_000) {
+                        let _ = db.record_injection(
+                            active.session_id.as_deref(),
+                            "map_read",
+                            std::slice::from_ref(&memory.id),
+                            memory.body.len(),
+                            None,
+                        );
+                    }
+                }
+                Ok(memory.map_or_else(|| "null".into(), |memory| memory.body))
             }
         }
         "outcome" => {
