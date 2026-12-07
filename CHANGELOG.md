@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.27.1 — MCP handshake fix
+
+### Fixed
+
+- The MCP server now echoes the client's requested protocol revision instead of
+  falling back to `2023-11-05`, which Kimi Code rejects; with no requested revision
+  it answers `2025-11-25`. The `memory` tool reconnects on hosts that negotiate a
+  newer revision.
+
 ## 0.27.0 — Standing memory
 
 ### Added
