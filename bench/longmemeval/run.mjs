@@ -28,7 +28,31 @@ const arg = (name, fallback) => {
 const dataPath = arg('data', '/root/lme/lme_s.json');
 const limit = Number(arg('limit', 500));
 const outPath = arg('out', path.join(HERE, 'results.json'));
+const embedModel = arg('embed-model', 'baai/bge-m3');
+const useEmbeddings = process.argv.includes('--embed') || Boolean(process.env.ECHOES_BENCH_EMBED);
+const minSimilarity = Number(arg('min-sim', '0.2'));
 
+const home = fs.mkdtempSync(path.join(os.tmpdir(), 'lme-home-'));
+process.env.ECHOES_HOME = home;
+if (useEmbeddings) {
+  const base = fs.readFileSync('/root/.secrets/embed_base', 'utf8').trim();
+  const key = fs.readFileSync('/root/.secrets/embed_key', 'utf8').trim();
+  process.env.ECHOES_EMBED_KEY = key;
+  process.env.ECHOES_CHUNK_MAX_CHARS = '100000';
+  fs.mkdirSync(path.join(home, 'memory'), { recursive: true });
+  fs.writeFileSync(path.join(home, 'memory', 'config.json'), JSON.stringify({
+    embeddings: {
+      enabled: true,
+      provider: 'openai',
+      url: base,
+      model: embedModel,
+      apiKeyEnv: 'ECHOES_EMBED_KEY',
+      timeoutMs: 60000,
+      minSimilarity,
+      scanLimit: 5000,
+    },
+  }, null, 2));
+}
 const { openDatabase } = await import(path.join(ROOT, 'lib/db/index.mjs'));
 const { importMemory } = await import(path.join(ROOT, 'lib/store.mjs'));
 const { searchMemories } = await import(path.join(ROOT, 'lib/search.mjs'));
@@ -41,8 +65,6 @@ const sessionText = (turns) => turns
   .map((turn) => `${turn.role}: ${turn.content}`)
   .join('\n');
 
-const home = fs.mkdtempSync(path.join(os.tmpdir(), 'lme-home-'));
-process.env.ECHOES_HOME = home;
 const file = path.join(home, 'lme.db');
 const db = await openDatabase(file);
 const fts = new DatabaseSync(file);
@@ -67,6 +89,11 @@ for (const [index, instance] of data.entries()) {
     insertBm25.run(ids[s], instance.question_id, body);
   }
   if ((index + 1) % 50 === 0) console.log(`ingested ${index + 1}/${data.length} in ${Math.round((Date.now() - started) / 1000)} s`);
+}
+
+if (useEmbeddings) {
+  const { embedAll } = await import(path.join(ROOT, 'bench/lib/embed-pool.mjs'));
+  await embedAll(db, { concurrency: 3 });
 }
 
 function ndcgAt(ranked, relevant, k) {

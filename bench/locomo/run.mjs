@@ -27,15 +27,39 @@ const arg = (name, fallback) => {
 
 const dataPath = arg('data', '/root/locomo/locomo10.json');
 const outPath = arg('out', path.join(HERE, 'results-locomo.json'));
+const embedModel = arg('embed-model', 'baai/bge-m3');
+const useEmbeddings = process.argv.includes('--embed') || Boolean(process.env.ECHOES_BENCH_EMBED);
+const minSimilarity = Number(arg('min-sim', '0.2'));
+const questionLimit = Number(arg('limit', '0'));
+const reuseHome = arg('home', '');
 
+const home = reuseHome || fs.mkdtempSync(path.join(os.tmpdir(), 'locomo-home-'));
+process.env.ECHOES_HOME = home;
+if (useEmbeddings) {
+  const base = fs.readFileSync('/root/.secrets/embed_base', 'utf8').trim();
+  const key = fs.readFileSync('/root/.secrets/embed_key', 'utf8').trim();
+  process.env.ECHOES_EMBED_KEY = key;
+  process.env.ECHOES_CHUNK_MAX_CHARS = '100000';
+  fs.mkdirSync(path.join(home, 'memory'), { recursive: true });
+  fs.writeFileSync(path.join(home, 'memory', 'config.json'), JSON.stringify({
+    embeddings: {
+      enabled: true,
+      provider: 'openai',
+      url: base,
+      model: embedModel,
+      apiKeyEnv: 'ECHOES_EMBED_KEY',
+      timeoutMs: 60000,
+      minSimilarity,
+      scanLimit: 5000,
+    },
+  }, null, 2));
+}
 const { openDatabase } = await import(path.join(ROOT, 'lib/db/index.mjs'));
 const { importMemory } = await import(path.join(ROOT, 'lib/store.mjs'));
 const { searchMemories } = await import(path.join(ROOT, 'lib/search.mjs'));
 
 const samples = JSON.parse(fs.readFileSync(dataPath, 'utf8'));
 
-const home = fs.mkdtempSync(path.join(os.tmpdir(), 'locomo-home-'));
-process.env.ECHOES_HOME = home;
 const file = path.join(home, 'locomo.db');
 const db = await openDatabase(file);
 const fts = new DatabaseSync(file);
@@ -52,6 +76,8 @@ for (const sample of samples) {
     if (!/^session_\d+$/.test(key)) continue;
     const turns = conversation[key];
     if (!Array.isArray(turns)) continue;
+    for (const turn of turns) sessionOf.set(`${project}|${turn.dia_id}`, `${project}|${key}`);
+    if (reuseHome) continue;
     const text = turns.map((turn) => `${turn.speaker} (${turn.dia_id}): ${turn.text}`).join('\n');
     const date = conversation[`${key}_date_time`] || '';
     await importMemory(db, {
@@ -62,7 +88,6 @@ for (const sample of samples) {
       importance: 0.5,
     });
     insertBm25.run(`${project}|${key}`, project, text);
-    for (const turn of turns) sessionOf.set(`${project}|${turn.dia_id}`, `${project}|${key}`);
   }
 }
 
@@ -90,7 +115,7 @@ const recallAt = (ranked, relevant, k) => {
 const rows = [];
 for (const sample of samples) {
   const project = sample.sample_id;
-  for (const qa of sample.qa) {
+  for (const qa of questionLimit ? sample.qa.slice(0, Math.ceil(questionLimit / samples.length)) : sample.qa) {
     const relevant = new Set((qa.evidence || []).map((dia) => sessionOf.get(`${project}|${dia}`)).filter(Boolean));
     if (!relevant.size) continue;
 
@@ -156,4 +181,4 @@ for (const [category, value] of Object.entries(byCategory)) {
   console.log(`  cat ${category} n=${String(value.n).padStart(3)}  fts ${value.fts.r5.toFixed(3)}  echoes ${value.echoes.r5.toFixed(3)}`);
 }
 await db.close();
-fs.rmSync(home, { recursive: true, force: true });
+if (!reuseHome) fs.rmSync(home, { recursive: true, force: true });
