@@ -35,14 +35,15 @@ TOOL_SCHEMA = {
     "name": "memory",
     "description": (
         "Long-term memory. search finds earlier facts and decisions; add records one; "
-        "context returns the session-start block; links lists graph edges and the review queue."
+        "update and delete change or remove one by id; context returns the session-start "
+        "block; links lists graph edges and the review queue."
     ),
     "parameters": {
         "type": "object",
         "properties": {
             "action": {
                 "type": "string",
-                "enum": ["search", "add", "context", "list", "get", "links", "link_accept", "link_reject"],
+                "enum": ["search", "add", "update", "delete", "context", "list", "get", "links", "link_accept", "link_reject"],
             },
             "query": {"type": "string"},
             "content": {"type": "string"},
@@ -66,6 +67,7 @@ class EchoesProvider(MemoryProvider):
         self._home: Optional[Path] = None
         self._session = ""
         self._workspace = "/"
+        self._context_sent = False
 
     @property
     def name(self) -> str:
@@ -85,13 +87,25 @@ class EchoesProvider(MemoryProvider):
         return SYSTEM_BLOCK
 
     def prefetch(self, query: str, *, session_id: str = "") -> str:
+        """Session-start block once, then only query hits.
+
+        Pinned memories live in the core section of the context block, not inside
+        <recalled>; returning the recalled excerpt alone would drop every standing rule.
+        """
+        if self._home is None:
+            return ""
         text = (query or "").strip()
-        if not text or self._home is None:
+        first_turn = not self._context_sent
+        if not text and not first_turn:
             return ""
         out = self._call("context", "--query", text[:400], "--limit", "5", "--json")
         if not out:
             return ""
-        match = RECALLED.search(out.get("text", ""))
+        block = out.get("text") or ""
+        self._context_sent = True
+        if first_turn:
+            return block.strip()
+        match = RECALLED.search(block)
         return match.group(0) if match else ""
 
     def sync_turn(
@@ -132,6 +146,23 @@ class EchoesProvider(MemoryProvider):
             if args.get("kind"):
                 extra += ["--kind", str(args["kind"])]
             return self._json(["add", content, *extra, "--json"])
+        if action == "update":
+            target = str(args.get("id") or "").strip()
+            if not target:
+                return json.dumps({"error": "id is required"})
+            extra = []
+            if args.get("content"):
+                extra += ["--content", str(args["content"])]
+            if args.get("title"):
+                extra += ["--title", str(args["title"])]
+            if not extra:
+                return json.dumps({"error": "content or title is required"})
+            return self._json(["edit", target, *extra, "--json"])
+        if action == "delete":
+            target = str(args.get("id") or "").strip()
+            if not target:
+                return json.dumps({"error": "id is required"})
+            return self._json(["delete", target])
         if action == "context":
             return self._json(["context", "--json"])
         if action == "list":
