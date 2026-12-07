@@ -7,7 +7,6 @@
 **Persistent memory for coding agents — and for Hermes.**
 
 [![ci](https://github.com/Siririn77/Echoes/actions/workflows/ci.yml/badge.svg)](https://github.com/Siririn77/Echoes/actions/workflows/ci.yml)
-[![npm](https://img.shields.io/npm/v/echoes-mcp.svg)](https://www.npmjs.com/package/echoes-mcp)
 [![license](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![node](https://img.shields.io/badge/node-%3E%3D20.11-brightgreen.svg)](https://nodejs.org)
 
@@ -74,7 +73,8 @@ There is no magic and no background model. Hooks are small Node scripts; the MCP
 
 Node 20.11 or newer. On Node 22.5+ the default SQLite backend uses the built-in `node:sqlite`; Node 20 opens the same file through `@libsql/client`, so `npm install` is required there.
 
-If you can run `node` and edit a JSON file, you can install it.
+If you can run `node` and edit a JSON file, you can install it. There is no npm package yet —
+install from source:
 
 ```bash
 git clone https://github.com/Siririn77/Echoes.git
