@@ -36,8 +36,9 @@ const reuseHome = arg('home', '');
 const home = reuseHome || fs.mkdtempSync(path.join(os.tmpdir(), 'locomo-home-'));
 process.env.ECHOES_HOME = home;
 if (useEmbeddings) {
-  const base = fs.readFileSync('/root/.secrets/embed_base', 'utf8').trim();
-  const key = fs.readFileSync('/root/.secrets/embed_key', 'utf8').trim();
+  const base = (process.env.ECHOES_EMBED_BASE || '').trim();
+  const key = (process.env.ECHOES_EMBED_KEY || '').trim();
+  if (!base || !key) throw new Error('set ECHOES_EMBED_BASE and ECHOES_EMBED_KEY for --embed');
   process.env.ECHOES_EMBED_KEY = key;
   process.env.ECHOES_CHUNK_MAX_CHARS = '100000';
   fs.mkdirSync(path.join(home, 'memory'), { recursive: true });

@@ -66,7 +66,7 @@ bench: its abstracts need their own model stack, and a third arm without a repea
 thing missing is a runner. Until one exists, "keep all green before pushing" in `AGENTS.md` describes a
 process that has never happened once.
 
-Reproduce: `curl -H "PRIVATE-TOKEN: $T" http://127.0.0.1:8084/api/v4/runners/all`.
+Reproduce: `GET /api/v4/runners/all` on the project host — an empty list means no runner is registered.
 
 ### D2. Corrected: the `***` in CI was my error, not the repository's (closed)
 

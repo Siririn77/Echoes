@@ -88,6 +88,13 @@ time-stamped sessions up, which is exactly where plain BM25 loses to a memory la
 
 ## Reproducing
 
+The embedding arm needs an OpenAI-compatible endpoint:
+
+```bash
+export ECHOES_EMBED_BASE=https://your-gateway/v1
+export ECHOES_EMBED_KEY=...       # never committed
+```
+
 ```bash
 # data (not vendored; 265 MB and 2.8 MB)
 curl -L -o /root/lme/lme_s.json \
@@ -97,6 +104,7 @@ curl -L -o /root/locomo/locomo10.json \
 
 node bench/longmemeval/run.mjs --data /root/lme/lme_s.json --limit 500
 node bench/locomo/run.mjs --data /root/locomo/locomo10.json
+node bench/locomo/run.mjs --data /root/locomo/locomo10.json --embed --min-sim 0.65
 ```
 
 Each writes `results.json` next to itself with per-question rows, so every aggregate can be re-derived.

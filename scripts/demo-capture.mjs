@@ -132,7 +132,7 @@ const story = {
       kind: 'end',
       title: 'Memory that survives the session',
       subtitle: 'Echoes keeps what the session forgets',
-      note: 'gitrepos.olivegridinc.com/navia/echoes',
+      note: 'github.com/Siririn77/echoes',
       duration: 3.0,
     },
   ],

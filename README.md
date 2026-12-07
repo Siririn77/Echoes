@@ -60,7 +60,7 @@ Node 20.11 or newer. On Node 22.5+ the default SQLite backend uses the built-in 
 If you can run `node` and edit a JSON file, you can install it.
 
 ```bash
-git clone https://gitrepos.olivegridinc.com/navia/echoes.git
+git clone https://github.com/Siririn77/echoes.git
 cd echoes
 npm install
 ```

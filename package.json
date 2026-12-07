@@ -67,11 +67,11 @@
   ],
   "repository": {
     "type": "git",
-    "url": "https://gitrepos.olivegridinc.com/navia/echoes.git"
+    "url": "https://github.com/Siririn77/echoes.git"
   },
-  "homepage": "https://gitrepos.olivegridinc.com/navia/echoes#readme",
+  "homepage": "https://github.com/Siririn77/echoes#readme",
   "bugs": {
-    "url": "https://gitrepos.olivegridinc.com/navia/echoes/-/issues"
+    "url": "https://github.com/Siririn77/echoes/issues"
   },
   "publishConfig": {
     "access": "public"

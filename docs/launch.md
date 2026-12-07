@@ -24,7 +24,7 @@ Echoes is a memory layer for coding agents. It stores durable preferences, decis
 
 The part I care most about is the benchmark. It is small and synthetic — 84 memories, 72 queries across exact, paraphrase, Russian, Chinese, duplicate and stale-rule cases — but it is reproducible and shipped with the repo. Lexical retrieval gets recall@1 0.75, recall@5 1.0, MRR 0.917. It also retrieves the old rule in every stale case; that number is in the README instead of being hidden. Optional embeddings and explicit supersede/conflict review are the response.
 
-MIT, no hosted service, no telemetry. Source and demo GIF: https://gitrepos.olivegridinc.com/navia/echoes
+MIT, no hosted service, no telemetry. Source and demo GIF: https://github.com/Siririn77/echoes
 
 I would value feedback on two things: what would make you trust a memory layer with your project rules, and which host or database you would want tested next.
 
@@ -48,13 +48,13 @@ The benchmark is deliberately boring and reproducible: 84 synthetic memories, 72
 
 Known limits: synthetic benchmark, cooperative (not cryptographic) team permissions, no app-level encryption at rest, and Cursor cannot inject prompt-time context. MIT.
 
-Repo + demo: https://gitrepos.olivegridinc.com/navia/echoes
+Repo + demo: https://github.com/Siririn77/echoes
 
 Happy to answer questions about the hook adapters, the schema, or the benchmark harness.
 
 ## X / Twitter thread
 
-1/ Coding agents forget everything between sessions. I built **Echoes** — a persistent, outcome-learning memory layer for coding agents. Local-first SQLite, MIT, no daemon. https://gitrepos.olivegridinc.com/navia/echoes
+1/ Coding agents forget everything between sessions. I built **Echoes** — a persistent, outcome-learning memory layer for coding agents. Local-first SQLite, MIT, no daemon. https://github.com/Siririn77/echoes
 
 2/ It is not a chat summary. Echoes stores preferences, decisions, constraints, project maps and lessons, then injects a compact context at session start. It also records success/failure so bad rules lose trust.
 
