@@ -25,6 +25,8 @@ const arg = (name, fallback) => {
 const dataPath = arg('data', '/root/lme/lme_s.json');
 const limit = Number(arg('limit', 150));
 const offset = Number(arg('offset', 0));
+const types = (arg('types', '') || '').split(',').map((value) => value.trim()).filter(Boolean);
+const promptStyle = arg('prompt', 'plain');
 const home = arg('home', '');
 const topK = Number(arg('k', 5));
 const model = arg('model', 'openai/gpt-4o');
@@ -47,7 +49,9 @@ process.env.ECHOES_HOME = home;
 const { openDatabase } = await import(path.join(ROOT, 'lib/db/index.mjs'));
 const { searchMemories } = await import(path.join(ROOT, 'lib/search.mjs'));
 
-const data = JSON.parse(fs.readFileSync(dataPath, 'utf8')).slice(offset, offset + limit);
+let data = JSON.parse(fs.readFileSync(dataPath, 'utf8'));
+if (types.length) data = data.filter((instance) => types.includes(instance.question_type));
+data = data.slice(offset, offset + limit);
 const db = await openDatabase(path.join(home, 'lme.db'));
 
 let fatal = null;
@@ -131,12 +135,15 @@ async function answerOne(instance) {
   }
 
   const history = hits.slice(0, topK).map((hit) => `### Session ${hit.title.replace(/^session\s*/, '')}\n${hit.body}`).join('\n\n');
-  const prompt = ANSWER_TEMPLATE
+  const template = promptStyle === 'cot'
+    ? 'I will give you several history chats between you and a user. Please answer the question based on the relevant chat history. Answer the question step by step: first extract all the relevant information, and then reason over the information to get the answer.\n\n\nHistory Chats:\n\n{history}\n\nCurrent Date: {date}\nQuestion: {question}\nAnswer (step by step):'
+    : ANSWER_TEMPLATE;
+  const prompt = template
     .replace('{history}', history || '(no relevant history found)')
     .replace('{date}', instance.question_date || '')
     .replace('{question}', instance.question);
 
-  const answer = await chat({ messages: [{ role: 'user', content: prompt }] }, { maxTokens: 160 });
+  const answer = await chat({ messages: [{ role: 'user', content: prompt }] }, { maxTokens: promptStyle === 'cot' ? 300 : 160 });
   const verdict = await chat({
     model: judgeModel,
     messages: [{ role: 'user', content: judgePrompt(instance.question_type, instance.question, instance.answer, answer) }],
