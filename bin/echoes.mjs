@@ -39,6 +39,7 @@ import { runMaintenance, backupDatabase, backfillGists } from '../lib/maintenanc
 import { efficiencyReport, formatEfficiency } from '../lib/efficiency.mjs';
 import { backfillEmbeddings } from '../lib/embeddings.mjs';
 import { acceptEdge, curateEdge, edgeCoverage, listEdges, proposeEdge, rejectEdge } from '../lib/links.mjs';
+import { suggestLinksFromEntities, writeSuggestions } from '../lib/link-suggest.mjs';
 import {
   setupStorage,
   checkStorage,
@@ -495,7 +496,7 @@ Usage:
   echoes add <content> [--title T] [--kind K] [--scope S] [--importance N] [--visibility private|shared] [--pinned] [--json]
   echoes edit <id> [--title T] [--content C] [--kind K] [--importance N] [--visibility private|shared] [--pinned|--no-pinned] [--status S]
   echoes delete <id> [--hard]
-  echoes links [list|coverage|add|propose|accept|reject] [src dst] [--relation R] [--note TEXT] [--origin O] [--json]
+  echoes links [list|coverage|suggest|add|propose|accept|reject] [src dst] [--relation R] [--note TEXT] [--project P] [--write] [--json]
   echoes stats [--json]
   echoes efficiency [--days N] [--json]
   echoes embed [--limit N] [--json]
@@ -891,6 +892,19 @@ Whimsy:
           else write(`curated edges cover ${coverage.covered}/${coverage.total} memories (${(coverage.share * 100).toFixed(1)}%)`);
           break;
         }
+        if (action === 'suggest') {
+          const ctx = context();
+          const projectId = typeof flags.project === 'string' ? flags.project : ctx.projectId;
+          const suggestions = await suggestLinksFromEntities(db, { projectId, limit: Number(flags.limit) || 500 });
+          const written = flags.write ? await writeSuggestions(db, suggestions) : 0;
+          if (flags.json) printJson({ ...suggestions, written });
+          else {
+            write(`entities: ${suggestions.entities}  proposed: ${suggestions.proposed}  skipped groups: ${suggestions.skipped}`);
+            suggestions.written.slice(0, 10).forEach((edge) => write(`  ${edge.src} -> ${edge.dst} (${edge.note})`));
+            write(written > 0 ? `written: ${written}` : 'dry run — add --write to queue these as proposals');
+          }
+          break;
+        }
         if (action === 'list') {
           const rows = await listEdges(db, { origin: typeof flags.origin === 'string' ? flags.origin : null, limit: Number(flags.limit) || 50 });
           if (flags.json) printJson(rows);
@@ -915,7 +929,7 @@ Whimsy:
           else write(`${edge.origin}: ${edge.src} -> ${edge.dst}`);
           break;
         }
-        throw new Error('usage: echoes links [list|coverage|add|propose|accept|reject] <src> <dst> [--relation R] [--note TEXT]');
+        throw new Error('usage: echoes links [list|coverage|suggest|add|propose|accept|reject] <src> <dst> [--relation R] [--note TEXT]');
       }
       case 'stats': {
         const stats = await memoryStats(db);
