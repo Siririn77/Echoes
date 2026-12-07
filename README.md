@@ -8,7 +8,7 @@
 
 [![ci](https://github.com/Siririn77/Echoes/actions/workflows/ci.yml/badge.svg)](https://github.com/Siririn77/Echoes/actions/workflows/ci.yml)
 [![license](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![node](https://img.shields.io/badge/node-%3E%3D20.11-brightgreen.svg)](https://nodejs.org)
+[![node](https://img.shields.io/badge/node-%3E%3D22.5-brightgreen.svg)](https://nodejs.org)
 
 Stop re-teaching your agent the same project every session.
 
@@ -71,7 +71,7 @@ There is no magic and no background model. Hooks are small Node scripts; the MCP
 
 ### Requirements
 
-Node 20.11 or newer. On Node 22.5+ the default SQLite backend uses the built-in `node:sqlite`; Node 20 opens the same file through `@libsql/client`, so `npm install` is required there.
+Node 22.5 or newer — the default SQLite driver is the built-in `node:sqlite`, which ships from 22.5. On Node 22.5+ the default SQLite backend uses the built-in `node:sqlite`; Node 20 opens the same file through `@libsql/client`, so `npm install` is required there.
 
 If you can run `node` and edit a JSON file, you can install it. There is no npm package yet —
 install from source:

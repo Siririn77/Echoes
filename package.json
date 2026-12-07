@@ -5,7 +5,7 @@
   "type": "module",
   "description": "Persistent memory for coding agents and Hermes: facts, signed graph edges, one local store on SQLite, libSQL, PostgreSQL or MySQL.",
   "engines": {
-    "node": ">=20.11"
+    "node": ">=22.5"
   },
   "scripts": {
     "test": "node scripts/run-tests.mjs",

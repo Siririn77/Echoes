@@ -9,7 +9,7 @@ npm install
 npm test          # 446 tests, no network, no API keys
 ```
 
-Node 20.11 or newer. The suite never calls a model or an embedding endpoint; anything
+Node 22.5 or newer (`node:sqlite` ships from 22.5). The suite never calls a model or an embedding endpoint; anything
 that would is injected as a parameter and stubbed in tests.
 
 ## What gets merged
