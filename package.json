@@ -3,7 +3,7 @@
   "version": "0.24.0",
   "license": "MIT",
   "type": "module",
-  "description": "Persistent memory for coding agents and Hermes: facts, signed graph edges, one local store on SQLite, libSQL, PostgreSQL or MySQL.",
+  "description": "Memory for coding agents and Hermes: facts instead of transcripts, signed graph edges, one local store on SQLite, libSQL, PostgreSQL or MySQL.",
   "engines": {
     "node": ">=22.5"
   },

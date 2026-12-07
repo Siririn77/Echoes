@@ -4,15 +4,33 @@
 
 # Echoes
 
-**Persistent memory for coding agents — and for Hermes.**
+**Memory a coding agent can trust — because it says what it knows, and what it does not.**
 
 [![ci](https://github.com/Siririn77/Echoes/actions/workflows/ci.yml/badge.svg)](https://github.com/Siririn77/Echoes/actions/workflows/ci.yml)
 [![license](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![node](https://img.shields.io/badge/node-%3E%3D22.5-brightgreen.svg)](https://nodejs.org)
+[![hosts](https://img.shields.io/badge/hosts-Claude%20Code%20·%20Codex%20·%20Cursor%20·%20OpenCode%20·%20Hermes-6f42c1.svg)](#supported-hosts)
 
-Stop re-teaching your agent the same project every session.
+Every session starts from zero: the same project, the same conventions, the same
+decisions explained again. Echoes is the part that remembers — one local store that
+every agent on your machine reads and writes, so a rule learned in Claude Code is
+known in Codex, and a decision made in a terminal is known in Hermes.
 
-Echoes remembers durable preferences, decisions, constraints, project maps and lessons, then injects the right context at session start. It also records outcomes, so rules that fail stop being trusted.
+```bash
+git clone https://github.com/Siririn77/Echoes.git && cd Echoes && npm install
+node bin/echoes.mjs setup          # pick a database, pick a mode
+echoes init --host claude --write  # or codex, cursor, opencode, gemini, hermes
+```
+
+## What it does
+
+| | |
+| --- | --- |
+| **Remembers** | preferences, constraints, decisions, project maps, lessons, where the last session stopped |
+| **Forgets on purpose** | facts that expired, rules a later fact replaced, anything the user asked to drop |
+| **Refuses to guess** | a memory that failed loses confidence; a contradiction goes to review instead of silently winning |
+| **Shows its work** | every stored item has an id, a source, a date and a history of edits |
+| **Costs nothing idle** | one SQLite file, no daemon, no background model, no network calls unless you enable embeddings |
 
 ## See it in motion
 
@@ -71,16 +89,12 @@ There is no magic and no background model. Hooks are small Node scripts; the MCP
 
 ### Requirements
 
-Node 22.5 or newer — the default SQLite driver is the built-in `node:sqlite`, which ships from 22.5. On Node 22.5+ the default SQLite backend uses the built-in `node:sqlite`; Node 20 opens the same file through `@libsql/client`, so `npm install` is required there.
+Node 22.5 or newer. The default SQLite driver is the built-in `node:sqlite`, which ships from
+22.5 and needs no native build. libSQL, PostgreSQL, MySQL and MariaDB are optional drivers
+and only load when you point the config at them.
 
-If you can run `node` and edit a JSON file, you can install it. There is no npm package yet —
-install from source:
-
-```bash
-git clone https://github.com/Siririn77/Echoes.git
-cd echoes
-npm install
-```
+If you can run `node` and edit a JSON file, you can install it. There is no npm package yet,
+so the source is the distribution: the block at the top of this page is the whole install.
 
 ### Kimi Code
 
