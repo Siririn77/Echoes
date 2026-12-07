@@ -21,7 +21,7 @@ fn assistant_standing_context_is_tier_one_only_and_has_no_map() {
         .add_memory(AddMemory {
             scope: "global".into(),
             title: "Note".into(),
-            body: "The Jellyfin library lives under media/series.".into(),
+            body: "The Jellyfin library lives under media/series. Every season folder is named Season NN, and the mirror in Nextcloud is a real copy rather than a symlink. The scan runs after each copy because Jellyfin ignores filesystem events on this host, and the folder share is recreated by the OCS call that follows the scan.".into(),
             kind: MemoryKind::Fact,
             tier: 2,
             ..AddMemory::default()
@@ -34,8 +34,13 @@ fn assistant_standing_context_is_tier_one_only_and_has_no_map() {
     };
     let context = echoes_context::build_standing_context(&db, None, None, None, &config).unwrap();
 
+    // Tier 1 comes through whole, not as a gist.
     assert!(context.contains(&standing.id));
-    assert!(!context.contains(&ordinary.id));
+    assert!(context.contains("Never spoil a plot for him, in any project."));
+    // Tier 2 is present as a pointer only: the id and the summary, never the body.
+    assert!(context.contains(&ordinary.id));
+    assert!(context.contains("tier 2"));
+    assert!(!context.contains("The scan runs after each copy"));
     assert!(!context.contains("<project_map"));
     assert!(!context.contains("project="));
 }

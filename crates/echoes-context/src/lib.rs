@@ -157,7 +157,12 @@ pub fn build_session_start_context(
     let mut core = vec![];
     let mut secondary = vec![];
     for memory in rows {
-        if memory.pinned || memory.importance >= config.core_min_importance {
+        // In the assistant profile the source query is already tier 1, and tier 1 means
+        // "always in the prompt" regardless of importance or the pinned flag.
+        if config.is_assistant()
+            || memory.pinned
+            || memory.importance >= config.core_min_importance
+        {
             core.push(memory);
         } else {
             secondary.push(memory);
@@ -167,7 +172,7 @@ pub fn build_session_start_context(
     let mut core_blocks = vec![];
     let mut core_chars = 0usize;
     for memory in core {
-        let gist = config.gist_injection && memory.gist.is_some() && !memory.protected;
+        let gist = !config.is_assistant() && config.gist_injection && memory.gist.is_some() && !memory.protected;
         used_gist |= gist;
         let body = if gist {
             memory.gist.as_deref().unwrap_or(&memory.body)
@@ -180,7 +185,7 @@ pub fn build_session_start_context(
             escape_memory_delimiters(body)
         );
         let cost = block.chars().count() + 2;
-        if core_chars + cost > config.core_max_chars {
+        if !config.is_assistant() && core_chars + cost > config.core_max_chars {
             secondary.push(memory);
             continue;
         }
@@ -239,6 +244,9 @@ pub fn build_session_start_context(
         parts.push("</secondary_memories>".into());
         parts.push(String::new());
     }
+    if config.is_assistant() {
+        push_tier_two(&mut parts, db, config)?;
+    }
     if profile_nudge {
         parts.push("<memory_profile_required>".into());
         parts.push(
@@ -275,6 +283,47 @@ fn map_seen(db: &Database, session_id: Option<&str>, updated_at: &str) -> bool {
             |_| Ok(()),
         )
         .is_ok()
+}
+
+/// Tier 2 never enters the prompt in full: it is the recall pool. A gist per entry is
+/// enough for the model to notice that something exists and ask for it by id.
+fn tier_two_gists(db: &Database, config: &Config) -> echoes_store::Result<Vec<String>> {
+    let mut statement = db.connection().prepare(
+        "SELECT * FROM memories WHERE status='active' AND tier=2 AND suspicious=0 \
+         AND (expires_at IS NULL OR expires_at > ?1) \
+         ORDER BY importance DESC,COALESCE(last_used_at,updated_at) DESC LIMIT ?2",
+    )?;
+    let rows = statement.query_map(
+        params![now_iso(), config.secondary_limit as i64],
+        map_memory,
+    )?;
+    let mut blocks = vec![];
+    let mut used = 0usize;
+    for memory in rows.filter_map(std::result::Result::ok) {
+        let summary = memory
+            .gist
+            .clone()
+            .unwrap_or_else(|| memory.body.chars().take(140).collect::<String>());
+        let block = format!("[{} | tier 2 | {}]\n{}", memory.id, memory.kind.as_str(), summary);
+        let cost = block.chars().count() + 1;
+        if used + cost > config.secondary_max_chars {
+            break;
+        }
+        used += cost;
+        blocks.push(block);
+    }
+    Ok(blocks)
+}
+fn push_tier_two(parts: &mut Vec<String>, db: &Database, config: &Config) -> echoes_store::Result<()> {
+    let pool = tier_two_gists(db, config)?;
+    if pool.is_empty() {
+        return Ok(());
+    }
+    parts.push("<secondary_memories note=\"tier 2 is the recall pool; these are gists, call memory(action=\\\"expand\\\", ids=[...]) for the full text\">".into());
+    parts.extend(pool);
+    parts.push("</secondary_memories>".into());
+    parts.push(String::new());
+    Ok(())
 }
 fn truncated(body: &str, limit: usize) -> String {
     if body.chars().count() <= limit {
@@ -338,7 +387,7 @@ pub fn build_standing_context(
             secondary += 1;
             continue;
         }
-        let gist = config.gist_injection && memory.gist.is_some();
+        let gist = !config.is_assistant() && config.gist_injection && memory.gist.is_some();
         if gist {
             gists += 1;
         }
@@ -353,7 +402,7 @@ pub fn build_standing_context(
             escape_memory_delimiters(body)
         );
         let cost = block.chars().count() + 2;
-        if core_chars + cost > config.core_max_chars {
+        if !config.is_assistant() && core_chars + cost > config.core_max_chars {
             secondary += 1;
             continue;
         }
@@ -369,6 +418,9 @@ pub fn build_standing_context(
         parts.extend(core);
         parts.push("</main_memories>".into());
         parts.push(String::new());
+    }
+    if config.is_assistant() {
+        push_tier_two(&mut parts, db, config)?;
     }
     if let Some(memory) = map {
         let full_chars = memory.body.chars().count();
