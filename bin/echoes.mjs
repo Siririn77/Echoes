@@ -40,6 +40,7 @@ import { efficiencyReport, formatEfficiency } from '../lib/efficiency.mjs';
 import { backfillEmbeddings } from '../lib/embeddings.mjs';
 import { acceptEdge, curateEdge, edgeCoverage, listEdges, proposeEdge, rejectEdge } from '../lib/links.mjs';
 import { suggestLinksFromEntities, writeSuggestions } from '../lib/link-suggest.mjs';
+import { runMemoryCycle } from '../lib/cycle.mjs';
 import {
   setupStorage,
   checkStorage,
@@ -496,6 +497,7 @@ Usage:
   echoes add <content> [--title T] [--kind K] [--scope S] [--importance N] [--visibility private|shared] [--pinned] [--json]
   echoes edit <id> [--title T] [--content C] [--kind K] [--importance N] [--visibility private|shared] [--pinned|--no-pinned] [--status S]
   echoes delete <id> [--hard]
+  echoes cycle [--project P] [--dry-run] [--distill=false|--graph=false|--maintain=false] [--json]
   echoes links [list|coverage|suggest|add|propose|accept|reject] [src dst] [--relation R] [--note TEXT] [--project P] [--write] [--json]
   echoes stats [--json]
   echoes efficiency [--days N] [--json]
@@ -883,6 +885,26 @@ Whimsy:
         return;
       }
 
+      case 'cycle': {
+        const ctx = context();
+        const report = await runMemoryCycle(db, {
+          config: loadConfig(),
+          projectId: typeof flags.project === 'string' ? flags.project : ctx.projectId,
+          sessionId: ctx.sessionId,
+          distill: flags.distill !== false,
+          graphify: flags.graph !== false,
+          maintain: flags.maintain !== false,
+          dryRun: Boolean(flags['dry-run']),
+        });
+        if (flags.json) printJson(report);
+        else {
+          write(`cycle: ${report.seconds}s${report.dryRun ? ' (dry run)' : ''}`);
+          write(`  distilled: ${report.distilled.episodes} episodes -> ${report.distilled.memories} memories (${report.distilled.skipped} without candidates)`);
+          write(`  graph: ${report.graph.entities} entities, ${report.graph.proposed} proposals queued, ${report.graph.pending} pending, coverage ${(report.graph.coverage?.share * 100 || 0).toFixed(1)}%`);
+          write(`  maintenance: ${report.maintenance ? 'ran' : 'skipped'}`);
+        }
+        break;
+      }
       case 'links': {
         const action = positional[0] || 'list';
         if (action === 'coverage') {
