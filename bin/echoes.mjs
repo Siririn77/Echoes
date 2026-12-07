@@ -41,6 +41,7 @@ import { backfillEmbeddings } from '../lib/embeddings.mjs';
 import { acceptEdge, curateEdge, edgeCoverage, listEdges, proposeEdge, rejectEdge } from '../lib/links.mjs';
 import { suggestLinksFromEntities, writeSuggestions } from '../lib/link-suggest.mjs';
 import { llmDistiller, runMemoryCycle } from '../lib/cycle.mjs';
+import { applyUpdate, updateStatus } from '../lib/update.mjs';
 import { buildSessionStartContext } from '../lib/inject.mjs';
 import { recordEpisode } from '../lib/episodes.mjs';
 import {
@@ -500,6 +501,7 @@ Usage:
   echoes add <content> [--title T] [--kind K] [--scope S] [--importance N] [--visibility private|shared] [--pinned] [--json]
   echoes edit <id> [--title T] [--content C] [--kind K] [--importance N] [--visibility private|shared] [--pinned|--no-pinned] [--status S]
   echoes delete <id> [--hard]
+  echoes update [--apply] [--json]
   echoes context [--project P] [--query Q] [--limit N] [--json]
   echoes episode --user TEXT [--assistant TEXT] [--session S] [--json]
   echoes cycle [--project P] [--dry-run] [--distill=false|--graph=false|--maintain=false] [--json]
@@ -923,6 +925,22 @@ Whimsy:
         });
         if (flags.json) printJson(result);
         else write(result.episode ? `episode ${result.episode.id}` : 'episode deduplicated');
+        break;
+      }
+      case 'update': {
+        const config = loadConfig();
+        const status = await updateStatus(db, { config });
+        if (flags.apply) {
+          const result = await applyUpdate(db, { config });
+          if (flags.json) printJson({ status, result });
+          else write(result.applied ? `updated ${result.before} -> ${result.after}` : `not applied: ${result.reason || 'already current'}`);
+          break;
+        }
+        if (flags.json) printJson(status);
+        else if (status.available) {
+          write(`update available: ${status.current} -> ${status.latest}${status.behind ? ` (${status.behind} commits behind)` : ''}`);
+          write('run: echoes update --apply');
+        } else write(`up to date${status.current ? ` (${status.current})` : ''}${status.cached ? ' [checked recently]' : ''}`);
         break;
       }
       case 'cycle': {
