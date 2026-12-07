@@ -1,9 +1,16 @@
-node_modules/
 *.db
 *.db-wal
 *.db-shm
 .tower/
 .DS_Store
+
+# Rust toolchain and build output
+.tooling/
+target/
+
+# Generated benchmark output
+bench/results/*.tmp.json
+bench/results/rust/
 
 demo/
 __pycache__/

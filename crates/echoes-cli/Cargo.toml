@@ -1,0 +1,36 @@
+[package]
+name = "echoes-cli"
+description = "The echoes command-line interface, MCP entry point and hook dispatcher"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[dependencies]
+echoes-context = { path = "../echoes-context" }
+echoes-domain = { path = "../echoes-domain" }
+echoes-embed = { path = "../echoes-embed" }
+echoes-hosts = { path = "../echoes-hosts" }
+echoes-mcp = { path = "../echoes-mcp" }
+echoes-search = { path = "../echoes-search" }
+echoes-store = { path = "../echoes-store" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[dev-dependencies]
+assert_cmd = "2"
+tempfile = "3"
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "echoes"
+path = "src/main.rs"
+
+[[bin]]
+name = "memoryctl"
+path = "src/bin/memoryctl.rs"

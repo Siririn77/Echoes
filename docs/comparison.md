@@ -1,5 +1,8 @@
 # Echoes vs other agent memory systems
 
+> **Historical document.** It describes the pre-rewrite Node implementation and its measurements. The current code is Rust (`crates/`); do not cite these numbers as results of the Rust port.
+
+
 A head-to-head look at what each memory layer actually does, how it is deployed, and how Echoes and mem0 behave on the same retrieval corpus with the same embedding model.
 
 Measured on one workstation (2× RTX 3090, Node 22, Linux). The Echoes rows were re-measured on 2026-12-07 with Echoes 0.23.0; the mem0 and OpenViking rows come from 2026-12-06, with the same corpus and the same embedder. Everything in the retrieval tables was executed locally; everything in the feature matrix comes from each project's repository and docs.

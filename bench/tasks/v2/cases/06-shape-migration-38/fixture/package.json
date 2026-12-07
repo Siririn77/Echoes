@@ -1,8 +1,0 @@
-{
-  "name": "lists-shape",
-  "private": true,
-  "type": "module",
-  "scripts": {
-    "test": "node --test"
-  }
-}

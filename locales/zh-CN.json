@@ -1,7 +1,7 @@
 {
   "displayName": "Echoes",
-  "shortDescription": "编程代理的持久记忆",
-  "longDescription": "Echoes（E.C.H.O.E.S. — Every Chapter Holds Our Evolving Story）将持久偏好、决策和项目事实存储在 SQLite、libSQL/Turso、PostgreSQL、MySQL 或 MariaDB 中。安装向导会询问使用哪种数据库、测试连接，并可将本地 SQLite 记忆迁移过去。支持托管 PostgreSQL/MySQL 服务以及 CockroachDB、YugabyteDB 等 PostgreSQL 兼容引擎。结果反馈让代理能从错误中学习、保护硬性规则，并保存可复用的经验与流程。人格快照记录用户是谁、代理是谁以及双方如何协作，并在每次会话开始时注入。主记忆在会话开始时自动注入，次要记忆以「ID — 描述」列表呈现，代理可通过专用工具添加、编辑、展开或删除。项目识别将仓库事实与跨项目偏好分开。混合搜索支持中文子串、俄语词形变化和混合语言文本。适用于 Kimi Code 以及任何支持 MCP 的代理。",
+  "shortDescription": "面向单个用户的私有记忆，完全本地运行",
+  "longDescription": "Echoes（E.C.H.O.E.S. — Every Chapter Holds Our Evolving Story）是为编程代理打造的私有单用户记忆，使用 Rust 重写。记忆保存在一个本地 SQLite 文件中：没有团队工作区、共享租户或账号。语义搜索完全在设备上运行，使用 multilingual-e5-small ONNX 模型，可通过 `echoes embed --download` 下载一次；模型缺失或离线时，搜索回退到 FTS5、俄语词干和 CJK 字符 n-gram。持久偏好、决策和项目事实会在会话开始时注入，次级记忆按 ID 列出，代理可通过唯一的 `memory` 工具添加、编辑、展开或删除条目。结果反馈让代理从错误中学习；人格快照在每个会话注入，会话交接让下一次会话保持方向，矛盾审查发现过期规则，紧凑的项目地图在代码变化时刷新。审计历史、`echoes doctor` 和清理保持存储健康。可与 Kimi Code 及任何支持 MCP 的代理配合使用。",
   "tryPrompts": [
     "记住这个仓库使用 pnpm",
     "我们到目前为止的故事是什么？",

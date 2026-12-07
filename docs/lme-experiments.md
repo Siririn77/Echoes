@@ -1,5 +1,8 @@
 # LongMemEval: what is measured, what is not, and what comes next
 
+> **Historical document.** It describes the pre-rewrite Node implementation and its measurements. The current code is Rust (`crates/`); do not cite these numbers as results of the Rust port.
+
+
 Status: **blocked on the provider daily budget**. Every endpoint of the gateway
 (embeddings, rerank, chat) returns `429 daily_limit_exceeded`. Everything below
 marked "measured" ran before that limit was reached.

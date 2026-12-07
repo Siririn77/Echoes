@@ -1,0 +1,19 @@
+[package]
+name = "echoes-bench"
+description = "Deterministic retrieval and scale benchmarks for Echoes"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+echoes-domain = { path = "../echoes-domain" }
+echoes-search = { path = "../echoes-search" }
+echoes-store = { path = "../echoes-store" }
+serde_json = "1"

@@ -112,19 +112,6 @@ Per prompt: a compact `purpose="relevant-to-request"` block with `M:<id> — tit
 
 Session-start IDs are never re-injected by prompt hooks in the same session, and recent prompt injections are deduplicated.
 
-## Workspaces
-
-`workspace_get` reports `single` or `team`, the user, team and role. `workspace_set` changes it:
-
-```
-memory(action="workspace_set", workspace="team", user="alex", team="acme", role="member")
-```
-
-- `single`: private memory for one person; no visibility fields matter.
-- `team`: writes carry `owner`, `team_id` and `visibility`. Pass `visibility="shared"` for facts the team needs; the default is `private`.
-- Project maps are shared automatically; profile and handoff stay personal.
-- Roles: `admin` reads and edits the team, `member` edits own and shared entries without removing other people's, `reader` only reads.
-
 ## Scope decisions
 
 - Project scope for repository facts; global scope for cross-project user preferences.

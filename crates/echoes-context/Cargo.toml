@@ -1,0 +1,25 @@
+[package]
+name = "echoes-context"
+description = "Context construction, profiles, handoffs and lifecycle analysis for Echoes"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[dependencies]
+chrono = "0.4"
+echoes-domain = { path = "../echoes-domain" }
+echoes-search = { path = "../echoes-search" }
+echoes-store = { path = "../echoes-store" }
+rusqlite = "0.37"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[dev-dependencies]
+tempfile = "3"
+
+[lints]
+workspace = true

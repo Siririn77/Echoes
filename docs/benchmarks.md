@@ -1,5 +1,8 @@
 # Benchmarks
 
+> **Historical document.** It describes the pre-rewrite Node implementation and its measurements. The current code is Rust (`crates/`); do not cite these numbers as results of the Rust port.
+
+
 The benchmark is deterministic and synthetic. It exists to make changes measurable, not to claim a universal ranking.
 
 ## Corpus

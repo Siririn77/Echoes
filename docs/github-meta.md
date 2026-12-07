@@ -1,5 +1,8 @@
 # GitHub: как оформить страницу репозитория
 
+> **Historical document.** It describes the pre-rewrite Node implementation and its measurements. The current code is Rust (`crates/`); do not cite these numbers as results of the Rust port.
+
+
 Поля ниже вставляются в **Settings → General**. С этой машины доступен только `git push`
 по SSH; API-токена с правом `Administration` здесь нет, поэтому «About» заполняется руками.
 

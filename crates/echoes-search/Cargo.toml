@@ -1,0 +1,25 @@
+[package]
+name = "echoes-search"
+description = "Lexical, semantic and graph retrieval ranking for Echoes"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[dependencies]
+chrono = "0.4"
+echoes-domain = { path = "../echoes-domain" }
+echoes-embed = { path = "../echoes-embed" }
+echoes-store = { path = "../echoes-store" }
+regex = "1"
+rusqlite = "0.37"
+serde = { version = "1", features = ["derive"] }
+
+[dev-dependencies]
+tempfile = "3"
+
+[lints]
+workspace = true

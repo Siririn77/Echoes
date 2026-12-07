@@ -1,5 +1,8 @@
 # Как устроены другие памяти: разбор и уроки для Echoes
 
+> **Historical document.** It describes the pre-rewrite Node implementation and its measurements. The current code is Rust (`crates/`); do not cite these numbers as results of the Rust port.
+
+
 Источники: статьи и документация проектов, ссылки в конце раздела. Всё, что приписано
 системе, взято из её собственного описания, а не из пересказа.
 

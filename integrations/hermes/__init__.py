@@ -2,9 +2,9 @@
 
 Hermes keeps one store per profile: the provider binds ``hermes_home`` at
 initialize() and every call goes to ``<hermes_home>/echoes/memory.db``. The
-heavy lifting stays in the Node CLI; this file only translates the provider
-interface into CLI calls, so there is one implementation of search, scoring
-and the graph instead of two.
+heavy lifting stays in the Rust `echoes` binary; this file only translates the
+provider interface into CLI calls, so there is one implementation of search,
+scoring and the graph instead of two.
 """
 
 from __future__ import annotations
@@ -12,13 +12,14 @@ from __future__ import annotations
 import json
 import os
 import re
+import shutil
 import subprocess
 from pathlib import Path
 from typing import Any, Optional
 
 from agent.memory_provider import MemoryProvider
 
-DEFAULT_BIN = "/root/echoes-night/bin/echoes.mjs"
+DEFAULT_BIN = "echoes"
 
 SYSTEM_BLOCK = """# Long-term memory (Echoes)
 Echoes is active for this profile and keeps what earlier sessions recorded.
@@ -74,7 +75,9 @@ class EchoesProvider(MemoryProvider):
         return "echoes"
 
     def is_available(self) -> bool:
-        return Path(self._bin).is_file()
+        if os.path.sep in self._bin:
+            return Path(self._bin).is_file()
+        return shutil.which(self._bin) is not None
 
     def initialize(self, session_id: str, **kwargs: Any) -> None:
         home = Path(kwargs.get("hermes_home") or "~/.hermes").expanduser()
@@ -189,7 +192,7 @@ class EchoesProvider(MemoryProvider):
         env = {**os.environ, "ECHOES_HOME": str(self._home)}
         try:
             proc = subprocess.run(
-                ["node", self._bin, *argv],
+                [self._bin, *argv],
                 cwd=self._workspace if os.path.isdir(self._workspace) else None,
                 capture_output=True, text=True, env=env, timeout=20,
             )

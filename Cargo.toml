@@ -1,0 +1,29 @@
+[workspace]
+resolver = "3"
+members = [
+  "crates/echoes-bench",
+  "crates/echoes-cli",
+  "crates/echoes-context",
+  "crates/echoes-domain",
+  "crates/echoes-embed",
+  "crates/echoes-hosts",
+  "crates/echoes-mcp",
+  "crates/echoes-search",
+  "crates/echoes-store",
+]
+
+[workspace.package]
+version = "0.25.0"
+edition = "2024"
+rust-version = "1.85"
+license = "MIT"
+repository = "https://github.com/Siririn77/Echoes"
+authors = ["Echoes contributors"]
+publish = false
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+missing_debug_implementations = "warn"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }

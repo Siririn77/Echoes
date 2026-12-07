@@ -1,5 +1,8 @@
 # Public memory benchmarks: LongMemEval and LoCoMo
 
+> **Historical document.** It describes the pre-rewrite Node implementation and its measurements. The current code is Rust (`crates/`); do not cite these numbers as results of the Rust port.
+
+
 Two established datasets, run locally on the same documents, scored without an LLM judge. The question
 is narrow on purpose: **given a question, does the system rank the session that holds the evidence?**
 

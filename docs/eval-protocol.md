@@ -1,5 +1,8 @@
 # Протокол замеров
 
+> **Historical document.** It describes the pre-rewrite Node implementation and its measurements. The current code is Rust (`crates/`); do not cite these numbers as results of the Rust port.
+
+
 Правила, которые отделяют число от мнения. Написаны после того, как два прогона одной
 и той же системы дали разные ответы на один и тот же вопрос — и оба выглядели убедительно.
 

@@ -5,39 +5,35 @@
 ```bash
 git clone https://github.com/Siririn77/Echoes.git
 cd Echoes
-npm install
-npm test          # 446 tests, no network, no API keys
+source scripts/rust-env.sh
+cargo test --workspace
+cargo run -p echoes-cli --bin echoes -- --help
 ```
 
-Node 22.5 or newer (`node:sqlite` ships from 22.5). The suite never calls a model or an embedding endpoint; anything
-that would is injected as a parameter and stubbed in tests.
+Rust 1.85 or newer (edition 2024). Tests never call a model or an embedding endpoint:
+the local embedder is exercised through deterministic unit tests, and benchmarks use
+lexical search only.
 
 ## What gets merged
 
 - **A bug fix comes with the failing case.** Write the test that fails on the old code
   first, then fix it, then keep both.
-- **A feature comes with the measurement it was chosen by.** If you argue that an arm
-  improves retrieval, show the numbers on a corpus and the caveat next to them.
-- **One fact, one place.** Search scoring, storage and the graph live in `lib/`; hosts
-  and adapters stay thin. A host file that reimplements search will be asked to call it.
-- **No secrets in the tree.** Keys come from the environment or `~/.secrets`; the tests
-  use stubs.
+- **A retrieval change comes with the benchmark.** `cargo run -p echoes-bench` must stay
+  green, and a ranking change should bring the before/after numbers next to it.
+- **One fact, one place.** Storage lives in `echoes-store`, ranking in `echoes-search`,
+  context in `echoes-context`; the CLI and MCP server stay thin.
+- **No secrets in the tree.** Keys come from the environment; tests use temporary homes
+  and stub data.
 
-## Style
+## Before you push
 
-Plain ESM, no build step, no transpiler. Code must read as if a stranger wrote it:
-names that do not need a comment, guards first, early return.
-Comments explain *why*, and a comment that restates the code is removed.
-
-## Commits
-
-One change per commit, and the message says what changed and what was measured:
-
-```
-perf(storage): three multipliers removed, 1.4 GB to 347 MB on the same rows
+```bash
+cargo fmt --all --check
+cargo clippy --workspace --all-targets -- -D warnings
+cargo test --workspace
+cargo build --release
 ```
 
-## Reporting
-
-Open an issue with the command, the version (`echoes --version`), and what you expected
-against what happened. For security problems see [SECURITY.md](SECURITY.md).
+Echoes is single-user. Do not reintroduce team workspaces, shared visibility or roles
+without an explicit product decision. Remote storage adapters are not implemented; do
+not advertise them until they have tests against a real server.

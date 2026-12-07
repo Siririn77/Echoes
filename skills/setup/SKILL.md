@@ -1,90 +1,66 @@
 ---
 name: echoes-storage-setup
-description: Choose a memory database backend during plugin installation or when the user wants to move memory to libSQL/Turso, PostgreSQL, MySQL, MariaDB or another SQLite file. Also use when the agent sees <memory_setup_required> or <memory_storage_error>.
+description: Check or explain Echoes storage during plugin installation. The Rust port keeps private memory for one user in a single local SQLite file; remote database adapters are not implemented yet.
 ---
 
 # Echoes storage setup
 
-The plugin supports five backends:
+Echoes is single-user by design. There is no team workspace, no shared tenant and no account. One person's memories live in one SQLite file that every agent on the machine reads and writes.
 
-- **SQLite** — one local file, zero configuration, the default.
-- **libSQL/Turso** — remote SQLite via `libsql://`, `https://` or a local `file:` URL; needs the `@libsql/client` package.
-- **PostgreSQL** — remote or local server, needs the `pg` package; also works with PostgreSQL-compatible engines such as CockroachDB and YugabyteDB.
-- **MySQL** — remote or local server, needs the `mysql2` package; managed services such as PlanetScale work through their connection URLs.
-- **MariaDB** — same driver as MySQL, treated as a separate choice for clarity.
-
-The chosen backend is the single source of truth: there is no background sync between backends.
-
-## Installing: always ask first
-
-When the plugin is installed or the first session starts, check the storage state:
+## Check the current state
 
 ```
-node bin/echoes.mjs setup --status --json
+echoes storage --json
+echoes doctor --json
+echoes setup --json
 ```
 
-If `configured` is `false`, or the context contains `<memory_setup_required>`, ask the user before saving anything:
+`setup` reports the mode, the database path, the memory directory and whether the local embedding model is cached.
 
-> Which database should Echoes use: SQLite (local file), libSQL/Turso, PostgreSQL, MySQL or MariaDB?
+## Answering the install question
 
-Ask one question, list all five options, and wait for the answer. Do not pick a default on the user's behalf, even though SQLite keeps working in the meantime.
+If the user asks where memory is stored, answer concretely:
 
-Then ask the workspace question, or mention that the wizard asks it first:
+- SQLite, one file at `$ECHOES_HOME|$KIMI_CODE_HOME|~/.kimi-code/memory/memory.db`.
+- Override the file with `ECHOES_SQLITE_FILE` and the home directory with `ECHOES_HOME`.
+- No daemon, no network call, no background sync.
 
-> Single-user memory, or a team workspace shared with other people?
+Do not ask a workspace question and do not offer libSQL, PostgreSQL, MySQL or MariaDB: those adapters are not implemented in the Rust port yet. Say so plainly instead of pretending.
 
-For a team workspace also ask for the user's name, the team name and the role (`admin`, `member` or `reader`). Never invent these values.
+## Embeddings
 
-## After the user answers
-
-Use a terminal command, not a memory tool. Never paste a password into chat if the user can enter it themselves; prefer the interactive wizard:
-
-```
-node bin/echoes.mjs setup
-```
-
-The wizard asks for the workspace mode (single or team, with user, team and role), the backend, connection method (URL or host/port/user/password), SSL, and whether to import existing SQLite memories. Passwords are read without echo.
-
-For non-interactive use after the user has provided details:
+Semantic search is local and on by default. The model is downloaded once:
 
 ```
-node bin/echoes.mjs setup --driver sqlite --workspace single --user alex --json
-node bin/echoes.mjs setup --driver sqlite --workspace team --user alex --team acme --role member --json
-node bin/echoes.mjs setup --driver libsql --url 'libsql://db-name.turso.io' --token '...' --json
-node bin/echoes.mjs setup --driver libsql --url 'file:/path/to/memory.db' --json
-node bin/echoes.mjs setup --driver postgres --url 'postgres://user:pass@host:5432/db' --json
-node bin/echoes.mjs setup --driver mysql --host 10.0.0.5 --port 3306 --database echoes --user echoes --password '...' --json
-node bin/echoes.mjs setup --driver mariadb --url 'mariadb://user:pass@host:3306/db' --json
+echoes embed --download     # multilingual-e5-small, 384 dimensions
+echoes embed                # backfill vectors for existing rows
 ```
 
-Add `--migrate` only when the user wants the existing local SQLite memories copied into the new database. The wizard asks this question explicitly; non-interactive mode defaults to no migration.
+Without the cached model everything still works through FTS5, Russian stemming and CJK character grams. Writes never trigger a download and never fail because the model is missing.
 
 ## Verification
 
 ```
-node bin/echoes.mjs setup --check --json
-node bin/echoes.mjs storage --json
+echoes stats --json
+echoes storage --json
 ```
 
-Both must report `ok: true` / `healthy: true`. Then start a new session or run `/reload`, because hooks and the MCP server are separate processes that read the config at startup.
+`storage` must report `healthy: true` and `driver: "sqlite"`. Restart the session or run `/reload` after changing configuration, because hooks and the MCP server are separate processes.
 
 ## Personality snapshot
 
-Once storage is ready, offer the profile questionnaire: run `/echoes:profile` or ask the six questions and save the answers with `memory(action="profile_save", user=…, agent=…, workstyle=…)`. The snapshot is stored as global, pinned, protected memories and injected at every session start. It is not storage configuration, so the user can fill it or update it later.
+Once storage is ready, offer the profile questionnaire: run `/echoes:profile` or ask the six questions and save the answers with `memory(action="profile_save", user=…, agent=…, workstyle=…)`. The snapshot is stored as global, pinned, protected memories and injected at every session start.
 
 ## Troubleshooting
 
-- `ECONNREFUSED` — wrong host/port or the server is down.
-- `28P01` / `ER_ACCESS_DENIED_ERROR` — wrong user or password.
-- `3D000` / `ER_BAD_DB_ERROR` — the database does not exist; create it first or choose another name.
-- `needs the "@libsql/client" package` — run `npm install` in the plugin directory, then `/plugins install` again.
-- `needs the "pg" package` or `needs the "mysql2" package` — run `npm install` in the plugin directory, then `/plugins install` again.
-- libSQL auth failures — check the URL and auth token; the token is separate from the URL and is never printed back.
-- If a remote server is unreachable, do not silently fall back to SQLite: report the failure and let the user decide.
+- `database is locked` — another process is writing; retry after a moment.
+- `unable to open database file` — the directory is missing or not writable; check `ECHOES_HOME`.
+- Empty search — run `echoes doctor --json` and `echoes stats --json`; confirm the database path and the memory count.
+- Missing semantic results — run `echoes embed --download`, then `echoes embed`; check `echoes stats --json` for coverage.
+- If the model download is unavailable offline, search stays lexical. Report the limitation rather than claiming semantic results.
 
 ## Security
 
-- Write credentials only through `echoes setup`; it stores `config.json` with mode 0600.
-- Never log, echo, or store a password or libSQL auth token in a memory entry.
-- `memory_storage` masks passwords and `authToken` query parameters in its output.
-- Environment overrides `ECHOES_DATABASE_URL`, `ECHOES_DRIVER`, `ECHOES_SQLITE_FILE`, `ECHOES_LIBSQL_URL`, `ECHOES_LIBSQL_AUTH_TOKEN` and `ECHOES_HOME` are supported for CI and containers. Legacy `KIMI_MEMORY_*` names still work.
+- The memory file is private to the user account; keep its permissions at 0600.
+- Never log, echo, or store a password, auth token or API key in a memory entry.
+- Never paste `.env` contents into chat or into memory.

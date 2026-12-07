@@ -1,5 +1,8 @@
 # Task benchmark: 40 tasks, two arms, one variable
 
+> **Historical document.** It describes the pre-rewrite Node implementation and its measurements. The current code is Rust (`crates/`); do not cite these numbers as results of the Rust port.
+
+
 The synthetic corpus answers "can the retriever find a sentence". This bench answers a different
 question: **does recorded project knowledge change what an agent does on real work?**
 

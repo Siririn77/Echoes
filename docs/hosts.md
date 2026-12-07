@@ -1,6 +1,8 @@
 # Host adapters
 
-Echoes keeps one memory store and speaks each host's lifecycle protocol through `bin/hook.mjs`. Kimi Code loads the plugin directly; the other hosts get generated config that calls the same hooks with an explicit `--host`.
+Echoes speaks each host's lifecycle protocol through one entry point:
+`echoes hook <event> --host <id>`. Kimi Code installs the plugin directly; the other
+hosts paste the printed hook commands into their configuration.
 
 | Host | Events | Context channel | Stop channel |
 | --- | --- | --- | --- |
@@ -9,36 +11,38 @@ Echoes keeps one memory store and speaks each host's lifecycle protocol through 
 | Codex | same | same camelCase envelope | `{decision:"block",reason}` |
 | Gemini CLI | SessionStart, BeforeAgent, AfterAgent, PreCompress, SessionEnd | `hookSpecificOutput.additionalContext` | `{decision:"deny",reason}` |
 | Cursor | sessionStart, stop, preCompact, sessionEnd | `{additional_context}` | `{followup_message}` |
-| OpenCode V2 | context, experimental.idle | `event.system.push({type:"text",text})` | `ctx.session.synthetic({sessionID,text})` |
+| OpenCode V2 | context, experimental.idle | generated plugin shells out to the hook | synthetic message |
 
 ## Commands
 
 ```bash
-echoes hosts
-echoes hosts --scope user --json
-echoes init --host claude
-echoes init --host claude --write
-echoes init --host claude --uninstall
-echoes init --host opencode --write
+echoes hosts --json
+echoes init --host claude --json
+echoes init --host codex --json
 ```
 
-`--write` merges JSON idempotently and preserves unrelated keys. `--uninstall` removes only entries whose command points at `bin/hook.mjs`; OpenCode removes only the generated plugin. `--write` and `--uninstall` are mutually exclusive.
+`echoes init` prints the hook commands and the MCP entry; it does not rewrite another
+host's configuration file. Paste the JSON into the host's settings, or use the host's
+own installer.
 
-## Per-host notes
+The MCP server is always the same: command `echoes`, args `["mcp"]`.
 
-- **Claude Code**: hooks live in `.claude/settings.json`; project MCP in `.mcp.json`. Claude truncates hook context at 10,000 characters, which `clampContext` enforces.
-- **Codex**: hooks live in `.codex/hooks.json`; review and trust them with `/hooks` before they run. The MCP block is printed as TOML and is not written into `config.toml`.
-- **Gemini CLI**: hooks and `mcpServers` share `.gemini/settings.json`; hook timeouts are milliseconds.
-- **Cursor**: `beforeSubmitPrompt` cannot inject model context, so Echoes does not register it. Session-start context and stop followups work. Project hooks run from the project root.
-- **OpenCode V2**: the generated `.opencode/plugins/echoes.js` uses `ctx.storage` so session state survives reloads. Stop nudges use the experimental `experimental.idle` hook; if the API changes, the plugin degrades to no-op rather than breaking the host.
+## Payload normalization
 
-## Manual end-to-end checklist
+`echoes-hosts` maps each host's field names into one `HookPayload`:
 
-1. Run `echoes init --host <id> --write` in a real repository.
-2. Restart the host and confirm the hooks are listed (Claude `/hooks`, Codex `/hooks`, Cursor settings, OpenCode plugin log).
-3. Start a session and confirm memory context appears.
-4. Make a code edit and confirm a stop nudge appears once.
-5. Restart and confirm the same session does not repeat `session-start` injection.
-6. Run `echoes init --host <id> --uninstall` and confirm unrelated hooks remain.
+- session id: `session_id`, `sessionId`, `conversation_id`;
+- prompt text: `prompt`, `user_prompt`, `text`, `message`;
+- transcript: `transcript_path`;
+- assistant text: `response_text`, `last_assistant_message`, `prompt_response`;
+- cwd: `cwd`, `working_directory`, `workspace_roots[0]`.
 
-`npm run test:hosts` exercises the generated configs and envelopes without requiring the host binaries.
+Host detection order: explicit `--host`, payload markers, environment markers, then
+Kimi. Unknown fields are ignored, and an unparsable payload still produces a valid
+empty response.
+
+## Failure behavior
+
+Hooks fail open. An unreadable transcript, a missing database or malformed JSON is
+logged to stderr with an `[echoes]` prefix and the process exits 0, so the host keeps
+running even when memory is unavailable.

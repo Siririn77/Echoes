@@ -1,5 +1,8 @@
 # Scale benchmark
 
+> **Historical document.** It describes the pre-rewrite Node implementation and its measurements. The current code is Rust (`crates/`); do not cite these numbers as results of the Rust port.
+
+
 How search behaves when the database grows from a thousand memories to a hundred thousand. This measures machinery, not embedding quality: vectors are deterministic synthetic 64-dimensional units inserted directly into `embeddings`, and an in-process server returns the query vector. That keeps the run offline and repeatable; the real E5 path is measured in `docs/comparison.md`.
 
 ## Setup

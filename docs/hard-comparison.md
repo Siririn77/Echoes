@@ -1,5 +1,8 @@
 # Hard retrieval benchmark: Echoes vs OpenViking vs mem0
 
+> **Historical document.** It describes the pre-rewrite Node implementation and its measurements. The current code is Rust (`crates/`); do not cite these numbers as results of the Rust port.
+
+
 A 1000-memory, 200-query retrieval benchmark with near-duplicate traps, negation, stale rules, scope, long bodies, code identifiers and cross-lingual paraphrases. Five configurations run on the same frozen corpus with the same local embedder, three seeds each, every category published including the ones where a system scores zero.
 
 Measured on 2026-12-06 and 2026-12-07 on one workstation (2× RTX 3090, Node 22, Linux, OpenViking 0.5.7 in Docker). Everything ran locally except OpenViking's abstract-writing model (`deepseek-v4.1-flash:1017` through Ollama Cloud), which only shapes what OpenViking returns, not what is stored.

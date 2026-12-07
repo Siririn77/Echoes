@@ -1,5 +1,8 @@
 # Launch copy
 
+> **Historical document.** It describes the pre-rewrite Node implementation and its measurements. The current code is Rust (`crates/`); do not cite these numbers as results of the Rust port.
+
+
 Ready-to-post text for the 0.20.0 launch. Numbers come from `bench/results/latest.json`; the benchmark is synthetic and labeled as such. Do not add claims that are not in this document.
 
 ## One-liner

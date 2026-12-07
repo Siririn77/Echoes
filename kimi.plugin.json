@@ -2,70 +2,63 @@
   "$schema": "https://statics.kimi.ai/catalog/schemas/kimi.plugin.schema.json",
   "name": "echoes",
   "version": "0.25.0",
-  "description": "Persistent, outcome-learning memory for coding agents on SQLite, libSQL/Turso, PostgreSQL, MySQL or MariaDB. Every chapter holds our evolving story.",
+  "description": "Private, single-user memory for coding agents. Rust, SQLite and local embeddings.",
   "keywords": [
     "echoes",
     "memory",
     "coding-agent",
     "mcp",
+    "rust",
     "sqlite",
-    "libsql",
-    "turso",
-    "postgresql",
-    "mysql",
-    "mariadb",
-    "cockroachdb",
-    "yugabytedb",
+    "local-embeddings",
+    "multilingual",
     "learning",
     "lessons",
-    "procedures",
-    "chinese",
-    "multilingual"
+    "procedures"
   ],
   "systemPromptPath": "./SYSTEM.md",
   "skills": "./skills/",
   "commands": "./commands/",
   "mcpServers": {
     "memory": {
-      "command": "node",
+      "command": "echoes",
       "args": [
-        "./server/mcp.mjs"
+        "mcp"
       ],
-      "cwd": "./",
       "deferred": false
     }
   },
   "hooks": [
     {
       "event": "SessionStart",
-      "command": "node ./hooks/session-start.mjs",
+      "command": "echoes hook session-start --host kimi",
       "timeout": 10
     },
     {
       "event": "UserPromptSubmit",
-      "command": "node ./hooks/user-prompt.mjs",
+      "command": "echoes hook user-prompt --host kimi",
       "timeout": 5
     },
     {
       "event": "Stop",
-      "command": "node ./hooks/stop.mjs",
+      "command": "echoes hook stop --host kimi",
       "timeout": 10
     },
     {
       "event": "PreCompact",
-      "command": "node ./hooks/pre-compact.mjs",
+      "command": "echoes hook pre-compact --host kimi",
       "timeout": 10
     },
     {
       "event": "SessionEnd",
-      "command": "node ./hooks/session-end.mjs",
+      "command": "echoes hook session-end --host kimi",
       "timeout": 15
     }
   ],
   "interface": {
     "displayName": "Echoes",
-    "shortDescription": "Persistent memory for coding agents",
-    "longDescription": "Echoes (E.C.H.O.E.S. — Every Chapter Holds Our Evolving Story) stores durable preferences, decisions and project facts in SQLite, libSQL/Turso, PostgreSQL, MySQL or MariaDB. A setup wizard asks which database to use at install time, tests the connection and can copy existing local memories. Managed PostgreSQL and MySQL services work through their connection URLs, and PostgreSQL-compatible engines such as CockroachDB and YugabyteDB are supported. Main memories are injected automatically at session start, secondary memories are listed by ID and description, and the agent can add, edit, expand or delete entries with dedicated tools. Outcome feedback lets the agent learn from mistakes: the stop hook detects failed commands, failing tests and repeated requests, it records successes and failures, protects hard rules and preferences, saves lessons and procedures, and reflects on corrections. A personality snapshot records who the user is, who the agent is and how they work together, and is injected at every session start. A project handoff keeps the next session oriented, contradiction review catches stale rules, and confirmation feedback records what worked. A compact project map records the layout and data flow for each project and is refreshed when code changes; `echoes scan` collects the file and git inventory for a full refresh. Audit history, a doctor command and event/injection pruning keep the store healthy. Two aggressiveness modes let Echoes act as an optional memory aid or as the agent's canonical memory. Project detection keeps repository facts separate from global user preferences. Hybrid search handles Russian inflection, Chinese substrings and mixed-language text. Works with Kimi Code and any MCP-capable agent. Lifecycle hook configs for Claude Code, Codex, Gemini CLI, Cursor and OpenCode V2 are generated with `echoes init --host`.",
+    "shortDescription": "Private memory for one user, fully local",
+    "longDescription": "Echoes (E.C.H.O.E.S. — Every Chapter Holds Our Evolving Story) is a private, single-user memory for coding agents, rewritten in Rust. Memories live in one local SQLite file; there is no team workspace, no shared tenant and no account. Semantic search runs entirely on-device with the multilingual-e5-small ONNX model, downloaded once with `echoes embed --download`; when the model is absent or offline the search degrades to lexical FTS5, Russian stemming and CJK character grams. Durable preferences, decisions and project facts are injected at session start, secondary memories are listed by ID, and the agent can add, edit, expand or delete entries through the single `memory` MCP tool. Outcome feedback lets the agent learn from mistakes; a personality snapshot records who the user is and is injected every session. A project handoff keeps the next session oriented, contradiction review catches stale rules, and a compact project map is refreshed when code changes. Audit history, `echoes doctor` and event pruning keep the store healthy. Works with Kimi Code and any MCP-capable agent; lifecycle hook configs for Claude Code, Codex, Gemini CLI, Cursor and OpenCode V2 are generated with `echoes init --host`.",
     "category": "PRODUCTIVITY",
     "defaultLocale": "en-US",
     "locales": "./locales/",

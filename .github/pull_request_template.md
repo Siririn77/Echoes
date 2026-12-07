@@ -1,10 +1,13 @@
 ## What changed
 
-## Why
+## Verification
 
-## How it was checked
+- [ ] `cargo fmt --all --check`
+- [ ] `cargo clippy --workspace --all-targets -- -D warnings`
+- [ ] `cargo test --workspace`
+- [ ] `cargo build --release`
 
-- [ ] `npm test` passes locally
-- [ ] A bug fix brings the test that fails without it
-- [ ] A retrieval claim brings numbers and the corpus they came from
-- [ ] No secrets, keys or private paths in the diff
+## Notes
+
+- [ ] No team/workspace API was reintroduced.
+- [ ] No remote storage backend is advertised without tests.

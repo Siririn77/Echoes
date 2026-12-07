@@ -1,5 +1,8 @@
 # Night report: backends, tasks, and what is still owed
 
+> **Historical document.** It describes the pre-rewrite Node implementation and its measurements. The current code is Rust (`crates/`); do not cite these numbers as results of the Rust port.
+
+
 Branch `hardening/2026-12-07`, based on `2d9738a` (0.23.0). Everything below was run on this machine on
 2026-12-07, not read from the README.
 

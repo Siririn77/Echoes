@@ -1,0 +1,816 @@
+mod lifecycle;
+
+use echoes_context::{build_prompt_context, build_session_start_context};
+use echoes_domain::{Config, MemoryKind, load_config, project_identity};
+use echoes_embed::{Embedder, LocalEmbedder, backfill};
+use echoes_hosts::{Host, detect_host, hook_output, normalize_payload};
+use echoes_mcp::McpServer;
+use echoes_search::{SearchQuery, search_memories};
+use echoes_store::{AddMemory, Database};
+use serde_json::{Value, json};
+use std::collections::HashMap;
+use std::io::{BufRead, Write};
+
+#[derive(Debug, Default)]
+struct Args {
+    positionals: Vec<String>,
+    flags: HashMap<String, String>,
+    json: bool,
+}
+impl Args {
+    fn parse(values: &[String]) -> Self {
+        let mut args = Self::default();
+        let mut index = 0;
+        while index < values.len() {
+            let value = &values[index];
+            if value == "--json" {
+                args.json = true;
+                index += 1;
+                continue;
+            }
+            if let Some(flag) = value.strip_prefix("--") {
+                if index + 1 < values.len() && !values[index + 1].starts_with("--") {
+                    args.flags.insert(flag.into(), values[index + 1].clone());
+                    index += 2;
+                } else {
+                    args.flags.insert(flag.into(), "true".into());
+                    index += 1;
+                }
+                continue;
+            }
+            args.positionals.push(value.clone());
+            index += 1;
+        }
+        args
+    }
+    fn flag(&self, name: &str) -> Option<&str> {
+        self.flags.get(name).map(String::as_str)
+    }
+    fn has(&self, name: &str) -> bool {
+        self.flags.contains_key(name)
+    }
+    fn text(&self) -> String {
+        self.positionals.join(" ")
+    }
+}
+fn db() -> Result<Database, String> {
+    let target = std::env::var("ECHOES_SQLITE_FILE")
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(|_| echoes_domain::db_path());
+    Database::open(target).map_err(|error| error.to_string())
+}
+fn config() -> Config {
+    load_config(&echoes_domain::config_path())
+}
+fn current_project() -> (Option<String>, String) {
+    let project = project_identity(&std::env::current_dir().unwrap_or_default());
+    (Some(project.project_id), project.name)
+}
+fn output_json(value: &impl serde::Serialize) -> Result<String, String> {
+    serde_json::to_string_pretty(value).map_err(|error| error.to_string())
+}
+fn scope_for(args: &Args) -> (String, Option<String>, Option<String>) {
+    match args.flag("scope").unwrap_or("project") {
+        "global" => ("global".into(), None, None),
+        "session" => (
+            "session".into(),
+            Some(args.flag("session").unwrap_or("cli-session").into()),
+            None,
+        ),
+        explicit if explicit.starts_with("project:") => {
+            (explicit.into(), Some(explicit[8..].into()), None)
+        }
+        explicit if explicit.starts_with("session:") => {
+            (explicit.into(), None, Some(explicit[8..].into()))
+        }
+        _ => {
+            let (project, _) = current_project();
+            ("project".into(), project, None)
+        }
+    }
+}
+fn add(args: &Args) -> Result<String, String> {
+    let body = args.text();
+    if body.trim().is_empty() {
+        return Err("content is required".into());
+    }
+    let (scope, project_id, session_id) = scope_for(args);
+    let kind = match args.flag("kind").unwrap_or("fact") {
+        "preference" => MemoryKind::Preference,
+        "decision" => MemoryKind::Decision,
+        "procedure" => MemoryKind::Procedure,
+        "episode" => MemoryKind::Episode,
+        "constraint" => MemoryKind::Constraint,
+        "lesson" => MemoryKind::Lesson,
+        _ => MemoryKind::Fact,
+    };
+    let db = db()?;
+    let memory = db
+        .add_memory(AddMemory {
+            scope,
+            project_id,
+            session_id,
+            kind,
+            title: args.flag("title").unwrap_or_default().into(),
+            body,
+            gist: args.flag("gist").map(str::to_owned),
+            importance: args
+                .flag("importance")
+                .and_then(|v| v.parse().ok())
+                .unwrap_or(0.5),
+            pinned: args.has("pinned"),
+            tags: args
+                .flag("tags")
+                .map(|tags| {
+                    tags.split(',')
+                        .map(str::trim)
+                        .filter(|tag| !tag.is_empty())
+                        .map(str::to_owned)
+                        .collect()
+                })
+                .unwrap_or_default(),
+            protected: args.has("protected").then_some(true),
+            slot_key: args.flag("key").map(str::to_owned),
+            ..AddMemory::default()
+        })
+        .map_err(|error| error.to_string())?;
+    if args.json {
+        output_json(&memory)
+    } else {
+        Ok(memory.id)
+    }
+}
+fn search(args: &Args) -> Result<String, String> {
+    let query = args.text();
+    if query.trim().is_empty() {
+        return Err("query is required".into());
+    }
+    let (project, session) = if let Some(project) = args.flag("project") {
+        (
+            Some(project.into()),
+            args.flag("session").map(str::to_owned),
+        )
+    } else {
+        (current_project().0, args.flag("session").map(str::to_owned))
+    };
+    let mut search = SearchQuery {
+        query: query.clone(),
+        project_id: project,
+        session_id: session,
+        limit: args
+            .flag("limit")
+            .and_then(|value| value.parse().ok())
+            .unwrap_or(10),
+        ..SearchQuery::default()
+    };
+    let cfg = config();
+    if cfg.embeddings.enabled {
+        let embedder = echoes_embed::shared_embedder();
+        if embedder.is_cached() {
+            if let Ok(vector) = embedder.embed_query(&query) {
+                search.query_vector = Some(vector);
+                search.embedding_model = Some(embedder.model_id().into());
+                search.min_similarity = cfg.embeddings.min_similarity;
+            }
+        }
+    }
+    let results = search_memories(&db()?, search).map_err(|error| error.to_string())?;
+    if args.json {
+        output_json(&results)
+    } else {
+        Ok(results
+            .iter()
+            .map(|entry| format!("{} — {}", entry.memory.id, entry.memory.title))
+            .collect::<Vec<_>>()
+            .join("\n"))
+    }
+}
+fn record_context(
+    db: &Database,
+    session: Option<&str>,
+    reason: &str,
+    text: &str,
+) -> Result<(), String> {
+    if text.is_empty() {
+        return Ok(());
+    }
+    db.record_injection(session, reason, &memory_ids_in(text), text.len(), None)
+        .map_err(|error| error.to_string())
+}
+fn memory_ids_in(text: &str) -> Vec<String> {
+    let mut ids = Vec::new();
+    let mut rest = text;
+    while let Some(index) = rest.find("M:") {
+        rest = &rest[index + 2..];
+        let id = rest
+            .chars()
+            .take_while(|character| character.is_ascii_hexdigit())
+            .take(12)
+            .collect::<String>();
+        if id.len() == 12 {
+            let id = format!("M:{id}");
+            if !ids.contains(&id) {
+                ids.push(id);
+            }
+        }
+    }
+    ids
+}
+fn session_start(args: &Args) -> Result<String, String> {
+    session_start_with(args, None)
+}
+fn session_start_with(args: &Args, cwd: Option<&str>) -> Result<String, String> {
+    let (project, project_name) = if let Some(project) = args.flag("project") {
+        (Some(project.into()), None)
+    } else {
+        let path = cwd
+            .map(std::path::PathBuf::from)
+            .unwrap_or_else(|| std::env::current_dir().unwrap_or_default());
+        let identity = project_identity(&path);
+        (Some(identity.project_id), Some(identity.name))
+    };
+    let db = db()?;
+    let text = build_session_start_context(
+        &db,
+        project.as_deref(),
+        project_name.as_deref(),
+        args.flag("session"),
+        &config(),
+        false,
+    )
+    .map_err(|error| error.to_string())?;
+    record_context(&db, args.flag("session"), "session-start", &text)?;
+    Ok(text)
+}
+fn prompt_context(prompt: &str) -> Result<String, String> {
+    let (project, _) = current_project();
+    let db = db()?;
+    let text = build_prompt_context(&db, project.as_deref(), None, prompt, &config())
+        .map_err(|error| error.to_string())?;
+    record_context(&db, None, "prompt", &text)?;
+    Ok(text)
+}
+fn run_hook(event: &str, args: &Args) -> Result<String, String> {
+    let mut raw = String::new();
+    std::io::stdin()
+        .lock()
+        .read_line(&mut raw)
+        .map_err(|error| error.to_string())?;
+    let payload = serde_json::from_str(&raw).unwrap_or_else(|_| json!({}));
+    let host = args
+        .flag("host")
+        .and_then(Host::parse)
+        .unwrap_or_else(|| detect_host(&payload, None));
+    let normalized = normalize_payload(&payload, host, Some(event));
+    let cfg = config();
+    let text = match event {
+        "session-start" => session_start_with(
+            args,
+            (!normalized.cwd.is_empty()).then_some(normalized.cwd.as_str()),
+        )
+        .unwrap_or_default(),
+        "user-prompt" if normalized.prompt.trim().len() >= 8 => {
+            prompt_context(&normalized.prompt).unwrap_or_default()
+        }
+        "stop" => db()
+            .map(|db| lifecycle::run_stop(&db, &cfg, &normalized))
+            .unwrap_or_default(),
+        "pre-compact" => lifecycle::run_pre_compact(&normalized),
+        _ => String::new(),
+    };
+    Ok(hook_output(host, event, &text)
+        .map(|value| value.to_string())
+        .unwrap_or_default())
+}
+fn run_mcp() -> Result<String, String> {
+    let mut server = McpServer::new(db()?, config());
+    let stdin = std::io::stdin();
+    let mut stdout = std::io::stdout().lock();
+    for line in stdin.lock().lines() {
+        let Ok(line) = line else {
+            break;
+        };
+        if let Some(response) = server.handle_line(&line) {
+            writeln!(stdout, "{response}").map_err(|error| error.to_string())?;
+            stdout.flush().map_err(|error| error.to_string())?;
+        }
+    }
+    Ok(String::new())
+}
+fn help() -> String {
+    ["echoes — private memory for one user","","USAGE","  echoes <command> [options] [--json]","","COMMANDS","  add, edit, delete, list, get, search","  context, profile, handoff, map, outcome","  stats, storage, doctor, efficiency, export, import, episode","  embed, backup, maintain, vacuum, history, log","  scan, project, links, conflicts, episodes, distilled, injections, consolidate","  setup, mode, hosts, init, mcp, hook, help","","EMBEDDINGS","  Local multilingual-e5-small; run `echoes embed --download` once, then backfill with `echoes embed`."].join("\n")
+}
+pub fn run(argv: Vec<String>) -> Result<String, String> {
+    let command = argv.first().map(String::as_str).unwrap_or("help");
+    let args = Args::parse(argv.get(1..).unwrap_or_default());
+    match command {
+        "help" | "--help" | "-h" => Ok(help()),
+        "add" | "remember" => add(&args),
+        "search" => search(&args),
+        "get" => {
+            let db = db()?;
+            let id = args.positionals.first().ok_or("id is required")?;
+            let memory = db
+                .get_memory(id)
+                .map_err(|error| error.to_string())?
+                .ok_or_else(|| format!("memory not found: {id}"))?;
+            if args.json {
+                output_json(&memory)
+            } else {
+                Ok(format!(
+                    "{}\n{}\n\n{}",
+                    memory.id, memory.title, memory.body
+                ))
+            }
+        }
+        "list" => {
+            let db = db()?;
+            let mut memories = db
+                .list_memories(args.has("all"))
+                .map_err(|error| error.to_string())?;
+            memories.truncate(
+                args.flag("limit")
+                    .and_then(|value| value.parse().ok())
+                    .unwrap_or(50),
+            );
+            if args.json {
+                output_json(&memories)
+            } else {
+                Ok(memories
+                    .iter()
+                    .map(|memory| format!("{} — {}", memory.id, memory.title))
+                    .collect::<Vec<_>>()
+                    .join("\n"))
+            }
+        }
+        "delete" | "forget" => {
+            let id = args.positionals.first().ok_or("id is required")?;
+            db()?.delete_memory(id).map_err(|error| error.to_string())?;
+            Ok(json!({"id":id,"deleted":true}).to_string())
+        }
+        "edit" => {
+            let id = args.positionals.first().ok_or("id is required")?;
+            let db = db()?;
+            let memory = db
+                .update_memory(
+                    id,
+                    args.flag("title"),
+                    args.flag("content").or_else(|| args.flag("body")),
+                )
+                .map_err(|error| error.to_string())?;
+            if args.json {
+                output_json(&memory)
+            } else {
+                Ok(memory.id)
+            }
+        }
+        "stats" => {
+            let db = db()?;
+            let memories = db.count_memories(true).map_err(|error| error.to_string())?;
+            output_json(&json!({
+                "memories":memories,
+                "embedded":db.embedding_count(Some(echoes_embed::LOCAL_MODEL_ID)).map_err(|error|error.to_string())?,
+                "injections":db.injection_count().map_err(|error|error.to_string())?,
+                "episodes":db.episode_count(None).map_err(|error|error.to_string())?,
+                "mode":config().mode
+            }))
+        }
+        "storage" => {
+            let db = db()?;
+            let (confirmed, pending) = db.link_counts().map_err(|error| error.to_string())?;
+            output_json(
+                &json!({"healthy":true,"driver":"sqlite","dialect":"sqlite","target":db.file(),"schemaVersion":db.schema_version().map_err(|error|error.to_string())?,"memories":db.count_memories(false).map_err(|error|error.to_string())?,"embeddings":db.embedding_count(None).map_err(|error|error.to_string())?,"links":{"confirmed":confirmed,"pending":pending},"episodes":db.episode_count(None).map_err(|error|error.to_string())?}),
+            )
+        }
+        "doctor" => {
+            let db = db()?;
+            let cfg = config();
+            let cached = LocalEmbedder::from_env().is_cached();
+            output_json(&json!({
+                "healthy":true,
+                "schemaVersion":db.schema_version().map_err(|error|error.to_string())?,
+                "memories":db.count_memories(false).map_err(|error|error.to_string())?,
+                "embedded":db.embedding_count(Some(echoes_embed::LOCAL_MODEL_ID)).map_err(|error|error.to_string())?,
+                "target":db.file(),
+                "missingProfile":(["user","agent","workstyle"].iter().filter(|section|db.get_slot("global", &format!("profile.{section}")).ok().flatten().is_none()).map(|section|format!("profile.{section}")).collect::<Vec<_>>()),
+                "embeddings":{"enabled":cfg.embeddings.enabled,"model":cfg.embeddings.model,"cached":cached}
+            }))
+        }
+        "efficiency" => {
+            let db = db()?;
+            let memories = db.count_memories(true).map_err(|error| error.to_string())?;
+            let embedded = db
+                .embedding_count(Some(echoes_embed::LOCAL_MODEL_ID))
+                .map_err(|error| error.to_string())?;
+            output_json(
+                &json!({"memories":memories,"embedded":embedded,"coverage":if memories>0{embedded as f64/memories as f64}else{0.0},"injections":db.injection_count().map_err(|error|error.to_string())?}),
+            )
+        }
+        "context" => session_start(&args),
+        "profile" => {
+            let db = db()?;
+            if args.flag("action") == Some("save") {
+                for (field, slot) in [
+                    ("user", "profile.user"),
+                    ("agent", "profile.agent"),
+                    ("workstyle", "profile.workstyle"),
+                ] {
+                    if let Some(value) = args.flag(field) {
+                        db.add_memory(AddMemory {
+                            scope: "global".into(),
+                            title: format!("Profile {field}"),
+                            body: value.into(),
+                            slot_key: Some(slot.into()),
+                            pinned: true,
+                            protected: Some(true),
+                            importance: 0.95,
+                            ..AddMemory::default()
+                        })
+                        .map_err(|error| error.to_string())?;
+                    }
+                }
+                Ok(json!({"saved":true}).to_string())
+            } else {
+                let slot = args
+                    .flag("section")
+                    .map(|section| format!("profile.{section}"))
+                    .unwrap_or_else(|| "profile.user".into());
+                Ok(db
+                    .get_slot("global", &slot)
+                    .map_err(|error| error.to_string())?
+                    .map_or_else(|| "null".into(), |memory| memory.body))
+            }
+        }
+        "handoff" => {
+            let db = db()?;
+            let (project, _) = current_project();
+            let scope = project
+                .map(|id| format!("project:{id}"))
+                .unwrap_or_else(|| "global".into());
+            if args.has("clear") {
+                if let Some(memory) = db
+                    .get_slot(&scope, "session.handoff")
+                    .map_err(|error| error.to_string())?
+                {
+                    db.delete_memory(&memory.id)
+                        .map_err(|error| error.to_string())?;
+                }
+                Ok(json!({"cleared":true}).to_string())
+            } else if let Some(body) = args.flag("body") {
+                db.add_memory(AddMemory {
+                    scope,
+                    title: "Session handoff".into(),
+                    body: body.into(),
+                    slot_key: Some("session.handoff".into()),
+                    ..AddMemory::default()
+                })
+                .map_err(|error| error.to_string())?;
+                Ok(json!({"saved":true}).to_string())
+            } else {
+                Ok(db
+                    .get_slot(&scope, "session.handoff")
+                    .map_err(|error| error.to_string())?
+                    .map_or_else(|| "null".into(), |memory| memory.body))
+            }
+        }
+        "map" => {
+            let db = db()?;
+            let (project, _) = current_project();
+            let scope = project
+                .map(|id| format!("project:{id}"))
+                .unwrap_or_else(|| "global".into());
+            if let Some(body) = args.flag("body") {
+                db.add_memory(AddMemory {
+                    scope,
+                    title: "Project map".into(),
+                    body: body.into(),
+                    slot_key: Some("project.map".into()),
+                    pinned: true,
+                    protected: Some(true),
+                    importance: 0.9,
+                    ..AddMemory::default()
+                })
+                .map_err(|error| error.to_string())?;
+                Ok(json!({"saved":true}).to_string())
+            } else {
+                Ok(db
+                    .get_slot(&scope, "project.map")
+                    .map_err(|error| error.to_string())?
+                    .map_or_else(|| "null".into(), |memory| memory.body))
+            }
+        }
+        "outcome" => {
+            let id = args.positionals.first().ok_or("id is required")?;
+            let success = args.flag("outcome").unwrap_or("success") == "success";
+            let memory = db()?
+                .record_outcome(id, success, args.flag("note"))
+                .map_err(|error| error.to_string())?;
+            output_json(&memory)
+        }
+        "export" => output_json(
+            &db()?
+                .list_memories(true)
+                .map_err(|error| error.to_string())?,
+        ),
+        "history" | "log" => output_json(
+            &db()?
+                .recent_events(
+                    args.flag("limit")
+                        .and_then(|value| value.parse().ok())
+                        .unwrap_or(20),
+                )
+                .map_err(|error| error.to_string())?,
+        ),
+        "embed" => {
+            let cfg = config();
+            let embedder = LocalEmbedder::from_env();
+            if args.has("download") {
+                let vector = embedder
+                    .embed_batch(&[embedder.passage_text("warmup")])
+                    .map_err(|error| error.to_string())?;
+                return output_json(
+                    &json!({"downloaded":true,"dim":vector.first().map_or(0,Vec::len),"model":embedder.model_id()}),
+                );
+            }
+            let embedded = backfill(&db()?, &embedder, cfg.embeddings.backfill_limit)
+                .map_err(|error| error.to_string())?;
+            output_json(&json!({"embedded":embedded,"model":embedder.model_id()}))
+        }
+        "setup" => {
+            let cfg = config();
+            let cached = LocalEmbedder::from_env().is_cached();
+            output_json(
+                &json!({"mode":cfg.mode,"database":echoes_domain::db_path(),"memoryDir":echoes_domain::memory_dir(),"embeddings":{"enabled":cfg.embeddings.enabled,"model":cfg.embeddings.model,"cached":cached}}),
+            )
+        }
+        "mode" => {
+            let next = args
+                .flag("set")
+                .or_else(|| args.positionals.first().map(String::as_str));
+            if let Some(next) = next {
+                if !matches!(next, "memory" | "sovereign") {
+                    return Err("mode must be memory or sovereign".into());
+                }
+                echoes_domain::write_config_patch(
+                    &echoes_domain::config_path(),
+                    &json!({"mode":next}),
+                )
+                .map_err(|error| error.to_string())?;
+            }
+            output_json(&json!({"mode":config().mode}))
+        }
+        "scan" | "project" => {
+            let project = project_identity(&std::env::current_dir().unwrap_or_default());
+            output_json(
+                &json!({"projectId":project.project_id,"name":project.name,"root":project.root,"scope":project.scope}),
+            )
+        }
+        "hosts" => output_json(
+            &["kimi", "claude", "codex", "gemini", "cursor", "opencode"]
+                .iter()
+                .map(|host| json!({"id":host,"maxContextChars":if *host=="kimi"{12000}else{10000}}))
+                .collect::<Vec<_>>(),
+        ),
+        "init" => {
+            let host = args.flag("host").unwrap_or("kimi");
+            let hooks=["session-start","user-prompt","stop","pre-compact","session-end"].iter().map(|event|json!({"event":event,"command":format!("echoes hook {event} --host {host}")})).collect::<Vec<_>>();
+            let value =
+                json!({"host":host,"hooks":hooks,"mcp":{"command":"echoes","args":["mcp"]}});
+            output_json(&value)
+        }
+        "maintain" => {
+            let db = db()?;
+            let cfg = config();
+            let expired = db
+                .expire_memories(&echoes_domain::now_iso())
+                .map_err(|error| error.to_string())?;
+            let (events, injections, episodes) = db
+                .prune(
+                    &echoes_domain::iso_days_ago(cfg.event_retention_days),
+                    &echoes_domain::iso_days_ago(cfg.injection_retention_days),
+                    &echoes_domain::iso_days_ago(cfg.episode_retention_days),
+                )
+                .map_err(|error| error.to_string())?;
+            output_json(
+                &json!({"expired":expired,"pruned":{"events":events,"injections":injections,"episodes":episodes},"memories":db.count_memories(false).map_err(|error|error.to_string())?}),
+            )
+        }
+        "backup" => {
+            let db = db()?;
+            let dir = echoes_domain::backups_dir();
+            std::fs::create_dir_all(&dir).map_err(|error| error.to_string())?;
+            let stamp = echoes_domain::now_iso().replace([':', '.'], "-");
+            let target = dir.join(format!("memory-{stamp}.db"));
+            db.backup_to(&target).map_err(|error| error.to_string())?;
+            let keep = config().backup_keep;
+            let mut backups = std::fs::read_dir(&dir)
+                .map(|entries| {
+                    entries
+                        .filter_map(std::result::Result::ok)
+                        .map(|entry| entry.path())
+                        .filter(|path| path.extension().is_some_and(|ext| ext == "db"))
+                        .collect::<Vec<_>>()
+                })
+                .unwrap_or_default();
+            backups.sort();
+            let removed = backups.len().saturating_sub(keep);
+            for stale in backups.into_iter().take(removed) {
+                let _ = std::fs::remove_file(stale);
+            }
+            output_json(&json!({"path":target,"removed":removed}))
+        }
+        "vacuum" => {
+            let db = db()?;
+            db.connection()
+                .execute_batch("VACUUM")
+                .map_err(|error| error.to_string())?;
+            output_json(
+                &json!({"ok":true,"memories":db.count_memories(false).map_err(|error|error.to_string())?}),
+            )
+        }
+        "links" => {
+            let db = db()?;
+            match args.positionals.first().map(String::as_str) {
+                Some("accept" | "reject") => {
+                    let from = args.positionals.get(1).ok_or("from id is required")?;
+                    let to = args.positionals.get(2).ok_or("to id is required")?;
+                    let relation = args.flag("relation").unwrap_or("relates_to");
+                    let accept = args.positionals.first().map(String::as_str) == Some("accept");
+                    let saved = db
+                        .decide_link(from, to, relation, accept, "user")
+                        .map_err(|error| error.to_string())?;
+                    output_json(&json!({"saved":saved,"accepted":accept}))
+                }
+                _ => {
+                    let links = db
+                        .list_links(args.flag("origin"))
+                        .map_err(|error| error.to_string())?;
+                    let (confirmed, pending) =
+                        db.link_counts().map_err(|error| error.to_string())?;
+                    output_json(&json!({"links":links,"confirmed":confirmed,"pending":pending}))
+                }
+            }
+        }
+        "conflicts" => {
+            output_json(&json!({"conflicts":db()?.conflicts().map_err(|error|error.to_string())?}))
+        }
+        "episodes" => output_json(
+            &db()?
+                .list_episodes(
+                    args.flag("status").or(Some("raw")),
+                    args.flag("limit")
+                        .and_then(|value| value.parse().ok())
+                        .unwrap_or(20),
+                )
+                .map_err(|error| error.to_string())?,
+        ),
+        "distilled" => {
+            let db = db()?;
+            if args.positionals.is_empty() {
+                output_json(
+                    &db.list_episodes(
+                        Some("distilled"),
+                        args.flag("limit")
+                            .and_then(|value| value.parse().ok())
+                            .unwrap_or(20),
+                    )
+                    .map_err(|error| error.to_string())?,
+                )
+            } else {
+                let changed = db
+                    .mark_episodes_distilled(&args.positionals)
+                    .map_err(|error| error.to_string())?;
+                output_json(&json!({"distilled":changed}))
+            }
+        }
+        "injections" => output_json(
+            &db()?
+                .list_injections(
+                    args.flag("limit")
+                        .and_then(|value| value.parse().ok())
+                        .unwrap_or(20),
+                )
+                .map_err(|error| error.to_string())?,
+        ),
+        "consolidate" => {
+            let db = db()?;
+            let dry_run = !args.has("apply");
+            let (merged, removed) = db
+                .consolidate(dry_run, config().dedupe.threshold)
+                .map_err(|error| error.to_string())?;
+            output_json(&json!({"merged":merged,"removed":removed,"dryRun":dry_run}))
+        }
+        "cycle" => {
+            let db = db()?;
+            let expired = db
+                .expire_memories(&echoes_domain::now_iso())
+                .map_err(|error| error.to_string())?;
+            let (merged, removed) = db
+                .consolidate(true, config().dedupe.threshold)
+                .map_err(|error| error.to_string())?;
+            output_json(
+                &json!({"expired":expired,"duplicateGroups":merged,"duplicateRows":removed}),
+            )
+        }
+        "episode" => {
+            let id = db()?
+                .add_episode(echoes_store::AddEpisode {
+                    session_id: args.flag("session").map(str::to_owned),
+                    project_id: current_project().0,
+                    cwd: std::env::current_dir()
+                        .ok()
+                        .map(|path| path.display().to_string()),
+                    user_prompt: args.flag("user").unwrap_or_default().into(),
+                    response_text: args.flag("assistant").unwrap_or_default().into(),
+                    transcript_path: args.flag("transcript").map(str::to_owned),
+                    ..echoes_store::AddEpisode::default()
+                })
+                .map_err(|error| error.to_string())?;
+            output_json(&json!({"id":id,"captured":id.is_some()}))
+        }
+        "import" => {
+            let file = args.positionals.first().ok_or("file is required")?;
+            let text = std::fs::read_to_string(file).map_err(|error| error.to_string())?;
+            let imported: Value =
+                serde_json::from_str(text.trim()).map_err(|error| error.to_string())?;
+            let records = imported
+                .as_array()
+                .cloned()
+                .or_else(|| imported.get("memories").and_then(Value::as_array).cloned())
+                .ok_or("import expects an array of memories")?;
+            let db = db()?;
+            let mut count = 0;
+            for record in records {
+                let body = record
+                    .get("body")
+                    .or_else(|| record.get("content"))
+                    .and_then(Value::as_str)
+                    .unwrap_or_default();
+                if body.trim().is_empty() {
+                    continue;
+                }
+                let kind = match record.get("kind").and_then(Value::as_str) {
+                    Some("preference") => MemoryKind::Preference,
+                    Some("decision") => MemoryKind::Decision,
+                    Some("procedure") => MemoryKind::Procedure,
+                    Some("episode") => MemoryKind::Episode,
+                    Some("constraint") => MemoryKind::Constraint,
+                    Some("lesson") => MemoryKind::Lesson,
+                    _ => MemoryKind::Fact,
+                };
+                db.add_memory(AddMemory {
+                    scope: record
+                        .get("scope")
+                        .and_then(Value::as_str)
+                        .unwrap_or("global")
+                        .into(),
+                    kind,
+                    title: record
+                        .get("title")
+                        .and_then(Value::as_str)
+                        .unwrap_or_default()
+                        .into(),
+                    body: body.into(),
+                    gist: record
+                        .get("gist")
+                        .and_then(Value::as_str)
+                        .map(str::to_owned),
+                    importance: record
+                        .get("importance")
+                        .and_then(Value::as_f64)
+                        .unwrap_or(0.5),
+                    pinned: record
+                        .get("pinned")
+                        .and_then(Value::as_bool)
+                        .unwrap_or(false),
+                    tags: record
+                        .get("tags")
+                        .and_then(Value::as_array)
+                        .map(|tags| {
+                            tags.iter()
+                                .filter_map(Value::as_str)
+                                .map(str::to_owned)
+                                .collect()
+                        })
+                        .unwrap_or_default(),
+                    ..AddMemory::default()
+                })
+                .map_err(|error| error.to_string())?;
+                count += 1;
+            }
+            output_json(&json!({"imported":count}))
+        }
+        "workspace" => Err(
+            "team workspaces are not supported; Echoes keeps private memory for one user".into(),
+        ),
+        "mcp" => run_mcp(),
+        "hook" => {
+            let event = args.positionals.first().ok_or("event is required")?;
+            run_hook(event, &args).or_else(|error| {
+                eprintln!("[echoes] {event} hook failed: {error}");
+                Ok(String::new())
+            })
+        }
+        other => Err(format!("unknown command: {other}; run `echoes help`")),
+    }
+}
