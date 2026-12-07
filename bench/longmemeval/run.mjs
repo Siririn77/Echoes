@@ -33,6 +33,7 @@ const useEmbeddings = process.argv.includes('--embed') || Boolean(process.env.EC
 const minSimilarity = Number(arg('min-sim', '0.2'));
 const reuseHome = arg('home', '');
 const keepHome = process.argv.includes('--keep');
+const split = arg('split', 'all');
 
 const home = reuseHome || fs.mkdtempSync(path.join(os.tmpdir(), 'lme-home-'));
 process.env.ECHOES_HOME = home;
@@ -61,8 +62,13 @@ const { importMemory } = await import(path.join(ROOT, 'lib/store.mjs'));
 const { searchMemories } = await import(path.join(ROOT, 'lib/search.mjs'));
 const { loadConfig } = await import(path.join(ROOT, 'lib/config.mjs'));
 
-const data = JSON.parse(fs.readFileSync(dataPath, 'utf8')).slice(0, limit);
-console.log(`instances: ${data.length}`);
+const { filterSplit, guardOutputPath } = await import(path.join(ROOT, 'bench/split.mjs'));
+guardOutputPath(outPath, split);
+const data = filterSplit(JSON.parse(fs.readFileSync(dataPath, 'utf8')), {
+  split,
+  idOf: (row) => row.question_id,
+}).slice(0, limit);
+console.log(`instances: ${data.length} (split: ${split})`);
 
 const sessionText = (turns) => turns
   .map((turn) => `${turn.role}: ${turn.content}`)

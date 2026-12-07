@@ -32,6 +32,7 @@ const useEmbeddings = process.argv.includes('--embed') || Boolean(process.env.EC
 const minSimilarity = Number(arg('min-sim', '0.2'));
 const questionLimit = Number(arg('limit', '0'));
 const reuseHome = arg('home', '');
+const split = arg('split', 'all');
 
 const home = reuseHome || fs.mkdtempSync(path.join(os.tmpdir(), 'locomo-home-'));
 process.env.ECHOES_HOME = home;
@@ -55,6 +56,8 @@ if (useEmbeddings) {
     },
   }, null, 2));
 }
+const { bucketOf, guardOutputPath } = await import(path.join(ROOT, 'bench/split.mjs'));
+guardOutputPath(outPath, split);
 const { openDatabase } = await import(path.join(ROOT, 'lib/db/index.mjs'));
 const { importMemory } = await import(path.join(ROOT, 'lib/store.mjs'));
 const { searchMemories } = await import(path.join(ROOT, 'lib/search.mjs'));
@@ -117,6 +120,7 @@ const rows = [];
 for (const sample of samples) {
   const project = sample.sample_id;
   for (const qa of questionLimit ? sample.qa.slice(0, Math.ceil(questionLimit / samples.length)) : sample.qa) {
+    if (split !== 'all' && bucketOf(qa.question) !== split) continue;
     const relevant = new Set((qa.evidence || []).map((dia) => sessionOf.get(`${project}|${dia}`)).filter(Boolean));
     if (!relevant.size) continue;
 
