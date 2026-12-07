@@ -260,6 +260,7 @@ Sessions are capped at `limits.maxBodyChars` (20 000 by default); the journal st
 - The benchmark is synthetic; it measures retrieval behavior, not real-world task success.
 - Semantic retrieval depends on the embedding model and scans a bounded candidate set in JS; it is not a vector database.
 - Team permissions are cooperative, not cryptographic. There is no application-level encryption at rest; use disk or database encryption.
+- **Windows is not tested.** The suite has POSIX assumptions around paths and permissions, and the Windows job is removed until someone can debug it on a real machine rather than guess at a log behind an admin wall.
 - Claude truncates hook context at 10,000 characters. Cursor has no prompt-time context channel. OpenCode stop nudges use an experimental hook.
 - A project map and a session handoff are working state, not eternal truth; both carry a `stale` flag.
 
