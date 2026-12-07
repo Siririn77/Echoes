@@ -34,7 +34,9 @@ test('subdirectories map to the same project', () => {
   const nestedIdentity = projectIdentity(nested);
   assert.equal(nestedIdentity.projectId, identity.projectId);
   assert.equal(nestedIdentity.name, identity.name);
-  assert.equal(nestedIdentity.root, fs.realpathSync(repo));
+  // На Windows realpath может вернуть другой регистр или короткое имя,
+  // поэтому сравниваем канонизированные пути с обеих сторон.
+  assert.equal(fs.realpathSync(nestedIdentity.root), fs.realpathSync(repo));
 });
 
 test('non-git directories fall back to the directory name', () => {
