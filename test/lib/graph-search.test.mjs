@@ -48,7 +48,7 @@ test('graph search finds a memory the lexical arm cannot reach', async () => {
   const far = await seed('The rollback window is fifteen minutes.');
   await linkMemories(db, hub.id, far.id, 'relates_to');
 
-  const withGraph = await searchMemories(db, { query: 'kubernetes rollout policy', projectId, limit: 3 });
+  const withGraph = await searchMemories(db, { query: 'kubernetes rollout policy', projectId, limit: 3, graphSearch: true });
   const withoutGraph = await searchMemories(db, { query: 'kubernetes rollout policy', projectId, limit: 3, graphSearch: false });
 
   assert.ok(withGraph.some((hit) => hit.memory.id === far.id), 'the neighbour must be reachable through the graph');

@@ -39,6 +39,15 @@ const handEdgesPath = arg('hand-edges', '');
 
 const home = reuseHome || fs.mkdtempSync(path.join(os.tmpdir(), 'lme-home-'));
 process.env.ECHOES_HOME = home;
+const graphJson = arg('graph-json', '');
+if (graphJson) {
+  const configFile = path.join(home, 'memory', 'config.json');
+  fs.mkdirSync(path.dirname(configFile), { recursive: true });
+  const current = fs.existsSync(configFile) ? JSON.parse(fs.readFileSync(configFile, 'utf8')) : {};
+  current.fusion = JSON.parse(graphJson);
+  fs.writeFileSync(configFile, JSON.stringify(current, null, 2));
+}
+
 if (useEmbeddings) {
   const base = (process.env.ECHOES_EMBED_BASE || '').trim();
   const key = (process.env.ECHOES_EMBED_KEY || '').trim();
@@ -121,7 +130,10 @@ if (process.argv.includes('--entity-links')) {
   let edges = 0;
   for (const rows of projects.values()) {
     if (rows.length < 3) continue;
-    for (const edge of linkRows(rows, { topK: 3 })) {
+    for (const edge of linkRows(rows, {
+      topK: Number(arg('link-topk', 3)),
+      minShared: Number(arg('link-min-shared', 2)),
+    })) {
       await linkMemories(db, edge.src, edge.dst, 'relates_to');
       edges += 1;
     }
