@@ -1,5 +1,32 @@
 # Changelog
 
+## Unreleased — assistant profile, tiers, Russian retrieval
+
+### Added
+
+- `profile: coding | assistant`. The assistant profile has one memory pool, no project
+  map, no project attribute and no scope filter; `echoes setup --profile assistant`.
+- `tier` column (schema 10): tier 1 is the standing prompt layer, tier 2 is the recall
+  pool. Pinned rows are promoted once; `echoes add --tier`, `echoes tier <id> 1|2` and
+  `tier` in the MCP `add`/`update` payloads.
+- Assistant standing context: tier 1 in full (no gist substitution, no eviction by
+  `coreMaxChars`), tier 2 as id + kind + gist under `<secondary_memories>`.
+- Semantic candidates: with a query vector, nearest neighbours from the whole embedding
+  table seed the candidate set. A Russian question can now reach an English memory.
+- Two-pass search in the CLI and MCP: lexical first, embeddings only when fewer than
+  three hits came back.
+
+### Fixed
+
+- `compare_match` was not a total order: banded float comparisons made `sort_by` panic
+  (`user-provided comparison function does not correctly implement a total order`) on
+  roughly half of the runs for some queries. Fields are quantised into buckets, so the
+  relation is transitive by construction.
+- Russian FTS had no stemming: query tokens now also match by a trimmed prefix
+  (`донорств*`), and the trigram probes include Cyrillic stems.
+- Trigram index covered only bodies ≤ 600 chars; it now indexes every body and rebuilds
+  the old table on upgrade.
+
 ## 0.27.2 — Compact standing map
 
 ### Added

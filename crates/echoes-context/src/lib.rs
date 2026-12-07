@@ -159,9 +159,7 @@ pub fn build_session_start_context(
     for memory in rows {
         // In the assistant profile the source query is already tier 1, and tier 1 means
         // "always in the prompt" regardless of importance or the pinned flag.
-        if config.is_assistant()
-            || memory.pinned
-            || memory.importance >= config.core_min_importance
+        if config.is_assistant() || memory.pinned || memory.importance >= config.core_min_importance
         {
             core.push(memory);
         } else {
@@ -172,7 +170,10 @@ pub fn build_session_start_context(
     let mut core_blocks = vec![];
     let mut core_chars = 0usize;
     for memory in core {
-        let gist = !config.is_assistant() && config.gist_injection && memory.gist.is_some() && !memory.protected;
+        let gist = !config.is_assistant()
+            && config.gist_injection
+            && memory.gist.is_some()
+            && !memory.protected;
         used_gist |= gist;
         let body = if gist {
             memory.gist.as_deref().unwrap_or(&memory.body)
@@ -304,7 +305,12 @@ fn tier_two_gists(db: &Database, config: &Config) -> echoes_store::Result<Vec<St
             .gist
             .clone()
             .unwrap_or_else(|| memory.body.chars().take(140).collect::<String>());
-        let block = format!("[{} | tier 2 | {}]\n{}", memory.id, memory.kind.as_str(), summary);
+        let block = format!(
+            "[{} | tier 2 | {}]\n{}",
+            memory.id,
+            memory.kind.as_str(),
+            summary
+        );
         let cost = block.chars().count() + 1;
         if used + cost > config.secondary_max_chars {
             break;
@@ -314,7 +320,11 @@ fn tier_two_gists(db: &Database, config: &Config) -> echoes_store::Result<Vec<St
     }
     Ok(blocks)
 }
-fn push_tier_two(parts: &mut Vec<String>, db: &Database, config: &Config) -> echoes_store::Result<()> {
+fn push_tier_two(
+    parts: &mut Vec<String>,
+    db: &Database,
+    config: &Config,
+) -> echoes_store::Result<()> {
     let pool = tier_two_gists(db, config)?;
     if pool.is_empty() {
         return Ok(());

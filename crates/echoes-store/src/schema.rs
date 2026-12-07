@@ -1,7 +1,7 @@
 use crate::Result;
 use rusqlite::{Connection, OptionalExtension};
 
-pub const SCHEMA_VERSION: u32 = 9;
+pub const SCHEMA_VERSION: u32 = 10;
 const TABLES: &str = r#"
 CREATE TABLE IF NOT EXISTS meta (meta_key VARCHAR(128) PRIMARY KEY, meta_value TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS memories (
@@ -50,9 +50,9 @@ CREATE TRIGGER IF NOT EXISTS memories_au AFTER UPDATE ON memories BEGIN INSERT I
 "#;
 const TRIGRAM: &str = r#"
 CREATE VIRTUAL TABLE IF NOT EXISTS memories_fts_tri USING fts5(title,body,content='',contentless_delete=1,tokenize='trigram');
-CREATE TRIGGER IF NOT EXISTS memories_tri_ai AFTER INSERT ON memories BEGIN INSERT INTO memories_fts_tri(rowid,title,body) VALUES(new.rowid,new.title,CASE WHEN LENGTH(new.body)<=600 THEN new.body ELSE '' END); END;
+CREATE TRIGGER IF NOT EXISTS memories_tri_ai AFTER INSERT ON memories BEGIN INSERT INTO memories_fts_tri(rowid,title,body) VALUES(new.rowid,new.title,new.body); END;
 CREATE TRIGGER IF NOT EXISTS memories_tri_ad AFTER DELETE ON memories BEGIN DELETE FROM memories_fts_tri WHERE rowid=old.rowid; END;
-CREATE TRIGGER IF NOT EXISTS memories_tri_au AFTER UPDATE ON memories BEGIN DELETE FROM memories_fts_tri WHERE rowid=old.rowid; INSERT INTO memories_fts_tri(rowid,title,body) VALUES(new.rowid,new.title,CASE WHEN LENGTH(new.body)<=600 THEN new.body ELSE '' END); END;
+CREATE TRIGGER IF NOT EXISTS memories_tri_au AFTER UPDATE ON memories BEGIN DELETE FROM memories_fts_tri WHERE rowid=old.rowid; INSERT INTO memories_fts_tri(rowid,title,body) VALUES(new.rowid,new.title,new.body); END;
 "#;
 const MEMORY_COLUMNS: &[(&str, &str)] = &[
     ("tier", "INTEGER NOT NULL DEFAULT 2"),
@@ -144,10 +144,29 @@ pub fn apply_schema(conn: &Connection) -> Result<()> {
     {
         conn.execute_batch("DROP TABLE IF EXISTS memories_fts_tri; DROP TRIGGER IF EXISTS memories_tri_ai; DROP TRIGGER IF EXISTS memories_tri_ad; DROP TRIGGER IF EXISTS memories_tri_au;")?;
     }
+    // Version 10 indexes every body, not just the short ones: the 600-char cap was why a
+    // question about a long entry could not be answered at all.
+    let old_tri_trigger: Option<String> = conn
+        .query_row(
+            "SELECT sql FROM sqlite_master WHERE type='trigger' AND name='memories_tri_ai'",
+            [],
+            |row| row.get(0),
+        )
+        .optional()?;
+    if old_tri_trigger
+        .as_deref()
+        .is_some_and(|sql| sql.contains("600"))
+    {
+        conn.execute_batch(
+            "DROP TRIGGER IF EXISTS memories_tri_ai; DROP TRIGGER IF EXISTS memories_tri_ad; DROP TRIGGER IF EXISTS memories_tri_au; DROP TABLE IF EXISTS memories_fts_tri;",
+        )?;
+    }
     let had_tri = table_exists(conn, "memories_fts_tri")?;
     conn.execute_batch(TRIGRAM)?;
     if !had_tri {
-        conn.execute_batch("INSERT INTO memories_fts_tri(rowid,title,body) SELECT rowid,title,CASE WHEN LENGTH(body)<=600 THEN body ELSE '' END FROM memories")?;
+        conn.execute_batch(
+            "INSERT INTO memories_fts_tri(rowid,title,body) SELECT rowid,title,body FROM memories",
+        )?;
     }
     conn.execute_batch(&format!("PRAGMA user_version={SCHEMA_VERSION}"))?;
     conn.execute("INSERT INTO meta(meta_key,meta_value) VALUES('schema_version',?1) ON CONFLICT(meta_key) DO UPDATE SET meta_value=excluded.meta_value",[SCHEMA_VERSION.to_string()])?;

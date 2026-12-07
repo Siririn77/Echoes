@@ -248,17 +248,25 @@ fn search(args: &Args) -> Result<String, String> {
     };
     let cfg = config();
     search.scope_filter = !cfg.is_assistant();
-    if cfg.embeddings.enabled {
+    let db = db()?;
+    // Lexical first: it costs milliseconds. The embedding model costs seconds to load, so
+    // it is worth paying only when the text arms came back thin — which is exactly the
+    // Russian-question-against-English-memory case.
+    let mut results = search_memories(&db, search.clone()).map_err(|error| error.to_string())?;
+    if results.len() < 3 && cfg.embeddings.enabled {
         let embedder = echoes_embed::shared_embedder();
         if embedder.is_cached() {
             if let Ok(vector) = embedder.embed_query(&query) {
                 search.query_vector = Some(vector);
                 search.embedding_model = Some(embedder.model_id().into());
                 search.min_similarity = cfg.embeddings.min_similarity;
+                let widened = search_memories(&db, search).map_err(|error| error.to_string())?;
+                if widened.len() > results.len() {
+                    results = widened;
+                }
             }
         }
     }
-    let results = search_memories(&db()?, search).map_err(|error| error.to_string())?;
     if args.json {
         output_json(&results)
     } else {

@@ -196,18 +196,23 @@ impl McpServer {
                     ..SearchQuery::default()
                 };
                 query.scope_filter = !self.config.is_assistant();
-                if self.config.embeddings.enabled {
+                let mut results =
+                    search_memories(&self.db, query.clone()).map_err(|error| error.to_string())?;
+                if results.len() < 3 && self.config.embeddings.enabled {
                     let embedder = echoes_embed::shared_embedder();
                     if embedder.is_cached() {
                         if let Ok(vector) = embedder.embed_query(&query.query) {
                             query.query_vector = Some(vector);
                             query.embedding_model = Some(embedder.model_id().into());
                             query.min_similarity = self.config.embeddings.min_similarity;
+                            let widened = search_memories(&self.db, query)
+                                .map_err(|error| error.to_string())?;
+                            if widened.len() > results.len() {
+                                results = widened;
+                            }
                         }
                     }
                 }
-                let results =
-                    search_memories(&self.db, query).map_err(|error| error.to_string())?;
                 serde_json::to_value(results).map_err(|error| error.to_string())
             }
             "get" => self

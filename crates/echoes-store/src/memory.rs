@@ -319,6 +319,18 @@ impl Database {
         )?;
         Ok(count)
     }
+    /// Every vector of one model, bounded by `limit`. Used to seed candidates when the
+    /// lexical arms find nothing: a paraphrase in another language has no tokens in common
+    /// with the stored text, so it can only be reached through the vector space.
+    pub fn all_vector_rows(&self, model: &str, limit: usize) -> Result<Vec<(String, String)>> {
+        let mut statement = self
+            .conn
+            .prepare("SELECT memory_id,vector FROM embeddings WHERE model=?1 LIMIT ?2")?;
+        let rows = statement.query_map(params![model, limit as i64], |row| {
+            Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
+        })?;
+        Ok(rows.filter_map(std::result::Result::ok).collect())
+    }
     pub fn vector_rows(&self, model: &str, ids: &[String]) -> Result<Vec<(String, String)>> {
         if ids.is_empty() {
             return Ok(vec![]);

@@ -126,21 +126,65 @@ fn filter_sql(query: &SearchQuery) -> (String, Vec<Value>) {
     }
     (clauses.join(" AND "), values)
 }
+/// Russian is heavily inflected and FTS5 ships no stemmer for it, so an exact token
+/// match misses «донорство» against «донорстве». Trimming the ending and asking for a
+/// prefix costs nothing and closes most of that gap without a dictionary.
+fn is_cyrillic(ch: char) -> bool {
+    ('\u{0400}'..='\u{04FF}').contains(&ch)
+}
+
+fn stem(token: &str) -> &str {
+    let chars: Vec<(usize, char)> = token.char_indices().collect();
+    if chars.len() <= 4 {
+        return token;
+    }
+    let mut cut = token.len();
+    for (trimmed, &(index, ch)) in chars.iter().rev().enumerate() {
+        let lower = ch.to_lowercase().next().unwrap_or(ch);
+        let vowel = matches!(
+            lower,
+            'а' | 'е' | 'ё' | 'и' | 'о' | 'у' | 'ы' | 'э' | 'ю' | 'я' | 'й' | 'ь' | 'ъ'
+        );
+        if !is_cyrillic(ch) || !vowel || trimmed >= 2 {
+            break;
+        }
+        cut = index;
+    }
+    &token[..cut]
+}
+
 fn fts_expression(query: &str) -> Option<String> {
     let tokens = word_tokens(query).into_iter().collect::<HashSet<_>>();
-    (!tokens.is_empty()).then(|| {
-        tokens
-            .into_iter()
-            .map(|token| format!("\"{}\"", token.replace('"', "")))
-            .collect::<Vec<_>>()
-            .join(" OR ")
-    })
+    if tokens.is_empty() {
+        return None;
+    }
+    let mut parts = vec![];
+    for token in tokens {
+        let clean = token.replace('"', "");
+        if clean.chars().count() >= 5 && clean.chars().any(is_cyrillic) {
+            let stem = stem(&clean);
+            parts.push(format!("\"{clean}\" OR {stem}*"));
+        } else {
+            parts.push(format!("\"{clean}\""));
+        }
+    }
+    Some(parts.join(" OR "))
 }
 fn trigram_expression(query: &str) -> Option<String> {
-    let runs = echoes_domain::cjk_runs(query)
+    let mut runs = echoes_domain::cjk_runs(query)
         .into_iter()
         .filter(|run| run.chars().count() >= 3)
         .collect::<Vec<_>>();
+    // The trigram index is an index of substrings, so a Russian stem works as a probe:
+    // «донорств» is a substring of «донорстве» and of «донорства».
+    for token in word_tokens(query) {
+        if token.chars().count() >= 4 && token.chars().any(is_cyrillic) {
+            let stem = stem(&token);
+            if stem.chars().count() >= 4 {
+                runs.push(stem.to_string());
+            }
+        }
+    }
     (!runs.is_empty()).then(|| {
         runs.into_iter()
             .map(|run| format!("\"{}\"", run.replace('"', "\"\"")))
@@ -229,15 +273,6 @@ fn recency(timestamp: Option<&str>, now_ms: i64, half_life_days: f64) -> f64 {
     let age = ((now_ms - parsed.timestamp_millis()).max(0) as f64 / 86_400_000.0).max(0.0);
     0.5_f64.powf(age / half_life_days.max(1.0))
 }
-fn wording_cmp(left: f64, right: f64) -> std::cmp::Ordering {
-    let delta = right - left;
-    let base = left.abs().max(right.abs()).max(1e-9);
-    if delta.abs() / base > WORDING_TIE_BAND {
-        delta.total_cmp(&0.0)
-    } else {
-        std::cmp::Ordering::Equal
-    }
-}
 fn tier(entry: &SearchMatch) -> u8 {
     if !entry.identifier {
         0
@@ -247,43 +282,37 @@ fn tier(entry: &SearchMatch) -> u8 {
         1
     }
 }
+/// Sorting must be a total order: `sort_by` in Rust detects a comparator that says
+/// A≈B and B≈C while A≠C, and panics. Comparing raw floats inside tie bands is exactly
+/// that, so every field is quantised into a bucket first and the buckets are compared
+/// lexicographically. Bands keep their meaning — values inside one band tie — but the
+/// relation is now transitive by construction.
+fn bucket(value: f64, band: f64) -> i64 {
+    let band = if band > 0.0 { band } else { f64::EPSILON };
+    (value / band).round() as i64
+}
+
 pub fn compare_match(left: &SearchMatch, right: &SearchMatch) -> std::cmp::Ordering {
-    let tier_delta = tier(left) as i16 - tier(right) as i16;
-    if tier_delta != 0 {
-        return 0.cmp(&tier_delta);
-    }
-    if (right.score - left.score).abs() > SCORE_TIE_BAND {
-        return right.score.total_cmp(&left.score);
-    }
-    let (lm, rm) = (left.cosine > 0.0, right.cosine > 0.0);
-    if lm && rm && (right.cosine - left.cosine).abs() > MEANING_TIE_BAND {
-        return right.cosine.total_cmp(&left.cosine);
-    }
-    if lm != rm {
-        return if lm {
-            std::cmp::Ordering::Less
-        } else {
-            std::cmp::Ordering::Greater
-        };
-    }
-    let wording = wording_cmp(left.wording, right.wording);
-    if wording != std::cmp::Ordering::Equal {
-        return wording;
-    }
-    if (right.support - left.support).abs() > f64::EPSILON {
-        return right.support.total_cmp(&left.support);
-    }
-    let wording = wording_cmp(left.wording, right.wording);
-    if wording != std::cmp::Ordering::Equal {
-        return wording;
-    }
-    if (right.recency - left.recency).abs() > RECENCY_TIE_BAND {
-        return right.recency.total_cmp(&left.recency);
-    }
-    if (right.memory.importance - left.memory.importance).abs() > f64::EPSILON {
-        return right.memory.importance.total_cmp(&left.memory.importance);
-    }
-    left.memory.id.cmp(&right.memory.id)
+    tier(right)
+        .cmp(&tier(left))
+        .then_with(|| bucket(right.score, SCORE_TIE_BAND).cmp(&bucket(left.score, SCORE_TIE_BAND)))
+        .then_with(|| (right.cosine > 0.0).cmp(&(left.cosine > 0.0)))
+        .then_with(|| {
+            bucket(right.cosine, MEANING_TIE_BAND).cmp(&bucket(left.cosine, MEANING_TIE_BAND))
+        })
+        .then_with(|| {
+            bucket(right.wording, WORDING_TIE_BAND).cmp(&bucket(left.wording, WORDING_TIE_BAND))
+        })
+        .then_with(|| {
+            bucket(right.support, f64::EPSILON * 1e6).cmp(&bucket(left.support, f64::EPSILON * 1e6))
+        })
+        .then_with(|| {
+            bucket(right.recency, RECENCY_TIE_BAND).cmp(&bucket(left.recency, RECENCY_TIE_BAND))
+        })
+        .then_with(|| {
+            bucket(right.memory.importance, 1e-9).cmp(&bucket(left.memory.importance, 1e-9))
+        })
+        .then_with(|| left.memory.id.cmp(&right.memory.id))
 }
 
 pub fn search_memories(
@@ -296,14 +325,9 @@ pub fn search_memories(
     }
     let limit = query.limit.clamp(1, 100);
     let candidates = candidates(db, &query)?;
-    let candidate_ids = candidates
-        .iter()
-        .map(|memory| memory.id.clone())
-        .collect::<Vec<_>>();
     let mut by_id: HashMap<String, Memory> = candidates
         .iter()
-        .cloned()
-        .map(|memory| (memory.id.clone(), memory))
+        .map(|memory| (memory.id.clone(), memory.clone()))
         .collect();
     let grams = gram_set(&normalized);
     let mut word_rows = fts_expression(&normalized)
@@ -405,6 +429,30 @@ pub fn search_memories(
             lists.push((rank(entries), 1.2));
         }
     }
+    // Semantic recall seeds the candidate set, not just reorders it. Without this a
+    // Russian question against an English memory returns nothing, because not a single
+    // lexical arm can produce the row.
+    if let (Some(vector), Some(model)) = (&query.query_vector, &query.embedding_model) {
+        let mut neighbours: Vec<(String, f32)> = vec![];
+        for (id, encoded) in db.all_vector_rows(model, query.ngram_scan_limit)? {
+            if let Some(candidate) = echoes_embed::decode_vector(&encoded) {
+                let similarity = echoes_embed::cosine_similarity(vector, &candidate);
+                if similarity as f64 >= query.min_similarity {
+                    neighbours.push((id, similarity));
+                }
+            }
+        }
+        neighbours.sort_by(|left, right| right.1.total_cmp(&left.1));
+        neighbours.truncate(query.limit * 5);
+        for (id, _) in neighbours {
+            if let std::collections::hash_map::Entry::Vacant(slot) = by_id.entry(id.clone()) {
+                if let Some(memory) = db.get_memory(&id)? {
+                    slot.insert(memory);
+                }
+            }
+        }
+    }
+    let candidate_ids = by_id.keys().cloned().collect::<Vec<_>>();
     let mut cosines: HashMap<String, f32> = HashMap::new();
     if let (Some(vector), Some(model)) = (&query.query_vector, &query.embedding_model) {
         for (id, encoded) in db.vector_rows(model, &candidate_ids)? {
