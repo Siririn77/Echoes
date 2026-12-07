@@ -33,6 +33,7 @@ const outPath = arg('out', path.join(HERE, 'results-lme-qa.json'));
 const concurrency = Number(arg('concurrency', 3));
 const dumpPath = arg('from', '');
 const dumpOut = arg('dump', '');
+const checkpoint = arg('checkpoint', '');
 const candidates = Number(arg('candidates', '10'));
 const useRerank = process.argv.includes('--rerank');
 
@@ -49,6 +50,8 @@ const { searchMemories } = await import(path.join(ROOT, 'lib/search.mjs'));
 const data = JSON.parse(fs.readFileSync(dataPath, 'utf8')).slice(offset, offset + limit);
 const db = await openDatabase(path.join(home, 'lme.db'));
 
+let fatal = null;
+
 async function chat(messages, { maxTokens = 200, temperature = 0 } = {}) {
   for (let attempt = 0; attempt < 3; attempt += 1) {
     const response = await fetch(`${base}/chat/completions`, {
@@ -60,6 +63,17 @@ async function chat(messages, { maxTokens = 200, temperature = 0 } = {}) {
     if (response.ok) {
       const payload = await response.json();
       return payload.choices?.[0]?.message?.content?.trim() || '';
+    }
+    // A quota or billing failure will not fix itself by retrying: stop the run
+    // instead of producing hundreds of empty answers that all judge as wrong.
+    if (response.status === 402) {
+      fatal = 'insufficient balance on the provider key';
+      return '';
+    }
+    const text = await response.text().catch(() => '');
+    if (response.status === 429 && /daily_limit_exceeded/.test(text)) {
+      fatal = 'daily spend limit reached on the provider key';
+      return '';
     }
     await new Promise((resolve) => setTimeout(resolve, 1500 * (attempt + 1)));
   }
@@ -147,9 +161,12 @@ await Promise.all(Array.from({ length: Math.max(1, concurrency) }, async () => {
   for (;;) {
     const index = cursor;
     cursor += 1;
-    if (index >= data.length) return;
+    if (index >= data.length || fatal) return;
     rows[index] = await answerOne(data[index]);
     finished += 1;
+    if (checkpoint) {
+      fs.appendFileSync(checkpoint, JSON.stringify(rows[index]) + '\n');
+    }
     if (finished % 10 === 0) {
       const correct = rows.filter((row) => row && row.correct).length;
       console.log(`${finished}/${data.length} correct=${correct} (${Math.round((Date.now() - started) / 1000)} s)`);
@@ -157,22 +174,23 @@ await Promise.all(Array.from({ length: Math.max(1, concurrency) }, async () => {
   }
 }));
 
+const answered = rows.filter(Boolean);
 const mean = (values) => (values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : 0);
 const byType = {};
-for (const type of [...new Set(rows.map((row) => row.type))].sort()) {
-  const subset = rows.filter((row) => row.type === type);
+for (const type of [...new Set(answered.map((row) => row.type))].sort()) {
+  const subset = answered.filter((row) => row.type === type);
   byType[type] = { n: subset.length, accuracy: mean(subset.map((row) => (row.correct ? 1 : 0))) };
 }
 
 const result = {
   dataset: 'xiaowu0162/longmemeval-cleaned:longmemeval_s_cleaned.json',
-  questions: rows.length,
+  questions: answered.length,
   topk: topK,
   answerModel: model,
   judgeModel,
-  accuracy: mean(rows.map((row) => (row.correct ? 1 : 0))),
+  accuracy: mean(answered.map((row) => (row.correct ? 1 : 0))),
   byType,
-  rows,
+  rows: answered,
 };
 if (dumpOut && dumpRows.length) {
   fs.mkdirSync(path.dirname(dumpOut), { recursive: true });
@@ -181,7 +199,8 @@ if (dumpOut && dumpRows.length) {
 fs.mkdirSync(path.dirname(outPath), { recursive: true });
 fs.writeFileSync(outPath, JSON.stringify(result, null, 2) + '\n');
 
-console.log(`\nLongMemEval QA, ${rows.length} questions, top-${topK}, answer=${model}, judge=${judgeModel}`);
+if (fatal) console.log(`\nrun aborted: ${fatal}`);
+console.log(`\nLongMemEval QA, ${answered.length} questions, top-${topK}, answer=${model}, judge=${judgeModel}`);
 console.log(`overall accuracy: ${(result.accuracy * 100).toFixed(1)}%`);
 for (const [type, value] of Object.entries(byType)) {
   console.log(`  ${type.padEnd(28)} n=${String(value.n).padStart(3)}  ${(value.accuracy * 100).toFixed(1)}%`);
