@@ -2,15 +2,15 @@ use echoes_domain::MemoryKind;
 use echoes_store::{AddMemory, Database};
 
 #[test]
-fn opens_legacy_database_and_migrates_to_v9() {
+fn opens_legacy_database_and_migrates_to_current() {
     let dir = tempfile::tempdir().unwrap();
     let target = dir.path().join("legacy.db");
     let source = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../echoes-cli/tests/fixtures/migration/v2-legacy.sqlite");
     std::fs::copy(source, &target).unwrap();
     let db = Database::open(&target).unwrap();
-    assert_eq!(db.schema_version().unwrap(), 9);
-    assert_eq!(db.user_version().unwrap(), 9);
+    assert_eq!(db.schema_version().unwrap(), 10);
+    assert_eq!(db.user_version().unwrap(), 10);
     assert_eq!(db.list_memories(true).unwrap().len(), 3);
     assert!(db.has_table("memories_fts").unwrap());
     assert!(db.has_table("memories_fts_tri").unwrap());

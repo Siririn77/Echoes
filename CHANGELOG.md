@@ -18,6 +18,14 @@
 
 ### Fixed
 
+- Ranking priors buried relevance: `score` was 0.50·relevance + 0.25·importance +
+  0.15·recency, and recency used `last_used_at`, which moves on every prompt injection.
+  Twelve pinned rows therefore outranked any memory that actually answered the question.
+  Weights are now 0.70/0.12/0.10/0.08 and recency reads `updated_at`. On the 20-query gold
+  set: gold@1 9 → 12, gold@5 18 → 19, MRR 0.620 → 0.750.
+- `token=`, `passwd=` and `pwd=` secrets were not redacted.
+- Two processes opening the same pre-v10 database at once raced on `ALTER TABLE` and one
+  died with `duplicate column name: tier`; losing that race is now tolerated.
 - `compare_match` was not a total order: banded float comparisons made `sort_by` panic
   (`user-provided comparison function does not correctly implement a total order`) on
   roughly half of the runs for some queries. Fields are quantised into buckets, so the

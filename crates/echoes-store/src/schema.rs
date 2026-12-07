@@ -102,9 +102,18 @@ pub fn apply_schema(conn: &Connection) -> Result<()> {
     let memory_columns = columns(conn, "memories")?;
     for (name, definition) in MEMORY_COLUMNS {
         if !memory_columns.iter().any(|column| column == name) {
-            conn.execute_batch(&format!(
+            // Two processes can open the same fresh copy at once (a hook and a backfill,
+            // say). Both read the old column list, one adds the column, the other used to
+            // die with "duplicate column name". Losing that race is not an error: the
+            // column exists either way.
+            if let Err(error) = conn.execute_batch(&format!(
                 "ALTER TABLE memories ADD COLUMN {name} {definition}"
-            ))?;
+            )) {
+                let duplicated = error.to_string().contains("duplicate column name");
+                if !duplicated {
+                    return Err(error.into());
+                }
+            }
         }
     }
     if memory_columns.iter().any(|column| column == "key") {

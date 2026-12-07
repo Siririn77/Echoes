@@ -20,7 +20,7 @@ fn secret_patterns() -> &'static [(Regex, &'static str)] {
         (Regex::new(r"(?i)(\b(?:aws_secret_access_key|secret_access_key)\s*[:=]\s*)[A-Za-z0-9/+=]{40}\b").unwrap(), "${1}[REDACTED]"),
         (Regex::new(r"(?i)(\bBearer\s+)[A-Za-z0-9._~+/=-]{8,}").unwrap(), "${1}[REDACTED]"),
         (Regex::new(r"(?i)(\b(?:postgres(?:ql)?|mysql|mariadb|mongodb(?:\+srv)?|redis|rediss|libsql|amqp|amqps)://[^:\s/@]+:)([^@\s/]+)(@)").unwrap(), "${1}[REDACTED]$3"),
-        (Regex::new(r"(?i)(\b(?:api[_-]?key|access[_-]?token|auth[_-]?token|client[_-]?secret|private[_-]?key|refresh[_-]?token|session[_-]?token|secret|password)\s*[:=]\s*)([^\s,;]+)").unwrap(), "${1}[REDACTED]"),
+        (Regex::new(r"(?i)(\b(?:api[_-]?key|access[_-]?token|auth[_-]?token|client[_-]?secret|private[_-]?key|refresh[_-]?token|session[_-]?token|secret|password|passwd|pwd|token)\s*[:=]\s*)([^\s,;]+)").unwrap(), "${1}[REDACTED]"),
     ])
 }
 fn shannon_entropy(value: &str) -> f64 {

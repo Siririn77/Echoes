@@ -293,9 +293,8 @@ fn bucket(value: f64, band: f64) -> i64 {
 }
 
 pub fn compare_match(left: &SearchMatch, right: &SearchMatch) -> std::cmp::Ordering {
-    tier(right)
-        .cmp(&tier(left))
-        .then_with(|| bucket(right.score, SCORE_TIE_BAND).cmp(&bucket(left.score, SCORE_TIE_BAND)))
+    bucket(right.score, SCORE_TIE_BAND).cmp(&bucket(left.score, SCORE_TIE_BAND))
+        .then_with(|| tier(right).cmp(&tier(left)))
         .then_with(|| (right.cosine > 0.0).cmp(&(left.cosine > 0.0)))
         .then_with(|| {
             bucket(right.cosine, MEANING_TIE_BAND).cmp(&bucket(left.cosine, MEANING_TIE_BAND))
@@ -491,15 +490,18 @@ pub fn search_memories(
         if memory.suspicious {
             continue;
         }
-        let last = memory
-            .last_used_at
-            .as_deref()
-            .or(Some(memory.created_at.as_str()));
+        // `last_used_at` moves every time a memory is injected into a prompt, so pinned
+        // rows looked permanently fresh. Freshness has to mean "the fact is recent",
+        // not "the row was read most recently".
+        let last = Some(memory.updated_at.as_str());
         let recency_score = recency(last, query.now_ms, query.half_life_days);
-        let score = 0.5 * relevance.clamp(0.0, 1.0)
-            + 0.25 * memory.importance.clamp(0.0, 1.0)
-            + 0.15 * recency_score
-            + 0.1 * (scope_priority(&memory.scope) as f64 / 3.0);
+        // Relevance has to outweigh the priors. With twelve pinned rows at importance
+        // 0.9 the old 0.5/0.25 split put every standing rule above a memory that
+        // actually answered the question.
+        let score = 0.70 * relevance.clamp(0.0, 1.0)
+            + 0.12 * memory.importance.clamp(0.0, 1.0)
+            + 0.10 * recency_score
+            + 0.08 * (scope_priority(&memory.scope) as f64 / 3.0);
         scored.push(Scored {
             has_path: has_path_re.is_match(&memory.body),
             identifier: identifier_hits.contains(&id),
@@ -528,22 +530,6 @@ pub fn search_memories(
         })
         .collect::<Vec<_>>();
     results.sort_by(compare_match);
-    if let Some((leader, _)) = cosines
-        .iter()
-        .max_by(|left, right| left.1.total_cmp(right.1))
-    {
-        if !results
-            .iter()
-            .take(limit)
-            .any(|entry| &entry.memory.id == leader)
-        {
-            if let Some(position) = results.iter().position(|entry| &entry.memory.id == leader) {
-                let entry = results.remove(position);
-                results.insert(limit.saturating_sub(1), entry);
-                results.sort_by(compare_match);
-            }
-        }
-    }
     results.truncate(limit);
     Ok(results)
 }
