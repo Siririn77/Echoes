@@ -21,6 +21,7 @@ import { loadConfig, writeConfig } from '../lib/config.mjs';
 import { MEMORY_MODES, modeStatus } from '../lib/mode.mjs';
 import { memoryHistory } from '../lib/history.mjs';
 import { readProjectMap, saveProjectMap, clearProjectMap } from '../lib/project-map.mjs';
+import { acceptEdge, countProposed, edgeCoverage, listEdges, rejectEdge } from '../lib/links.mjs';
 import { MEMORY_KINDS, MEMORY_STATUSES, LINK_RELATIONS } from '../lib/scope.mjs';
 import {
   workspaceIdentity,
@@ -270,6 +271,35 @@ async function memoryLink(args) {
   // Без причины связь ложится в очередь предложений: поиск её не увидит,
   // пока кто-то не подпишет, и ответ говорит об этом прямо.
   return { ...linked, origin: why.length >= 8 ? 'curated' : 'proposed' };
+}
+
+async function memoryLinks(args) {
+  const db = await database();
+  const origin = ['curated', 'proposed', 'rejected'].includes(args.origin) ? args.origin : 'curated';
+  const projectId = resolveContext(args).projectId;
+  const edges = await listEdges(db, { origin, limit: Number(args.limit) || 20 });
+  const coverage = await edgeCoverage(db, { projectId });
+  return { origin, count: edges.length, edges, coverage, proposed: await countProposed(db, { projectId }) };
+}
+
+async function memoryLinkAccept(args) {
+  if (!args.from_id || !args.to_id) throw new Error('from_id and to_id are required');
+  return acceptEdge(await database(), {
+    src: args.from_id,
+    dst: args.to_id,
+    relation: args.relation || 'relates_to',
+    by: currentIdentity().user || 'user',
+  });
+}
+
+async function memoryLinkReject(args) {
+  if (!args.from_id || !args.to_id) throw new Error('from_id and to_id are required');
+  return rejectEdge(await database(), {
+    src: args.from_id,
+    dst: args.to_id,
+    relation: args.relation || 'relates_to',
+    by: currentIdentity().user || 'user',
+  });
 }
 
 async function memoryStatsTool() {
@@ -567,6 +597,9 @@ const HANDLERS = {
   memory_expand: memoryExpand,
   memory_list: memoryList,
   memory_link: memoryLink,
+  memory_links: memoryLinks,
+  memory_link_accept: memoryLinkAccept,
+  memory_link_reject: memoryLinkReject,
   memory_stats: memoryStatsTool,
   memory_outcome: memoryOutcome,
   memory_profile: memoryProfile,
@@ -594,6 +627,9 @@ const ACTION_MAP = {
   expand: 'memory_expand',
   list: 'memory_list',
   link: 'memory_link',
+  links: 'memory_links',
+  link_accept: 'memory_link_accept',
+  link_reject: 'memory_link_reject',
   stats: 'memory_stats',
   outcome: 'memory_outcome',
   history: 'memory_history',
