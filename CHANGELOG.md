@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased — Rust rewrite
+## 0.26.0 — Rust rewrite
 
 ### Changed
 
