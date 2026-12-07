@@ -66,15 +66,7 @@ Think of Echoes as **a notebook with a librarian**.
 - **The memory tool is the notebook API.** The agent can add, search, update, link and delete entries through one `memory(action=...)` tool.
 - **The database is the notebook.** By default it is one SQLite file on your machine; you can point it at libSQL/Turso, PostgreSQL, MySQL or MariaDB.
 
-```mermaid
-flowchart LR
-  A[Agent session] -->|1. SessionStart| B[Echoes hook]
-  B -->|2. reads| C[(Memory database)]
-  C -->|3. injects compact context| A
-  A -->|4. saves or updates via memory tool| C
-  A -->|5. Stop| D[Echoes hook]
-  D -->|6. records success or failure| C
-```
+<img src="assets/architecture.svg" alt="A session end to end: the host calls the SessionStart hook, Echoes injects about a kilobyte of facts, the agent uses the memory tool while it works, the Stop hook records an outcome, and the next session starts from a smarter notebook" width="100%">
 
 In a session:
 
