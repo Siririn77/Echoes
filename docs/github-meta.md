@@ -44,7 +44,7 @@ knowledge-graph
 
 ## Social preview
 
-Загрузить `assets/banner.webp` (1280×640 или шире) в **Settings → Social preview**.
+Загрузить `assets/banner.webp` (2400×1000) в **Settings → Social preview**.
 Подпись под картинкой, если поле спросит описание:
 
 ```
