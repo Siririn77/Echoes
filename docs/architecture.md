@@ -18,7 +18,8 @@
   `query:`/`passage:`, base64 little-endian f32, чанкинг, backfill.
 - `echoes-context` — блоки `<memory_context>` для старта сессии и промпта, gist,
   экранирование, стабильный порядок блоков.
-- `echoes-hosts` — нормализация payload и конверты Kimi/Claude/Codex/Gemini/Cursor/OpenCode.
+- `echoes-hosts` — реестр хостов, нормализация payload, конверты Kimi/Claude/Codex/Gemini/
+  Cursor/OpenCode и генерация, слияние и удаление конфигов адаптеров.
 - `echoes-mcp` — newline-delimited JSON-RPC, единственный инструмент `memory`.
 - `echoes-cli` — бинари `echoes` и `memoryctl`, все подкоманды, MCP-транспорт, хуки,
   жизненный цикл сессии.
@@ -104,5 +105,5 @@ fail-open и всегда завершаются кодом 0. `SessionStart` о
   Не заявляйте их готовыми без тестов.
 - Бенчмарк — детерминированный лексический прогон `cargo run -p echoes-bench`;
   это регрессионный гейт, а не исследовательское измерение.
-- `echoes init` печатает конфигурацию хуков; автоматическая запись в конфиги чужих
-  хостов не реализована.
+- `echoes init --host codex` печатает MCP-фрагмент TOML, но не переписывает
+  `config.toml`; JSONC-конфиги (OpenCode) не изменяются, а отклоняются с ошибкой.

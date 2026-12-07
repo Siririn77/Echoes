@@ -12,7 +12,7 @@ Echoes is private memory for one person: a Kimi Code plugin and a standalone MCP
 - `crates/echoes-search/` — hybrid ranking: BM25, trigram/CJK, Dice fallback, identifiers, RRF, cosine arm; test: `cargo test -p echoes-search`
 - `crates/echoes-embed/` — FastEmbed `multilingual-e5-small`, E5 prefixes, base64 vectors, chunking, backfill, best-effort write embedding; test: `cargo test -p echoes-embed`
 - `crates/echoes-context/` — session-start and prompt context blocks, gist injection, escaping, stable block order; test: `cargo test -p echoes-context`
-- `crates/echoes-hosts/` — Kimi/Claude/Codex/Gemini/Cursor/OpenCode payload normalization and envelopes; test: `cargo test -p echoes-hosts`
+- `crates/echoes-hosts/` — host registry, payload normalization and envelopes for Kimi/Claude/Codex/Gemini/Cursor/OpenCode, plus config render/merge/write/uninstall under `adapters/`; test: `cargo test -p echoes-hosts`
 - `crates/echoes-mcp/` — newline-delimited JSON-RPC, one `memory` tool; exercised by `cargo test -p echoes-cli --test cli`
 - `crates/echoes-cli/` — `echoes` and `memoryctl` binaries, every subcommand, MCP transport, hooks, lifecycle; test: `cargo test -p echoes-cli --test cli`
 - `crates/echoes-bench/` — deterministic lexical benchmark: fixed multilingual corpus, recall@1/5 and MRR; run: `cargo run -p echoes-bench`
@@ -29,6 +29,7 @@ Echoes is private memory for one person: a Kimi Code plugin and a standalone MCP
 - `local:intfloat/multilingual-e5-small:v1` as the model id — 384 dimensions, multilingual, small enough to run on CPU.
 - Search is hybrid with RRF — FTS5/BM25 for precision, trigram and Dice for CJK and inflection, cosine as a tie-breaking signal.
 - Hooks fail open and record every injected block — a broken hook must never block the host.
+- Host adapters merge configs idempotently and uninstall only Echoes entries — re-running `init --write` must not duplicate hooks or touch another tool's settings.
 - Secrets are redacted and delimiters escaped before storage and injection — stored text cannot forge context tags.
 - Typed slots replace in place, one active value per `(scope, key)` — partial unique index in SQLite.
 - Consolidation skips opposite-polarity pairs — contradictions belong in review, not in the archive.

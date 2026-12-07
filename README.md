@@ -41,7 +41,7 @@ Kimi Code installs the plugin from `kimi.plugin.json`, which points at the `echo
 - `echoes mcp` is the MCP server (one `memory` tool).
 - `echoes hook session-start --host kimi` (and `user-prompt`, `stop`, `pre-compact`, `session-end`) are the hooks.
 
-For other hosts, `echoes init --host claude` (also `codex`, `gemini`, `cursor`, `opencode`) prints the hook commands and MCP entry to paste into that host's configuration.
+For other hosts, `echoes init --host claude --write` (also `codex`, `gemini`, `cursor`, `opencode`) creates or merges that host's configuration; without `--write` it prints the plan, and `--uninstall` removes only Echoes entries. `echoes hosts` shows every adapter, its config path and whether it is configured.
 
 ## Everyday use
 

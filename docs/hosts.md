@@ -1,8 +1,8 @@
 # Host adapters
 
 Echoes speaks each host's lifecycle protocol through one entry point:
-`echoes hook <event> --host <id>`. Kimi Code installs the plugin directly; the other
-hosts paste the printed hook commands into their configuration.
+`echoes hook <event> --host <id>`. Kimi Code installs the plugin directly; for the other
+hosts `echoes init` generates and merges their configuration files.
 
 | Host | Events | Context channel | Stop channel |
 | --- | --- | --- | --- |
@@ -16,14 +16,33 @@ hosts paste the printed hook commands into their configuration.
 ## Commands
 
 ```bash
-echoes hosts --json
-echoes init --host claude --json
-echoes init --host codex --json
+echoes hosts [--scope project|user] [--cwd PATH] [--json]
+echoes init --host claude [--scope project|user] [--cwd PATH] [--write|--uninstall] [--json]
 ```
 
-`echoes init` prints the hook commands and the MCP entry; it does not rewrite another
-host's configuration file. Paste the JSON into the host's settings, or use the host's
-own installer.
+`echoes hosts` reports where each host's configuration lives, whether it already
+mentions Echoes, and which host the current session runs from. `echoes init` prints the
+plan by default; `--write` merges it into the target files, `--uninstall` removes only
+Echoes entries. Merging is idempotent: a repeated `--write` replaces the Echoes hooks and
+leaves foreign keys, hooks and MCP servers untouched. Legacy Node hook commands
+(`node …/bin/hook.mjs`) are replaced on the first write. A JSONC or otherwise invalid
+file is refused instead of rewritten.
+
+### Files
+
+| Host | Project | User |
+| --- | --- | --- |
+| Claude Code | `.claude/settings.json`, `.mcp.json` | `~/.claude/settings.json`; register MCP with `claude mcp add echoes -- echoes mcp` |
+| Codex | `.codex/hooks.json` | `$CODEX_HOME/hooks.json` (or `~/.codex/hooks.json`) |
+| Gemini CLI | `.gemini/settings.json` | `~/.gemini/settings.json` |
+| Cursor | `.cursor/hooks.json`, `.cursor/mcp.json` | same under `~` |
+| OpenCode V2 | `.opencode/plugins/echoes.js`, `opencode.json` | `~/.config/opencode/…` |
+| Kimi Code | plugin manifest (`kimi.plugin.json`) | — |
+
+Kimi is installed as a plugin, so `echoes init --host kimi` refuses with an explanation.
+Codex MCP is a TOML snippet printed by `echoes init`: `config.toml` is not rewritten
+automatically. Cursor cannot inject context on prompt submission, so `beforeSubmitPrompt`
+is not registered, and OpenCode compaction/session-end are not wired.
 
 The MCP server is always the same: command `echoes`, args `["mcp"]`.
 
@@ -37,9 +56,9 @@ The MCP server is always the same: command `echoes`, args `["mcp"]`.
 - assistant text: `response_text`, `last_assistant_message`, `prompt_response`;
 - cwd: `cwd`, `working_directory`, `workspace_roots[0]`.
 
-Host detection order: explicit `--host`, payload markers, environment markers, then
-Kimi. Unknown fields are ignored, and an unparsable payload still produces a valid
-empty response.
+Host detection order: explicit `--host`, `ECHOES_HOST`, payload markers, environment
+markers, then Kimi. Unknown fields are ignored, and an unparsable payload still produces
+a valid empty response.
 
 ## Failure behavior
 

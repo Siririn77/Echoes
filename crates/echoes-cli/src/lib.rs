@@ -3,13 +3,17 @@ mod lifecycle;
 use echoes_context::{build_prompt_context, build_session_start_context};
 use echoes_domain::{Config, MemoryKind, load_config, project_identity};
 use echoes_embed::{Embedder, LocalEmbedder, backfill};
-use echoes_hosts::{Host, detect_host, hook_output, normalize_payload};
+use echoes_hosts::adapters::{
+    AdapterOptions, HostConfig, HostStatus, Scope, hosts_status, render, uninstall, write,
+};
+use echoes_hosts::{Host, detect_host, hook_command, hook_output, normalize_payload};
 use echoes_mcp::McpServer;
 use echoes_search::{SearchQuery, search_memories};
 use echoes_store::{AddMemory, Database};
 use serde_json::{Value, json};
 use std::collections::HashMap;
 use std::io::{BufRead, Write};
+use std::path::PathBuf;
 
 #[derive(Debug, Default)]
 struct Args {
@@ -65,6 +69,78 @@ fn config() -> Config {
 fn current_project() -> (Option<String>, String) {
     let project = project_identity(&std::env::current_dir().unwrap_or_default());
     (Some(project.project_id), project.name)
+}
+fn adapter_options(args: &Args) -> Result<AdapterOptions, String> {
+    let scope_value = args.flag("scope").unwrap_or("project");
+    let scope = Scope::parse(scope_value)
+        .ok_or_else(|| format!("scope must be project or user, got \"{scope_value}\""))?;
+    let cwd = match args.flag("cwd") {
+        Some(path) => PathBuf::from(path),
+        None => std::env::current_dir().map_err(|error| error.to_string())?,
+    };
+    let home = dirs::home_dir().ok_or("cannot resolve the home directory")?;
+    Ok(AdapterOptions {
+        scope,
+        cwd,
+        home,
+        codex_home: std::env::var_os("CODEX_HOME").map(PathBuf::from),
+    })
+}
+fn format_hosts(scope: Scope, hosts: &[HostStatus]) -> String {
+    let mut lines = vec![format!(
+        "{:<11} {:<9} {:<11} path ({})",
+        "host",
+        "detected",
+        "configured",
+        scope.as_str()
+    )];
+    for host in hosts {
+        let detected = if host.detected { "yes" } else { "-" };
+        let configured = if host.id == "kimi" {
+            "plugin"
+        } else if host.configured {
+            "yes"
+        } else {
+            "no"
+        };
+        let path = host
+            .config_path
+            .as_ref()
+            .map_or_else(|| "-".into(), |path| path.display().to_string());
+        lines.push(format!(
+            "{} {:<10} {:<9} {:<11} {}",
+            if host.detected { '*' } else { ' ' },
+            host.id,
+            detected,
+            configured,
+            path
+        ));
+    }
+    lines.push(String::new());
+    lines.push("* current session host".into());
+    lines.join("\n")
+}
+fn host_plan_text(config: &HostConfig) -> String {
+    let mut lines = vec![format!(
+        "{} ({})",
+        config.host.as_str(),
+        config.scope.as_str()
+    )];
+    for file in &config.files {
+        lines.push(format!("{}: {}", file.label, file.path.display()));
+        if let Some(data) = &file.data {
+            lines.push(serde_json::to_string_pretty(data).unwrap_or_default());
+        }
+    }
+    if let Some(toml) = &config.mcp_toml {
+        lines.push(String::new());
+        lines.push(toml.trim_end().into());
+    }
+    if !config.notes.is_empty() {
+        lines.push(String::new());
+        lines.extend(config.notes.iter().cloned());
+    }
+    lines.join("\n")
 }
 fn output_json(value: &impl serde::Serialize) -> Result<String, String> {
     serde_json::to_string_pretty(value).map_err(|error| error.to_string())
@@ -298,7 +374,7 @@ fn run_mcp() -> Result<String, String> {
     Ok(String::new())
 }
 fn help() -> String {
-    ["echoes — private memory for one user","","USAGE","  echoes <command> [options] [--json]","","COMMANDS","  add, edit, delete, list, get, search","  context, profile, handoff, map, outcome","  stats, storage, doctor, efficiency, export, import, episode","  embed, backup, maintain, vacuum, history, log","  scan, project, links, conflicts, episodes, distilled, injections, consolidate","  setup, mode, hosts, init, mcp, hook, help","","EMBEDDINGS","  Local multilingual-e5-small; run `echoes embed --download` once, then backfill with `echoes embed`."].join("\n")
+    ["echoes — private memory for one user","","USAGE","  echoes <command> [options] [--json]","","COMMANDS","  add, edit, delete, list, get, search","  context, profile, handoff, map, outcome","  stats, storage, doctor, efficiency, export, import, episode","  embed, backup, maintain, vacuum, history, log","  scan, project, links, conflicts, episodes, distilled, injections, consolidate","  setup, mode, hosts, init, mcp, hook, help","","HOSTS","  hosts [--scope project|user] [--cwd PATH] [--json]","  init --host claude|codex|gemini|cursor|opencode","       [--scope project|user] [--cwd PATH] [--write|--uninstall] [--json]","","EMBEDDINGS","  Local multilingual-e5-small; run `echoes embed --download` once, then backfill with `echoes embed`."].join("\n")
 }
 pub fn run(argv: Vec<String>) -> Result<String, String> {
     let command = argv.first().map(String::as_str).unwrap_or("help");
@@ -565,18 +641,91 @@ pub fn run(argv: Vec<String>) -> Result<String, String> {
                 &json!({"projectId":project.project_id,"name":project.name,"root":project.root,"scope":project.scope}),
             )
         }
-        "hosts" => output_json(
-            &["kimi", "claude", "codex", "gemini", "cursor", "opencode"]
-                .iter()
-                .map(|host| json!({"id":host,"maxContextChars":if *host=="kimi"{12000}else{10000}}))
-                .collect::<Vec<_>>(),
-        ),
+        "hosts" => {
+            let options = adapter_options(&args)?;
+            let hosts = hosts_status(&options);
+            if args.json {
+                output_json(&json!({"scope":options.scope.as_str(),"hosts":hosts}))
+            } else {
+                Ok(format_hosts(options.scope, &hosts))
+            }
+        }
         "init" => {
-            let host = args.flag("host").unwrap_or("kimi");
-            let hooks=["session-start","user-prompt","stop","pre-compact","session-end"].iter().map(|event|json!({"event":event,"command":format!("echoes hook {event} --host {host}")})).collect::<Vec<_>>();
-            let value =
-                json!({"host":host,"hooks":hooks,"mcp":{"command":"echoes","args":["mcp"]}});
-            output_json(&value)
+            let host_id = args
+                .flag("host")
+                .filter(|value| *value != "true")
+                .ok_or("echoes init requires --host claude|codex|gemini|cursor|opencode")?;
+            let host = Host::parse(host_id).ok_or_else(|| {
+                format!(
+                    "unknown host \"{host_id}\" (expected claude, codex, gemini, cursor or opencode)"
+                )
+            })?;
+            if args.has("write") && args.has("uninstall") {
+                return Err("--write and --uninstall are mutually exclusive".into());
+            }
+            let options = adapter_options(&args)?;
+            let config = render(host, &options).map_err(|error| error.to_string())?;
+            if args.has("uninstall") {
+                let report = uninstall(&config).map_err(|error| error.to_string())?;
+                if args.json {
+                    output_json(&json!({
+                        "host":host.as_str(),
+                        "scope":options.scope.as_str(),
+                        "removed":report.removed,
+                        "skipped":report.skipped
+                    }))
+                } else {
+                    let mut lines = vec![format!(
+                        "removed from {} ({})",
+                        host.as_str(),
+                        options.scope.as_str()
+                    )];
+                    lines.extend(
+                        report
+                            .removed
+                            .iter()
+                            .map(|path| format!("removed: {}", path.display())),
+                    );
+                    lines.extend(
+                        report
+                            .skipped
+                            .iter()
+                            .map(|path| format!("skipped: {}", path.display())),
+                    );
+                    Ok(lines.join("\n"))
+                }
+            } else if args.has("write") {
+                let report = write(&config).map_err(|error| error.to_string())?;
+                if args.json {
+                    output_json(&json!({
+                        "host":host.as_str(),
+                        "scope":options.scope.as_str(),
+                        "written":report.written,
+                        "notes":report.notes
+                    }))
+                } else {
+                    let mut lines = vec![format!("{} ({})", host.as_str(), options.scope.as_str())];
+                    lines.extend(
+                        report
+                            .written
+                            .iter()
+                            .map(|path| format!("written: {}", path.display())),
+                    );
+                    lines.extend(report.notes);
+                    Ok(lines.join("\n"))
+                }
+            } else if args.json {
+                output_json(&json!({
+                    "host":host.as_str(),
+                    "scope":options.scope.as_str(),
+                    "files":config.files,
+                    "notes":config.notes,
+                    "mcpToml":config.mcp_toml,
+                    "hookCommand":hook_command(host, "session-start")
+                }))
+            } else {
+                Ok(host_plan_text(&config))
+            }
         }
         "maintain" => {
             let db = db()?;

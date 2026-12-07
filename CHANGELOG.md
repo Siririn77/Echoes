@@ -19,6 +19,11 @@
 
 ### Added
 
+- `echoes init --host claude|codex|gemini|cursor|opencode [--write|--uninstall]` installs
+  and removes lifecycle adapters: it renders each host's hooks and MCP entry, merges them
+  into the existing config without touching foreign entries, replaces legacy Node hooks,
+  and uninstalls only Echoes entries. `echoes hosts` lists every adapter, its config path
+  and whether it is configured.
 - `cargo run -p echoes-bench` — deterministic multilingual lexical benchmark with
   recall@1, recall@5 and MRR.
 - Links, episodes, injections, consolidation, expiry, backup and pruning are implemented

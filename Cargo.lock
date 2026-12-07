@@ -664,6 +664,7 @@ name = "echoes-cli"
 version = "0.25.0"
 dependencies = [
  "assert_cmd",
+ "dirs",
  "echoes-context",
  "echoes-domain",
  "echoes-embed",
@@ -727,6 +728,7 @@ version = "0.25.0"
 dependencies = [
  "serde",
  "serde_json",
+ "tempfile",
 ]
 
 [[package]]
