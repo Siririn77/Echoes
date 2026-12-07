@@ -29,11 +29,12 @@ Echoes is private memory for one person: a Kimi Code plugin and a standalone MCP
 - `local:intfloat/multilingual-e5-small:v1` as the model id — 384 dimensions, multilingual, small enough to run on CPU.
 - Search is hybrid with RRF — FTS5/BM25 for precision, trigram and Dice for CJK and inflection, cosine as a tie-breaking signal.
 - Hooks fail open and record every injected block — a broken hook must never block the host.
+- Sovereign mode re-injects a standing memory block on every user prompt — memory must not depend on the agent remembering to call a tool; the block serves the function of AGENTS.md and is not duplicated into it.
 - Host adapters merge configs idempotently and uninstall only Echoes entries — re-running `init --write` must not duplicate hooks or touch another tool's settings.
 - Secrets are redacted and delimiters escaped before storage and injection — stored text cannot forge context tags.
 - Typed slots replace in place, one active value per `(scope, key)` — partial unique index in SQLite.
 - Consolidation skips opposite-polarity pairs — contradictions belong in review, not in the archive.
-- Remote database adapters (libSQL/PostgreSQL/MySQL/MariaDB) are not implemented — do not advertise them until they have tests.
+- SQLite is the only implemented backend; PostgreSQL is the planned next adapter and is not implemented yet — do not advertise Postgres until it has tests. libSQL, MySQL and MariaDB are out of scope.
 - Rejected: Node runtime — cannot guarantee a toolchain on the user's machine.
 - Benchmark corpus is inline and tiny — a regression gate, not a research measurement.
 - Rejected: remote embedding APIs — the user asked for local embeddings.

@@ -1,7 +1,7 @@
 {
   "$schema": "https://statics.kimi.ai/catalog/schemas/kimi.plugin.schema.json",
   "name": "echoes",
-  "version": "0.26.0",
+  "version": "0.27.0",
   "description": "Private, single-user memory for coding agents. Rust, SQLite and local embeddings.",
   "keywords": [
     "echoes",
@@ -58,7 +58,7 @@
   "interface": {
     "displayName": "Echoes",
     "shortDescription": "Private memory for one user, fully local",
-    "longDescription": "Echoes (E.C.H.O.E.S. — Every Chapter Holds Our Evolving Story) is a private, single-user memory for coding agents, rewritten in Rust. Memories live in one local SQLite file; there is no team workspace, no shared tenant and no account. Semantic search runs entirely on-device with the multilingual-e5-small ONNX model, downloaded once with `echoes embed --download`; when the model is absent or offline the search degrades to lexical FTS5, Russian stemming and CJK character grams. Durable preferences, decisions and project facts are injected at session start, secondary memories are listed by ID, and the agent can add, edit, expand or delete entries through the single `memory` MCP tool. Outcome feedback lets the agent learn from mistakes; a personality snapshot records who the user is and is injected every session. A project handoff keeps the next session oriented, contradiction review catches stale rules, and a compact project map is refreshed when code changes. Audit history, `echoes doctor` and event pruning keep the store healthy. Works with Kimi Code and any MCP-capable agent; lifecycle hook configs for Claude Code, Codex, Gemini CLI, Cursor and OpenCode V2 are installed, merged and removed with `echoes init --host <id> --write|--uninstall`.",
+    "longDescription": "Echoes (E.C.H.O.E.S. — Every Chapter Holds Our Evolving Story) is a private, single-user memory for coding agents, rewritten in Rust. Memories live in one local SQLite file; there is no team workspace, no shared tenant and no account. Semantic search runs entirely on-device with the multilingual-e5-small ONNX model, downloaded once with `echoes embed --download`; when the model is absent or offline the search degrades to lexical FTS5, Russian stemming and CJK character grams. Durable preferences, decisions and project facts are injected at session start and re-sent as a standing layer on every prompt, so the agent always sees the gists without calling a tool, while secondary memories are listed by ID, and the agent can add, edit, expand or delete entries through the single `memory` MCP tool. Outcome feedback lets the agent learn from mistakes; a personality snapshot records who the user is and is injected every session. A project handoff keeps the next session oriented, contradiction review catches stale rules, and a compact project map is refreshed when code changes. Audit history, `echoes doctor` and event pruning keep the store healthy. Works with Kimi Code and any MCP-capable agent; lifecycle hook configs for Claude Code, Codex, Gemini CLI, Cursor and OpenCode V2 are installed, merged and removed with `echoes init --host <id> --write|--uninstall`.",
     "category": "PRODUCTIVITY",
     "defaultLocale": "en-US",
     "locales": "./locales/",

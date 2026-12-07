@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.27.0 — Standing memory
+
+### Added
+
+- **Standing memory layer.** In `sovereign` mode the `UserPromptSubmit` hook re-sends the
+  pinned rules, the project map and the handoff on every prompt (`purpose="standing"`),
+  followed by relevant hits, so memory survives compaction and never depends on the agent
+  choosing to search; the block serves the function of AGENTS.md. `promptStanding: false`
+  turns it off.
+
+### Changed
+
+- Banner and social preview redrawn; the advertised backends are now SQLite (implemented)
+  and PostgreSQL (planned), with libSQL, MySQL and MariaDB out of scope.
+
 ## 0.26.0 — Rust rewrite
 
 ### Changed
@@ -14,8 +29,8 @@
   stores 384-dimensional vectors in SQLite and adds a cosine arm to hybrid search.
   MCP writes embed when the model is cached; CLI writes stay fast and are backfilled by
   `echoes embed`. Without the model search degrades to FTS5, stemming and CJK grams.
-- **SQLite is the only storage backend.** libSQL, PostgreSQL, MySQL and MariaDB adapters
-  are not implemented in this port.
+- **SQLite is the only implemented storage backend.** PostgreSQL is the planned next
+  adapter and is not written yet; libSQL, MySQL and MariaDB are out of scope for this port.
 
 ### Added
 

@@ -293,9 +293,13 @@ fn memory_ids_in(text: &str) -> Vec<String> {
     ids
 }
 fn session_start(args: &Args) -> Result<String, String> {
-    session_start_with(args, None)
+    session_start_with(args, None, None)
 }
-fn session_start_with(args: &Args, cwd: Option<&str>) -> Result<String, String> {
+fn session_start_with(
+    args: &Args,
+    cwd: Option<&str>,
+    session: Option<&str>,
+) -> Result<String, String> {
     let (project, project_name) = if let Some(project) = args.flag("project") {
         (Some(project.into()), None)
     } else {
@@ -306,24 +310,40 @@ fn session_start_with(args: &Args, cwd: Option<&str>) -> Result<String, String> 
         (Some(identity.project_id), Some(identity.name))
     };
     let db = db()?;
+    let session = args.flag("session").or(session);
     let text = build_session_start_context(
         &db,
         project.as_deref(),
         project_name.as_deref(),
-        args.flag("session"),
+        session,
         &config(),
         false,
     )
     .map_err(|error| error.to_string())?;
-    record_context(&db, args.flag("session"), "session-start", &text)?;
+    record_context(&db, session, "session-start", &text)?;
     Ok(text)
 }
-fn prompt_context(prompt: &str) -> Result<String, String> {
-    let (project, _) = current_project();
+fn prompt_context(
+    prompt: &str,
+    session: Option<&str>,
+    cwd: Option<&str>,
+) -> Result<String, String> {
+    let path = cwd
+        .filter(|value| !value.is_empty())
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(|| std::env::current_dir().unwrap_or_default());
+    let identity = project_identity(&path);
     let db = db()?;
-    let text = build_prompt_context(&db, project.as_deref(), None, prompt, &config())
-        .map_err(|error| error.to_string())?;
-    record_context(&db, None, "prompt", &text)?;
+    let text = build_prompt_context(
+        &db,
+        Some(&identity.project_id),
+        Some(&identity.name),
+        session,
+        prompt,
+        &config(),
+    )
+    .map_err(|error| error.to_string())?;
+    record_context(&db, session, "prompt", &text)?;
     Ok(text)
 }
 fn run_hook(event: &str, args: &Args) -> Result<String, String> {
@@ -343,11 +363,15 @@ fn run_hook(event: &str, args: &Args) -> Result<String, String> {
         "session-start" => session_start_with(
             args,
             (!normalized.cwd.is_empty()).then_some(normalized.cwd.as_str()),
+            normalized.session_id.as_deref(),
         )
         .unwrap_or_default(),
-        "user-prompt" if normalized.prompt.trim().len() >= 8 => {
-            prompt_context(&normalized.prompt).unwrap_or_default()
-        }
+        "user-prompt" => prompt_context(
+            &normalized.prompt,
+            normalized.session_id.as_deref(),
+            Some(normalized.cwd.as_str()),
+        )
+        .unwrap_or_default(),
         "stop" => db()
             .map(|db| lifecycle::run_stop(&db, &cfg, &normalized))
             .unwrap_or_default(),

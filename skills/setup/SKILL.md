@@ -25,7 +25,7 @@ If the user asks where memory is stored, answer concretely:
 - Override the file with `ECHOES_SQLITE_FILE` and the home directory with `ECHOES_HOME`.
 - No daemon, no network call, no background sync.
 
-Do not ask a workspace question and do not offer libSQL, PostgreSQL, MySQL or MariaDB: those adapters are not implemented in the Rust port yet. Say so plainly instead of pretending.
+Do not ask a workspace question. SQLite is the only implemented backend; PostgreSQL is planned but not available yet, and libSQL, MySQL and MariaDB are out of scope. Do not offer any of them as available choices; say so plainly instead of pretending.
 
 ## Embeddings
 

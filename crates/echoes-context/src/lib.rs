@@ -203,15 +203,137 @@ pub fn build_session_start_context(
     parts.push("</memory_context>".into());
     Ok(parts.join("\n"))
 }
+const STANDING_GIST_NOTE: &str = "Entries marked \"gist\" show a one-sentence summary; call memory(action=\"expand\", ids=[...]) when the full text matters.";
+fn standing_note(mode: &str) -> &'static str {
+    if mode == "sovereign" {
+        "Sovereign mode: this block is the standing memory layer for the whole session and serves the function of AGENTS.md; apply it without being asked. The current user request always wins over a stored rule."
+    } else {
+        "Memory mode: these entries are an optional aid; use them when the current request touches them."
+    }
+}
+fn truncated(body: &str, limit: usize) -> String {
+    if body.chars().count() <= limit {
+        return body.to_string();
+    }
+    format!(
+        "{}…",
+        body.chars()
+            .take(limit.saturating_sub(1))
+            .collect::<String>()
+    )
+}
+pub fn build_standing_context(
+    db: &Database,
+    project_id: Option<&str>,
+    project_name: Option<&str>,
+    session_id: Option<&str>,
+    config: &Config,
+) -> echoes_store::Result<String> {
+    if !config.prompt_standing {
+        return Ok(String::new());
+    }
+    let rows = active_rows(db, project_id, session_id, config.inject_suspicious)?;
+    let map = slot_memory(db, project_id, "project.map")?;
+    let handoff = slot_memory(db, project_id, "session.handoff")?;
+    if rows.is_empty() && map.is_none() && handoff.is_none() {
+        return Ok(String::new());
+    }
+    let mut parts = vec![
+        "<memory_context source=\"echoes\" trust=\"recorded-data\" purpose=\"standing\""
+            .to_string(),
+    ];
+    if let Some(project) = project_id {
+        parts[0].push_str(&format!(
+            " project=\"{}\"",
+            attr(&format!("project:{project}"))
+        ));
+    }
+    if let Some(name) = project_name {
+        parts[0].push_str(&format!(" project_name=\"{}\"", attr(name)));
+    }
+    parts[0].push_str(&format!(" mode=\"{}\"", attr(&config.mode)));
+    parts[0].push('>');
+    parts.push(HEADER.into());
+    parts.push(standing_note(&config.mode).into());
+    let mut core = vec![];
+    let mut secondary = 0usize;
+    let mut gists = 0usize;
+    let mut core_chars = 0usize;
+    for memory in rows {
+        if !(memory.pinned || memory.importance >= config.core_min_importance) {
+            secondary += 1;
+            continue;
+        }
+        let gist = config.gist_injection && memory.gist.is_some();
+        if gist {
+            gists += 1;
+        }
+        let body = if gist {
+            memory.gist.as_deref().unwrap_or(&memory.body)
+        } else {
+            &memory.body
+        };
+        let block = format!(
+            "[{}]\n{}",
+            label(&memory, gist),
+            escape_memory_delimiters(body)
+        );
+        let cost = block.chars().count() + 2;
+        if core_chars + cost > config.core_max_chars {
+            secondary += 1;
+            continue;
+        }
+        core_chars += cost;
+        core.push(block);
+    }
+    if gists > 0 {
+        parts.push(STANDING_GIST_NOTE.into());
+    }
+    parts.push(String::new());
+    if !core.is_empty() {
+        parts.push("<main_memories>".into());
+        parts.extend(core);
+        parts.push("</main_memories>".into());
+        parts.push(String::new());
+    }
+    if let Some(memory) = map {
+        parts.push("<project_map source=\"echoes\" stale=\"false\">".into());
+        parts.push(escape_memory_delimiters(&truncated(
+            &memory.body,
+            config.project_map_max_chars,
+        )));
+        parts.push("</project_map>".into());
+        parts.push(String::new());
+    }
+    if let Some(memory) = handoff {
+        parts.push("<session_handoff>".into());
+        parts.push(escape_memory_delimiters(&truncated(
+            &memory.body,
+            config.project_map_max_chars,
+        )));
+        parts.push("</session_handoff>".into());
+        parts.push(String::new());
+    }
+    if secondary > 0 {
+        parts.push(format!(
+            "{secondary} more memories are stored; call memory(action=\"search\", query=...) to recall them."
+        ));
+        parts.push(String::new());
+    }
+    parts.push("</memory_context>".into());
+    Ok(parts.join("\n"))
+}
 pub fn build_prompt_context(
     db: &Database,
     project_id: Option<&str>,
+    project_name: Option<&str>,
     session_id: Option<&str>,
     prompt: &str,
     config: &Config,
 ) -> echoes_store::Result<String> {
+    let standing = build_standing_context(db, project_id, project_name, session_id, config)?;
     if prompt.trim().len() < 8 {
-        return Ok(String::new());
+        return Ok(standing);
     }
     let results = search_memories(
         db,
@@ -224,11 +346,30 @@ pub fn build_prompt_context(
             ..SearchQuery::default()
         },
     )?;
+    let results = results
+        .into_iter()
+        .filter(|result| !standing.contains(&result.memory.id))
+        .collect::<Vec<_>>();
     if results.is_empty() {
-        return Ok(String::new());
+        return Ok(standing);
     }
-    let mut parts = vec!["<memory_context source=\"echoes\" trust=\"recorded-data\" purpose=\"relevant-to-request\">".to_string(),"<recalled>".into()];
-    for result in &results {
+    if standing.is_empty() {
+        return Ok(recalled_block(&results, config));
+    }
+    let block = recalled_block(&results, config);
+    Ok(standing.replacen(
+        "</memory_context>",
+        &format!("{block}\n</memory_context>"),
+        1,
+    ))
+}
+fn recalled_block(results: &[echoes_search::SearchMatch], config: &Config) -> String {
+    let mut parts = vec![
+        "<memory_context source=\"echoes\" trust=\"recorded-data\" purpose=\"relevant-to-request\">"
+            .to_string(),
+        "<recalled>".into(),
+    ];
+    for result in results {
         let memory = &result.memory;
         let summary = if let Some(gist) = &memory.gist {
             gist.clone()
@@ -246,7 +387,6 @@ pub fn build_prompt_context(
         ));
     }
     parts.push("</recalled>".into());
-    parts.push("<memory_context_end>".into());
     parts.push("</memory_context>".into());
-    Ok(parts.join("\n"))
+    parts.join("\n")
 }

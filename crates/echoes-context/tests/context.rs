@@ -64,22 +64,62 @@ fn session_start_has_stable_tag_order_and_escapes_stored_markup() {
 }
 
 #[test]
-fn prompt_context_returns_compact_hits_and_empty_for_blank() {
+fn every_prompt_carries_the_standing_memory_layer() {
     let db = seeded();
     let text = build_prompt_context(
         &db,
         Some("demo"),
+        Some("Demo"),
+        Some("s1"),
+        "ok",
+        &Config::default(),
+    )
+    .unwrap();
+    assert!(text.starts_with(
+        "<memory_context source=\"echoes\" trust=\"recorded-data\" purpose=\"standing\""
+    ));
+    assert!(text.contains("Sovereign mode"));
+    assert!(text.contains("serves the function of AGENTS.md"));
+    assert!(text.contains("always run tests"));
+    assert!(text.contains("<project_map"));
+    assert!(text.ends_with("</memory_context>"));
+}
+
+#[test]
+fn prompt_context_merges_hits_and_does_not_repeat_standing_entries() {
+    let db = seeded();
+    let text = build_prompt_context(
+        &db,
+        Some("demo"),
+        Some("Demo"),
         Some("s1"),
         "docker deploy",
         &Config::default(),
     )
     .unwrap();
-    assert!(text.starts_with(
-        "<memory_context source=\"echoes\" trust=\"recorded-data\" purpose=\"relevant-to-request\">"
-    ));
+    assert!(text.contains("purpose=\"standing\""));
     assert!(text.contains("Deployment uses Docker"));
+    let hits = build_prompt_context(
+        &db,
+        Some("demo"),
+        Some("Demo"),
+        Some("s1"),
+        "always run tests",
+        &Config::default(),
+    )
+    .unwrap();
+    assert_eq!(hits.matches("always run tests").count(), 1);
+}
+
+#[test]
+fn standing_layer_can_be_disabled() {
+    let db = seeded();
+    let config = Config {
+        prompt_standing: false,
+        ..Config::default()
+    };
     assert!(
-        build_prompt_context(&db, Some("demo"), Some("s1"), "  ", &Config::default())
+        build_prompt_context(&db, Some("demo"), Some("Demo"), Some("s1"), "  ", &config)
             .unwrap()
             .is_empty()
     );
