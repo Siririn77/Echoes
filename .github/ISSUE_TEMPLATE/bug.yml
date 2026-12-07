@@ -1,0 +1,29 @@
+name: Bug report
+description: Something behaves differently from what the docs say
+labels: [bug]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Output of `echoes --version` or the commit hash
+    validations:
+      required: true
+  - type: input
+    id: host
+    attributes:
+      label: Host
+      placeholder: Claude Code 2.x / Codex / Cursor / Hermes / plain MCP
+  - type: textarea
+    id: command
+    attributes:
+      label: Command and what happened
+      description: The exact command, the observed output, and what you expected instead
+    validations:
+      required: true
+  - type: textarea
+    id: doctor
+    attributes:
+      label: "`echoes doctor --json`"
+      description: Paste the output; redact paths you consider private
+      render: json

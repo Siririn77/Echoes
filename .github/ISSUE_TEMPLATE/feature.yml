@@ -1,0 +1,16 @@
+name: Feature or measurement
+description: A capability, or a number you want to see proved
+labels: [enhancement]
+body:
+  - type: textarea
+    id: claim
+    attributes:
+      label: What should change
+      description: One paragraph, no sales pitch
+    validations:
+      required: true
+  - type: textarea
+    id: measure
+    attributes:
+      label: How we would know it worked
+      description: The corpus, the metric, the baseline it beats — or say that it cannot be measured yet
