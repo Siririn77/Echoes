@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.27.2 — Compact standing map
+
+### Added
+
+- The standing block carries only the head of the project map (`standingMapChars`,
+  1200) with `truncated="true"` and `<project_map_hint>`, instead of the full map on
+  every prompt. A `<project_map_unread>` nudge asks for `memory(action="map_get")`
+  until the full map is read in the session or the map is updated after the last read.
+- `map_read` audit entries are written by `SessionStart`, `memory(action="map_get")`
+  and `echoes map`.
+
+### Fixed
+
+- `SessionStart` writes `active-project.json`; MCP operations without an explicit
+  project id no longer resolve a stale project.
+
 ## 0.27.1 — MCP handshake fix
 
 ### Fixed
