@@ -5,10 +5,12 @@ import { tempDir } from '../../scripts/test-helpers.mjs';
 process.env.KIMI_CODE_HOME = tempDir();
 
 const { openDatabase } = await import('../../lib/db.mjs');
-const { addMemory, linkMemories } = await import('../../lib/store.mjs');
+const { addMemory } = await import('../../lib/store.mjs');
+const { curateEdge, proposeEdge, rejectEdge } = await import('../../lib/links.mjs');
 const { searchMemories, fuseRanks } = await import('../../lib/search.mjs');
 const { expandByGraph } = await import('../../lib/graph-search.mjs');
 const { rerankHits, diversify } = await import('../../lib/rerank.mjs');
+const { acceptEdge, edgeCoverage } = await import('../../lib/links.mjs');
 
 const db = await openDatabase();
 const projectId = 'graphtest001';
@@ -22,8 +24,8 @@ test('expands two hops and stops at the limit', async () => {
   const a = await seed('Alpha node.');
   const b = await seed('Beta node.');
   const c = await seed('Gamma node.');
-  await linkMemories(db, a.id, b.id, 'relates_to');
-  await linkMemories(db, b.id, c.id, 'relates_to');
+  await curateEdge(db, { src: a.id, dst: b.id, note: 'both describe the alpha rollout' });
+  await curateEdge(db, { src: b.id, dst: c.id, note: 'gamma follows from beta in the same plan' });
 
   const oneHop = await expandByGraph(db, { seeds: [a.id], depth: 1 });
   assert.deepEqual(oneHop.map((entry) => entry.id), [b.id]);
@@ -38,6 +40,39 @@ test('expands two hops and stops at the limit', async () => {
   assert.equal(capped.length, 1);
 });
 
+test('a proposed edge is not traversed until someone signs it', async () => {
+  const left = await seed('Quarterly planning starts with the roadmap review.');
+  const right = await seed('The roadmap review happens on the first Monday.');
+  await proposeEdge(db, { src: left.id, dst: right.id, note: 'both mention the roadmap review', by: 'agent' });
+
+  const before = await expandByGraph(db, { seeds: [left.id], depth: 1 });
+  assert.deepEqual(before.map((entry) => entry.id), [], 'a proposal is invisible to traversal');
+
+  await acceptEdge(db, { src: left.id, dst: right.id });
+  const after = await expandByGraph(db, { seeds: [left.id], depth: 1 });
+  assert.deepEqual(after.map((entry) => entry.id), [right.id]);
+
+  await rejectEdge(db, { src: left.id, dst: right.id });
+  const rejected = await expandByGraph(db, { seeds: [left.id], depth: 1 });
+  assert.deepEqual(rejected.map((entry) => entry.id), [], 'a rejected edge leaves the graph');
+});
+
+test('a curated edge needs a reason', async () => {
+  const left = await seed('First note about the deploy pipeline.');
+  const right = await seed('Second note about the deploy pipeline.');
+  await assert.rejects(
+    () => curateEdge(db, { src: left.id, dst: right.id, note: 'because' }),
+    /requires a note/,
+  );
+});
+
+test('coverage reports the share of memories with a signed edge', async () => {
+  const coverage = await edgeCoverage(db, { projectId });
+  assert.ok(coverage.total > 0);
+  assert.ok(coverage.covered <= coverage.total);
+  assert.ok(coverage.share >= 0 && coverage.share <= 1);
+});
+
 test('graph search finds a memory the lexical arm cannot reach', async () => {
   // Пять однотипных заметок забивают верхушку лексики: сосед по ссылке
   // не попадает в неё вовсе, и без обхода его не видно ни при каком k.
@@ -46,7 +81,7 @@ test('graph search finds a memory the lexical arm cannot reach', async () => {
   }
   const hub = await seed('Kubernetes rollout policy lives in the platform handbook.');
   const far = await seed('The rollback window is fifteen minutes.');
-  await linkMemories(db, hub.id, far.id, 'relates_to');
+  await curateEdge(db, { src: hub.id, dst: far.id, note: 'the rollback window belongs to this rollout policy' });
 
   const withGraph = await searchMemories(db, { query: 'kubernetes rollout policy', projectId, limit: 3, graphSearch: true });
   const withoutGraph = await searchMemories(db, { query: 'kubernetes rollout policy', projectId, limit: 3, graphSearch: false });

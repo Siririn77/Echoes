@@ -120,7 +120,7 @@ if (useEmbeddings) {
 
 if (process.argv.includes('--entity-links')) {
   const { linkRows } = await import(path.join(ROOT, 'bench/lib/link-tokens.mjs'));
-  const { linkMemories } = await import(path.join(ROOT, 'lib/store.mjs'));
+  const { proposeEdge } = await import(path.join(ROOT, 'lib/links.mjs'));
   const all = await db.prepare('SELECT id, project_id, title, body FROM memories').all();
   const projects = new Map();
   for (const row of all) {
@@ -134,7 +134,7 @@ if (process.argv.includes('--entity-links')) {
       topK: Number(arg('link-topk', 3)),
       minShared: Number(arg('link-min-shared', 2)),
     })) {
-      await linkMemories(db, edge.src, edge.dst, 'relates_to');
+      await proposeEdge(db, { src: edge.src, dst: edge.dst, note: 'shared rare words (machine guess)', by: 'bench' });
       edges += 1;
     }
   }
@@ -142,7 +142,7 @@ if (process.argv.includes('--entity-links')) {
 }
 
 if (handEdgesPath) {
-  const { linkMemories } = await import(path.join(ROOT, 'lib/store.mjs'));
+  const { curateEdge } = await import(path.join(ROOT, 'lib/links.mjs'));
   const map = JSON.parse(fs.readFileSync(handEdgesPath, 'utf8'));
   const stored = await db.prepare('SELECT id, project_id, title FROM memories').all();
   const lookup = new Map(stored.map((row) => [`${row.project_id}|${String(row.title).split(' ').pop()}`, row.id]));
@@ -156,7 +156,7 @@ if (handEdgesPath) {
         missing += 1;
         continue;
       }
-      await linkMemories(db, src, dst, 'relates_to');
+      await curateEdge(db, { src, dst, note: 'hand-built from reading every session in the instance' });
       edges += 1;
     }
   }
@@ -212,6 +212,7 @@ for (const [index, instance] of data.entries()) {
     projectId: instance.question_id,
     limit: 20,
     graphBoost: true,
+    graphSearch: true,
   });
   const echoesRanked = hits.map((hit) => String(hit.memory.title).split(' ').pop());
 

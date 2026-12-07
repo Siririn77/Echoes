@@ -38,6 +38,7 @@ import { scanRepository, formatScan } from '../lib/repo-scan.mjs';
 import { runMaintenance, backupDatabase, backfillGists } from '../lib/maintenance.mjs';
 import { efficiencyReport, formatEfficiency } from '../lib/efficiency.mjs';
 import { backfillEmbeddings } from '../lib/embeddings.mjs';
+import { acceptEdge, curateEdge, edgeCoverage, listEdges, proposeEdge, rejectEdge } from '../lib/links.mjs';
 import {
   setupStorage,
   checkStorage,
@@ -494,6 +495,7 @@ Usage:
   echoes add <content> [--title T] [--kind K] [--scope S] [--importance N] [--visibility private|shared] [--pinned] [--json]
   echoes edit <id> [--title T] [--content C] [--kind K] [--importance N] [--visibility private|shared] [--pinned|--no-pinned] [--status S]
   echoes delete <id> [--hard]
+  echoes links [list|coverage|add|propose|accept|reject] [src dst] [--relation R] [--note TEXT] [--origin O] [--json]
   echoes stats [--json]
   echoes efficiency [--days N] [--json]
   echoes embed [--limit N] [--json]
@@ -880,6 +882,41 @@ Whimsy:
         return;
       }
 
+      case 'links': {
+        const action = positional[0] || 'list';
+        if (action === 'coverage') {
+          const ctx = context();
+          const coverage = await edgeCoverage(db, { projectId: ctx.projectId });
+          if (flags.json) printJson(coverage);
+          else write(`curated edges cover ${coverage.covered}/${coverage.total} memories (${(coverage.share * 100).toFixed(1)}%)`);
+          break;
+        }
+        if (action === 'list') {
+          const rows = await listEdges(db, { origin: typeof flags.origin === 'string' ? flags.origin : null, limit: Number(flags.limit) || 50 });
+          if (flags.json) printJson(rows);
+          else if (rows.length === 0) write('no edges');
+          else rows.forEach((row) => write(`${row.origin.padEnd(9)} ${row.src} -> ${row.dst} (${row.relation})${row.note ? ` — ${row.note}` : ''}`));
+          break;
+        }
+        if (action === 'add' || action === 'propose') {
+          const [src, dst] = positional.slice(1);
+          const edge = action === 'add'
+            ? await curateEdge(db, { src, dst, relation: flags.relation || 'relates_to', note: flags.note, by: flags.by || 'user' })
+            : await proposeEdge(db, { src, dst, relation: flags.relation || 'relates_to', note: flags.note, by: flags.by || 'agent' });
+          if (flags.json) printJson(edge);
+          else write(`${edge.origin}: ${edge.src} -> ${edge.dst}`);
+          break;
+        }
+        if (action === 'accept' || action === 'reject') {
+          const [src, dst] = positional.slice(1);
+          const call = action === 'accept' ? acceptEdge : rejectEdge;
+          const edge = await call(db, { src, dst, relation: flags.relation || 'relates_to', by: flags.by || 'user' });
+          if (flags.json) printJson(edge);
+          else write(`${edge.origin}: ${edge.src} -> ${edge.dst}`);
+          break;
+        }
+        throw new Error('usage: echoes links [list|coverage|add|propose|accept|reject] <src> <dst> [--relation R] [--note TEXT]');
+      }
       case 'stats': {
         const stats = await memoryStats(db);
         if (flags.json) printJson(stats);
