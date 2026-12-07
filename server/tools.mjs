@@ -265,7 +265,11 @@ async function memoryList(args) {
 
 async function memoryLink(args) {
   if (!args.from_id || !args.to_id) throw new Error('from_id and to_id are required');
-  return linkMemories(await database(), args.from_id, args.to_id, args.relation || 'relates_to');
+  const why = String(args.why || args.note || '').trim();
+  const linked = await linkMemories(await database(), args.from_id, args.to_id, args.relation || 'relates_to', { why });
+  // Без причины связь ложится в очередь предложений: поиск её не увидит,
+  // пока кто-то не подпишет, и ответ говорит об этом прямо.
+  return { ...linked, origin: why.length >= 8 ? 'curated' : 'proposed' };
 }
 
 async function memoryStatsTool() {

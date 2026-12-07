@@ -5,7 +5,7 @@ import { tempDir } from '../../scripts/test-helpers.mjs';
 process.env.KIMI_CODE_HOME = tempDir();
 
 const { openDatabase } = await import('../../lib/db.mjs');
-const { addMemory } = await import('../../lib/store.mjs');
+const { addMemory, linkMemories, supersedeMemory } = await import('../../lib/store.mjs');
 const { curateEdge, proposeEdge, rejectEdge } = await import('../../lib/links.mjs');
 const { searchMemories, fuseRanks } = await import('../../lib/search.mjs');
 const { expandByGraph } = await import('../../lib/graph-search.mjs');
@@ -55,6 +55,14 @@ test('a proposed edge is not traversed until someone signs it', async () => {
   await rejectEdge(db, { src: left.id, dst: right.id });
   const rejected = await expandByGraph(db, { seeds: [left.id], depth: 1 });
   assert.deepEqual(rejected.map((entry) => entry.id), [], 'a rejected edge leaves the graph');
+});
+
+test('a supersede writes an edge the graph can walk', async () => {
+  const older = await seed('The release train leaves on Tuesday.');
+  const newer = await seed('The release train leaves on Thursday.');
+  await supersedeMemory(db, older.id, newer.id);
+  const reached = await expandByGraph(db, { seeds: [newer.id], depth: 1 });
+  assert.ok(reached.some((entry) => entry.id === older.id), 'the replaced memory stays reachable through the edge');
 });
 
 test('a curated edge needs a reason', async () => {
