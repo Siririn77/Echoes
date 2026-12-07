@@ -18,6 +18,15 @@ fn handshake_lists_one_tool_with_all_actions_under_schema_cap() {
     let init: Value = serde_json::from_str(&server.handle_line(r#"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18"}}"#).unwrap()).unwrap();
     assert_eq!(init["result"]["protocolVersion"], "2025-06-18");
     assert_eq!(init["result"]["serverInfo"]["name"], "echoes");
+    let unknown: Value = serde_json::from_str(&server.handle_line(r#"{"jsonrpc":"2.0","id":3,"method":"initialize","params":{"protocolVersion":"2026-01-01"}}"#).unwrap()).unwrap();
+    assert_eq!(unknown["result"]["protocolVersion"], "2026-01-01");
+    let bare: Value = serde_json::from_str(
+        &server
+            .handle_line(r#"{"jsonrpc":"2.0","id":4,"method":"initialize"}"#)
+            .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(bare["result"]["protocolVersion"], "2025-11-25");
     let tools: Value = serde_json::from_str(
         &server
             .handle_line(r#"{"jsonrpc":"2.0","id":2,"method":"tools/list"}"#)
