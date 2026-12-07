@@ -1,170 +1,201 @@
 #!/usr/bin/env python3
+"""Renders the README demo: a real transcript, filmed as a terminal.
+
+Every line in scripts/demo-story.json was copied from an actual run of the CLI in an empty
+home directory. The renderer adds only timing: character-by-character typing with uneven
+rhythm, output that arrives a beat after the command, and a cursor that blinks while idle.
+"""
+
 import json
-import os
+import random
+import subprocess
+import tempfile
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 ROOT = Path(__file__).resolve().parent.parent
-STORY = ROOT / "demo" / "story.json"
+STORY = ROOT / "scripts" / "demo-story.json"
 OUT_GIF = ROOT / "assets" / "demo.gif"
 OUT_POSTER = ROOT / "assets" / "demo-poster.webp"
-LOGO = ROOT / "assets" / "logo-64.png"
 
-W, H = 960, 540
+W, H = 1000, 600
+PAD = 44
+RADIUS = 14
+BAR = 40
+LINE = 27
+SIZE = 17
+FPS = 18
+
 MONO = "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf"
 MONO_BOLD = "/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf"
-SERIF = "/usr/share/fonts/truetype/noto/NotoSerifDisplay-Bold.ttf"
-SERIF_ITALIC = "/usr/share/fonts/truetype/noto/NotoSerifDisplay-Italic.ttf"
-SANS = "/home/siririn/.local/share/fonts/GolosText.ttf"
 
-BG = (5, 13, 22)
-WINDOW = (9, 22, 33)
-BORDER = (31, 59, 74)
-CREAM = (240, 234, 222)
-AQUA = (139, 227, 217)
-MUTED = (142, 174, 174)
-GOLD = (229, 192, 123)
-DIM = (96, 126, 130)
+BG_TOP = (18, 22, 28)
+BG_BOTTOM = (2, 4, 8)
+WINDOW = (22, 27, 34)
+EDGE = (48, 54, 61)
+BAR_BG = (33, 38, 45)
+TEXT = (201, 209, 217)
+DIM = (110, 118, 129)
+PATH = (121, 192, 255)
+PROMPT = (126, 231, 135)
+ID = (210, 153, 34)
+TAG = (125, 133, 144)
+OK = (63, 185, 80)
+
+COLORS = {"text": TEXT, "dim": DIM, "id": ID, "tag": TAG, "ok": OK, "line": TEXT}
+RNG = random.Random(11)
 
 
 def font(path, size):
     return ImageFont.truetype(path, size)
 
 
-def wrap(text, limit):
-    out = []
-    line = ""
-    for word in str(text).split(" "):
-        candidate = f"{line} {word}".strip()
-        if len(candidate) <= limit:
-            line = candidate
-        else:
-            if line:
-                out.append(line)
-            while len(word) > limit:
-                out.append(word[:limit])
-                word = word[limit:]
-            line = word
-    if line:
-        out.append(line)
-    return out
+def background():
+    """Фон — не плоская заливка: мягкое свечение сверху, как от настольных обоев."""
+    image = Image.new("RGB", (W, H), BG_BOTTOM)
+    glow = Image.new("RGB", (W, H), (0, 0, 0))
+    draw = ImageDraw.Draw(glow)
+    draw.ellipse([W * 0.10, -H * 0.55, W * 0.90, H * 0.80], fill=(26, 44, 62))
+    draw.ellipse([-W * 0.20, H * 0.35, W * 0.55, H * 1.25], fill=(18, 22, 44))
+    glow = glow.filter(ImageFilter.GaussianBlur(120))
+    image = Image.blend(image, glow, 0.85)
 
-
-def terminal_frame(lines, title="echoes — a memory that survives", cursor=True, glow=False):
-    image = Image.new("RGB", (W, H), BG)
     draw = ImageDraw.Draw(image)
-    if glow:
-        draw.ellipse([250, -180, 710, 260], fill=(10, 40, 48))
-    draw.rounded_rectangle([24, 24, W - 24, H - 24], radius=18, fill=WINDOW, outline=BORDER, width=1)
-    draw.rounded_rectangle([24, 24, W - 24, 68], radius=18, fill=(12, 29, 41))
-    draw.rectangle([24, 54, W - 24, 68], fill=(12, 29, 41))
-    for index, color in enumerate([(239, 111, 108), (244, 191, 94), (111, 209, 138)]):
-        draw.ellipse([44 + index * 20, 40, 54 + index * 20, 50], fill=color)
-    draw.text((W / 2, 46), title, font=font(SANS, 14), fill=DIM, anchor="mm")
-
-    x = 52
-    y = 92
-    mono = font(MONO, 16)
-    for line in lines:
-        color = MUTED
-        if line.startswith("$ "):
-            color = CREAM
-        elif line.startswith("❯"):
-            color = AQUA
-        elif line.startswith("[M:"):
-            color = GOLD
-        elif line.startswith("<") or line.startswith("</") or line.startswith("The ") or line.startswith("We "):
-            color = CREAM if line.startswith("The ") or line.startswith("We ") else AQUA
-        elif line.startswith("✓"):
-            color = AQUA
-        draw.text((x, y), line, font=mono, fill=color)
-        y += 24
-        if y > H - 58:
-            break
-    if cursor:
-        draw.rectangle([x, y + 3, x + 9, y + 19], fill=AQUA)
+    for y in range(0, H, 2):
+        t = y / H
+        shade = int(18 * (1 - t))
+        draw.line([(0, y), (W, y)], fill=(shade, shade, shade + 4))
     return image
 
 
-def title_frame(title, subtitle, note, end=False):
-    image = Image.new("RGB", (W, H), BG)
+BASE = background()
+
+
+def render(items, typing, title, prompt, cursor):
+    """Один кадр: обои, окно терминала, уже выполненные строки и печатаемая команда."""
+    shadow = Image.new("L", (W, H), 0)
+    ImageDraw.Draw(shadow).rounded_rectangle(
+        [PAD + 4, PAD + 12, W - PAD + 4, H - PAD + 12], radius=RADIUS, fill=110
+    )
+    image = BASE.copy()
+    image.paste(Image.new("RGB", (W, H), (0, 0, 0)), (0, 0), shadow.filter(ImageFilter.GaussianBlur(16)))
     draw = ImageDraw.Draw(image)
-    draw.ellipse([180, -220, 780, 300], fill=(9, 38, 46))
-    draw.text((W / 2, 190 if not end else 200), title, font=font(SERIF, 62 if not end else 40), fill=CREAM, anchor="mm")
-    draw.text((W / 2, 262 if not end else 268), subtitle, font=font(SANS, 20), fill=AQUA, anchor="mm")
-    if note:
-        draw.text((W / 2, 306 if not end else 314), note, font=font(SANS, 15), fill=MUTED, anchor="mm")
-    if end:
-        logo = Image.open(LOGO).convert("RGBA").resize((64, 64), Image.LANCZOS)
-        image.paste(logo, (W // 2 - 32, 350), logo)
-        draw.text((W / 2, 440), "MIT · SQLite · libSQL · PostgreSQL · MySQL · MariaDB", font=font(SANS, 14), fill=DIM, anchor="mm")
+
+    draw.rounded_rectangle([PAD, PAD, W - PAD, H - PAD], radius=RADIUS, fill=WINDOW, outline=EDGE, width=1)
+    draw.rounded_rectangle([PAD, PAD, W - PAD, PAD + BAR], radius=RADIUS, fill=BAR_BG)
+    draw.rectangle([PAD, PAD + BAR - 12, W - PAD, PAD + BAR], fill=BAR_BG)
+    draw.line([(PAD, PAD + BAR), (W - PAD, PAD + BAR)], fill=(58, 63, 70))
+
+    for index, color in enumerate([(255, 95, 86), (255, 189, 46), (39, 201, 63)]):
+        cx = PAD + 22 + index * 22
+        draw.ellipse([cx - 6, PAD + 13, cx + 6, PAD + 25], fill=color)
+
+    draw.text((W / 2, PAD + 20), title, font=font(MONO, 13), fill=DIM, anchor="mm")
+
+    mono = font(MONO, SIZE)
+    bold = font(MONO_BOLD, SIZE)
+    x = PAD + 24
+    y = PAD + BAR + 20
+
+    def prompt_line(text, caret):
+        nonlocal y
+        draw.text((x, y), prompt, font=bold, fill=PATH)
+        offset = x + draw.textlength(prompt, font=bold) + 12
+        draw.text((offset, y), "›", font=bold, fill=PROMPT)
+        offset += draw.textlength("›", font=bold) + 12
+        draw.text((offset, y), text, font=mono, fill=TEXT)
+        offset += draw.textlength(text, font=mono)
+        if caret:
+            draw.rectangle([offset + 2, y + 4, offset + 11, y + 18], fill=TEXT)
+        y += LINE
+
+    for kind, payload in items:
+        if kind == "cmd":
+            prompt_line(payload, False)
+        else:
+            offset = x
+            for text, style in payload:
+                draw.text((offset, y), text, font=mono, fill=COLORS.get(style, TEXT))
+                offset += draw.textlength(text, font=mono)
+            y += LINE
+
+    if typing is not None:
+        prompt_line(typing, cursor)
+    elif cursor:
+        prompt_line("", True)
+
     return image
 
 
 def build(story):
-    frames = []
-    durations = []
+    frames, durations = [], []
+    title = story.get("window", "echoes")
+    prompt = story.get("prompt", "~")
+    items = []
 
-    first = story["steps"][0]
-    frames.append(title_frame(first["title"], first["subtitle"], first["note"]))
-    durations.append(2200)
+    frames.append(render(items, None, title, prompt, True))
+    durations.append(420)
 
-    memory_poster = None
-    for step in story["steps"][1:]:
-        if step["kind"] == "command":
-            command = f"$ {step['command']}"
-            for cut in range(2, len(command) + 1, 2):
-                frames.append(terminal_frame([command[:cut]], cursor=True))
-                durations.append(90)
-            shown = [command]
-            for line in step["output"]:
-                shown.append(f"  {line}")
-                frames.append(terminal_frame(shown, cursor=False))
-                durations.append(160)
-            frames.append(terminal_frame(shown, cursor=True))
-            durations.append(1200)
-        elif step["kind"] == "memory":
-            header = [f"❯ {step['title']}"]
-            frames.append(terminal_frame(header, cursor=False))
-            durations.append(500)
-            for index in range(1, len(step["lines"]) + 1):
-                visible = [header[0]] + step["lines"][:index]
-                frames.append(terminal_frame(visible[-15:], cursor=False))
-                durations.append(110)
-            memory_poster = terminal_frame([header[0]] + step["lines"][-15:], cursor=False)
-            frames.append(memory_poster)
-            durations.append(2400)
-        elif step["kind"] == "stats":
-            lines = [f"✓ {line}" for line in step["lines"]]
-            frames.append(terminal_frame(lines, cursor=False))
-            durations.append(step.get("duration", 2.6) * 1000)
-        elif step["kind"] == "end":
-            frames.append(title_frame(step["title"], step["subtitle"], step["note"], end=True))
-            durations.append(step.get("duration", 3.0) * 1000)
+    for step in story["steps"]:
+        command = step["command"]
+        for cut in range(1, len(command) + 1):
+            frames.append(render(items, command[:cut], title, prompt, True))
+            durations.append(int(RNG.uniform(34, 58)))
+        frames.append(render(items, command, title, prompt, True))
+        durations.append(240)
 
-    return frames, durations, memory_poster
+        items.append(("cmd", command))
+        for line in step["output"]:
+            items.append(("out", line))
+            frames.append(render(items, None, title, prompt, False))
+            durations.append(120)
+        frames.append(render(items, None, title, prompt, True))
+        durations.append(760)
+
+    hold = int(story.get("hold_ms", 2800))
+    on, off = True, False
+    for _ in range(int(hold / 500)):
+        frames.append(render(items, None, title, prompt, on))
+        durations.append(500)
+        on, off = off, on
+
+    return frames, durations
+
+
+def encode(frames, durations):
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp = Path(tmp)
+        listing = tmp / "frames.txt"
+        with listing.open("w") as handle:
+            for number, (image, ms) in enumerate(zip(frames, durations)):
+                image.save(tmp / f"{number:05d}.png")
+                handle.write(f"file '{(tmp / f'{number:05d}.png').as_posix()}'\nduration {ms / 1000:.3f}\n")
+            handle.write(f"file '{(tmp / f'{len(frames) - 1:05d}.png').as_posix()}'\n")
+
+        palette = tmp / "palette.png"
+        subprocess.run(
+            ["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(listing),
+             "-vf", "fps=18,palettegen=max_colors=160:stats_mode=diff", str(palette)],
+            check=True,
+        )
+        subprocess.run(
+            ["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(listing),
+             "-i", str(palette), "-lavfi", "fps=18,paletteuse=dither=bayer:bayer_scale=4",
+             "-loop", "0", str(OUT_GIF)],
+            check=True,
+        )
 
 
 def main():
     story = json.loads(STORY.read_text())
-    frames, durations, poster = build(story)
+    frames, durations = build(story)
     OUT_GIF.parent.mkdir(parents=True, exist_ok=True)
-    paletted = [frame.convert("P", palette=Image.ADAPTIVE, colors=128) for frame in frames]
-    paletted[0].save(
-        OUT_GIF,
-        save_all=True,
-        append_images=paletted[1:],
-        duration=durations,
-        loop=0,
-        optimize=True,
-        disposal=2,
-    )
-    if poster:
-        poster.save(OUT_POSTER, "WEBP", quality=90, method=6)
+    encode(frames, durations)
+    poster_items = [("cmd", story["steps"][0]["command"]), ("out", story["steps"][0]["output"][0])]
+    render(poster_items, None, story["window"], story["prompt"], True).save(OUT_POSTER, "WEBP", quality=92, method=6)
     print(f"wrote {OUT_GIF} ({OUT_GIF.stat().st_size // 1024} KiB, {len(frames)} frames)")
-    if poster:
-        print(f"wrote {OUT_POSTER}")
+    print(f"wrote {OUT_POSTER}")
 
 
 if __name__ == "__main__":

@@ -38,7 +38,7 @@ echoes init --host claude --write  # or codex, cursor, opencode, gemini, hermes
   <img src="assets/demo.gif" alt="Echoes demo: add two memories, restart the session, and the context returns" width="88%">
 </p>
 
-A real CLI capture: add two memories, start a fresh session, and the same context comes back. No mock-up.
+A real transcript: two memories added, a search that finds one, and the context block a new session receives. The lines are copied from an actual run in an empty home directory — `scripts/demo-story.json` is the transcript, `scripts/render-demo.py` only draws it.
 
 ## Why it is different
 
