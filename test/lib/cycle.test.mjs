@@ -100,3 +100,27 @@ test('the cycle reports elapsed seconds and the maintenance stage', async () => 
   assert.ok(report.seconds >= 0);
   assert.ok(report.maintenance && typeof report.maintenance.decayed === 'number');
 });
+
+test('a model distiller can feed entities into the graph stage', async () => {
+  const { recordEpisode: record } = await import('../../lib/episodes.mjs');
+  await record(db, {
+    sessionId: 'sess-llm',
+    projectId: 'cycle-llm',
+    userPrompt: 'Marina took over the payments migration from the vendor team.',
+  });
+
+  const report = await runMemoryCycle(db, {
+    config: { ...DEFAULT_CONFIG, linksSuggest: false },
+    projectId: 'cycle-llm',
+    sessionId: 'sess-llm',
+    distiller: async () => ([
+      { body: 'Marina took over the payments migration.', title: 'Payments ownership', kind: 'fact', entities: ['Marina'], eventDate: null },
+      { body: 'The vendor team left the payments migration.', title: 'Vendor handover', kind: 'fact', entities: ['Marina'], eventDate: null },
+    ]),
+    graphify: true,
+    maintain: false,
+  });
+
+  assert.equal(report.distilled.memories, 2);
+  assert.ok(report.graph.proposed >= 1, 'two memories sharing an entity must produce a proposal');
+});

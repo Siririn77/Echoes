@@ -40,7 +40,7 @@ import { efficiencyReport, formatEfficiency } from '../lib/efficiency.mjs';
 import { backfillEmbeddings } from '../lib/embeddings.mjs';
 import { acceptEdge, curateEdge, edgeCoverage, listEdges, proposeEdge, rejectEdge } from '../lib/links.mjs';
 import { suggestLinksFromEntities, writeSuggestions } from '../lib/link-suggest.mjs';
-import { runMemoryCycle } from '../lib/cycle.mjs';
+import { llmDistiller, runMemoryCycle } from '../lib/cycle.mjs';
 import {
   setupStorage,
   checkStorage,
@@ -895,6 +895,7 @@ Whimsy:
           graphify: flags.graph !== false,
           maintain: flags.maintain !== false,
           dryRun: Boolean(flags['dry-run']),
+          distiller: flags.llm ? llmDistiller(loadConfig()) : null,
         });
         if (flags.json) printJson(report);
         else {
