@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/banner.webp" alt="Echoes — two figures asleep on still dark water beneath a field of stars and a single four-pointed star" width="100%">
+  <img src="assets/banner.webp" alt="Echoes — two young people lying on still water under an aurora, holding hands" width="100%">
 </p>
 
 # Echoes
