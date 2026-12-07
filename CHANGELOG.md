@@ -1,5 +1,40 @@
 # Changelog
 
+## 0.25.0 — 2026-12-07
+
+### Added
+
+- **Facts at write, not transcripts after the fact.** `lib/facts.mjs` extracts atomic facts with an
+  injected chat function, then decides per fact: add, supersede or skip. Superseded facts keep their row
+  and get a closed interval instead of disappearing.
+- **`echoes cycle`** — one command for the whole loop: distill raw episodes into memories, queue graph
+  proposals from shared entities, then run maintenance. `--llm` switches the distiller from rules
+  (1.5% of episodes yield a fact) to a model (2.4 facts per episode, 8–9 s each).
+- **Signed edges and a review queue.** A supersede or an explicit `link --why` writes a curated edge; a
+  similarity guess becomes a proposal. `memory(action="links"|"link_accept"|"link_reject")` exposes the
+  queue where the agent works, and the session-start block names it. Measured reason: 46 380 machine
+  edges took recall@5 to 0.111, while 12 hand-written edges raised it from 0.625 to 0.875.
+- **Hermes memory provider** (`integrations/hermes/`): the Python provider slot, bridged to the same
+  CLI, so Hermes and the coding agents share one store.
+- **`echoes update`** — compares the installed copy with its source (git branch or registry), caches the
+  verdict for a day, and never pulls without `--apply`. The nightly maintenance pass runs the same check.
+
+### Changed
+
+- **Storage budget.** Bodies are capped at `limits.maxBodyChars` (20 000), the journal stores a body hash
+  instead of a copy, and the trigram index only holds bodies up to 600 characters. On the same 16 543
+  rows the database went from 1.4 GB to 347 MB, and the same rows as short facts weigh 45 MB.
+- **The trigram index is contentless**, so `DELETE`/`UPDATE` reach it directly; existing databases are
+  migrated on open.
+
+### Fixed
+
+- **CI was red on every commit.** `engines` promised Node 20.11 while the default SQLite driver
+  (`node:sqlite`) ships from 22.5, so every job on Node 20 failed at the first database open. The
+  requirement is now `>=22.5`, the matrix runs Node 22 on Linux and macOS plus Node 24 on Linux, and
+  Windows is out until someone debugs the suite on a real Windows machine — the README says so.
+- `distillBatchLimit` was never read from config, and `checkHours: 0` was parsed as 24.
+
 ## 0.24.0 — 2026-12-07
 
 ### Fixed
