@@ -85,6 +85,7 @@ for (const sample of samples) {
     const text = turns.map((turn) => `${turn.speaker} (${turn.dia_id}): ${turn.text}`).join('\n');
     const date = conversation[`${key}_date_time`] || '';
     await importMemory(db, {
+      allowLong: true,
       projectId: project,
       scope: 'project',
       title: `${project} ${key} ${date}`.trim(),

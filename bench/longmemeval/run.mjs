@@ -102,6 +102,7 @@ for (const [index, instance] of (reuseHome ? [] : data).entries()) {
     const body = sessionText(sessions[s]);
     if (!body.trim()) continue;
     await importMemory(db, {
+      allowLong: true,
       projectId: instance.question_id,
       scope: 'project',
       title: `session ${dates[s] || ''} ${ids[s]}`,

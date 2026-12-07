@@ -30,9 +30,11 @@ test('history returns field-level changes for updates', async () => {
     assert.ok(update.changes.some((change) => (
       change.field === 'title' && change.before === 'Old title' && change.after === 'New title'
     )));
+    // Тело в журнал не копируется: его отслеживают длина и хеш, иначе каждая
+    // запись лежит в базе дважды.
     assert.ok(update.changes.some((change) => (
-      change.field === 'body' && change.before === 'Old body.' && change.after === 'New body.'
-    )));
+      change.field === 'bodySha' || change.field === 'bodyLen'
+    )), 'a body edit must be visible as a hash or length change');
 
     const recent = await memoryHistory(db, { limit: 5 });
     assert.ok(recent.some((event) => event.memoryId === memory.id));
