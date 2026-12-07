@@ -4,9 +4,14 @@
 
 # Echoes
 
-**Persistent memory for coding agents.** Stop re-teaching your agent the same project every session.
+**Persistent memory for coding agents — and for Hermes.**
 
-**MIT** · **Node 20.11+** · **SQLite / libSQL / PostgreSQL / MySQL / MariaDB**
+[![ci](https://github.com/Siririn77/Echoes/actions/workflows/ci.yml/badge.svg)](https://github.com/Siririn77/Echoes/actions/workflows/ci.yml)
+[![npm](https://img.shields.io/npm/v/echoes-mcp.svg)](https://www.npmjs.com/package/echoes-mcp)
+[![license](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![node](https://img.shields.io/badge/node-%3E%3D20.11-brightgreen.svg)](https://nodejs.org)
+
+Stop re-teaching your agent the same project every session.
 
 Echoes remembers durable preferences, decisions, constraints, project maps and lessons, then injects the right context at session start. It also records outcomes, so rules that fail stop being trusted.
 
@@ -20,9 +25,21 @@ A real CLI capture: add two memories, start a fresh session, and the same contex
 
 ## Why it is different
 
+- **Facts, not transcripts.** The unit is an atomic fact with an owner, a date and a source — not a pasted conversation. On a measured corpus, sessions weighed 1.4 GB where the same rows as facts weigh 45 MB.
+- **A graph only where someone asserted it.** A replaced fact writes a signed edge with its reason; machine guesses arrive as *proposals* and wait for a person to sign them. Machine-built edges measured 0.111 recall@5 against 0.920 without them — that is why the queue exists.
 - **It learns from outcomes.** A memory that caused a failure loses confidence; a reusable workflow can be saved as a procedure.
-- **One memory, many hosts.** Kimi Code, Claude Code, Codex, Gemini CLI, Cursor and OpenCode V2 share the same store.
+- **One memory, many hosts.** Kimi Code, Claude Code, Codex, Gemini CLI, Cursor, OpenCode and Hermes share one store.
 - **Local-first and inspectable.** SQLite is the default. No daemon, no hidden model, no vendor lock-in.
+
+## One command for the whole cycle
+
+```bash
+echoes cycle          # distill raw episodes -> facts, queue graph proposals, run maintenance
+echoes cycle --llm    # same, with the model distilling each episode
+echoes update         # is a newer commit out there?
+```
+
+`--dry-run` counts everything and writes nothing. Distillation by rules costs nothing and finds about 1.5% of episodes; with a model it found 2.4 facts per episode. That difference is the cost of cheap extraction, stated rather than hidden.
 
 ## How it works (the 60-second version)
 
@@ -60,7 +77,7 @@ Node 20.11 or newer. On Node 22.5+ the default SQLite backend uses the built-in 
 If you can run `node` and edit a JSON file, you can install it.
 
 ```bash
-git clone https://github.com/Siririn77/echoes.git
+git clone https://github.com/Siririn77/Echoes.git
 cd echoes
 npm install
 ```
@@ -117,6 +134,7 @@ Without host hooks there is no automatic session-start injection; call `memory(a
 | **Gemini CLI** | `.gemini/settings.json` | Hooks and `mcpServers` in one file |
 | **Cursor** | `.cursor/hooks.json`, `.cursor/mcp.json` | No prompt-time context channel |
 | **OpenCode V2** | `.opencode/plugins/echoes.js`, `opencode.json` | Stop nudges use the experimental idle hook |
+| **Hermes** | Python memory provider (`integrations/hermes/`) | Same slot as OpenViking; one store per profile |
 
 Per-host details and a manual checklist: [docs/hosts.md](docs/hosts.md).
 
@@ -218,6 +236,24 @@ echoes help                       # everything, including whimsy aliases
 ```
 
 Whimsy aliases: `embrace` (map), `letgo` (delete), `whoami` (profile), `baton` (handoff), `pulse` (doctor), `remember` (add), `whisper` (search), `story` (stats), `confess` (conflicts).
+
+## Storage, measured
+
+The same 16 543 rows, two ways, on SQLite:
+
+| | Stored as sessions | Stored as facts |
+| --- | --- | --- |
+| text | 179.6 MB | 8.4 MB |
+| word index (FTS5) | 142.2 MB | 2.0 MB |
+| trigram index | 2.7 MB | 9.4 MB |
+| journal (`events`) | 16.3 MB | 19.0 MB |
+| **database file** | **347 MB** | **45 MB** |
+
+Sessions are capped at `limits.maxBodyChars` (20 000 by default); the journal stores a body hash instead of a copy; the trigram index only holds bodies up to 600 characters, because it grows with text length, not with row count.
+
+## Status
+
+`0.x`. The database schema and the CLI are stable enough to run daily; the plugin API is not frozen. Every benchmark number in this repository comes from corpora we built ourselves — they measure retrieval behaviour, not task success, and they are reported with the caveat attached rather than as a leaderboard score.
 
 ## Limits
 

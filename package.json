@@ -3,7 +3,7 @@
   "version": "0.24.0",
   "license": "MIT",
   "type": "module",
-  "description": "Persistent, outcome-learning memory for coding agents (MCP) on SQLite, libSQL/Turso, PostgreSQL, MySQL and MariaDB.",
+  "description": "Persistent memory for coding agents and Hermes: facts, signed graph edges, one local store on SQLite, libSQL, PostgreSQL or MySQL.",
   "engines": {
     "node": ">=20.11"
   },
@@ -67,13 +67,27 @@
   ],
   "repository": {
     "type": "git",
-    "url": "https://github.com/Siririn77/echoes.git"
+    "url": "git+https://github.com/Siririn77/Echoes.git"
   },
-  "homepage": "https://github.com/Siririn77/echoes#readme",
+  "homepage": "https://github.com/Siririn77/Echoes#readme",
   "bugs": {
-    "url": "https://github.com/Siririn77/echoes/issues"
+    "url": "https://github.com/Siririn77/Echoes/issues"
   },
   "publishConfig": {
     "access": "public"
-  }
+  },
+  "keywords": [
+    "memory",
+    "ai",
+    "agent",
+    "llm",
+    "mcp",
+    "claude-code",
+    "codex",
+    "cursor",
+    "sqlite",
+    "rag",
+    "long-term-memory"
+  ],
+  "author": "Echoes contributors"
 }
