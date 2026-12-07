@@ -41,6 +41,8 @@ import { backfillEmbeddings } from '../lib/embeddings.mjs';
 import { acceptEdge, curateEdge, edgeCoverage, listEdges, proposeEdge, rejectEdge } from '../lib/links.mjs';
 import { suggestLinksFromEntities, writeSuggestions } from '../lib/link-suggest.mjs';
 import { llmDistiller, runMemoryCycle } from '../lib/cycle.mjs';
+import { buildSessionStartContext } from '../lib/inject.mjs';
+import { recordEpisode } from '../lib/episodes.mjs';
 import {
   setupStorage,
   checkStorage,
@@ -57,6 +59,7 @@ import {
 } from '../lib/hosts.mjs';
 
 const BOOLEAN_FLAGS = new Set([
+  'all-projects',
   'json', 'hard', 'pinned', 'include-inactive', 'ssl', 'status', 'check', 'migrate',
   'non-interactive', 'success', 'failure', 'clear', 'deep', 'gists', 'dry-run',
   'write', 'uninstall', 'stale',
@@ -497,6 +500,8 @@ Usage:
   echoes add <content> [--title T] [--kind K] [--scope S] [--importance N] [--visibility private|shared] [--pinned] [--json]
   echoes edit <id> [--title T] [--content C] [--kind K] [--importance N] [--visibility private|shared] [--pinned|--no-pinned] [--status S]
   echoes delete <id> [--hard]
+  echoes context [--project P] [--query Q] [--limit N] [--json]
+  echoes episode --user TEXT [--assistant TEXT] [--session S] [--json]
   echoes cycle [--project P] [--dry-run] [--distill=false|--graph=false|--maintain=false] [--json]
   echoes links [list|coverage|suggest|add|propose|accept|reject] [src dst] [--relation R] [--note TEXT] [--project P] [--write] [--json]
   echoes stats [--json]
@@ -885,6 +890,41 @@ Whimsy:
         return;
       }
 
+      case 'context': {
+        const ctx = context();
+        const projectId = typeof flags.project === 'string' ? flags.project : ctx.projectId;
+        const config = loadConfig();
+        const built = await buildSessionStartContext(db, { projectId, sessionId: ctx.sessionId, cwd: process.cwd(), config });
+        let text = built.context || '';
+        if (typeof flags.query === 'string' && flags.query.trim()) {
+          const hits = await searchMemories(db, {
+            query: flags.query,
+            includeInactive: false,
+            limit: numeric(flags.limit) || 6,
+            ...(flags['all-projects'] ? {} : { projectId, identity: currentIdentity() }),
+          });
+          const lines = hits.map((hit) => {
+            const item = hit.memory || hit;
+            return `- [${item.id}] ${String(item.body || '').replace(/\s+/g, ' ').slice(0, 220)}`;
+          });
+          if (lines.length) text = `<recalled>\n${lines.join('\n')}\n</recalled>\n${text}`;
+        }
+        if (flags.json) printJson({ text, ids: built.ids, layers: built.layers });
+        else write(text || '(no context)');
+        break;
+      }
+      case 'episode': {
+        const ctx = context();
+        const result = await recordEpisode(db, {
+          sessionId: ctx.sessionId || 'cli',
+          projectId: typeof flags.project === 'string' ? flags.project : ctx.projectId,
+          userPrompt: typeof flags.user === 'string' ? flags.user : '',
+          responseText: typeof flags.assistant === 'string' ? flags.assistant : '',
+        });
+        if (flags.json) printJson(result);
+        else write(result.episode ? `episode ${result.episode.id}` : 'episode deduplicated');
+        break;
+      }
       case 'cycle': {
         const ctx = context();
         const report = await runMemoryCycle(db, {
