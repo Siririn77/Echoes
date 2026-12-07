@@ -96,6 +96,12 @@ test('memory tool exposes the full action surface and stays compact', async () =
   assert.ok(JSON.stringify(TOOLS).length < 7000, `schema is ${JSON.stringify(TOOLS).length} chars`);
 });
 
+test('the Kimi manifest version matches the package', () => {
+  const pkg = JSON.parse(fs.readFileSync(path.join(repoRoot, 'package.json'), 'utf8'));
+  // Kimi installs by the manifest version, so a stale one ships the old plugin forever.
+  assert.equal(manifest.version, pkg.version);
+});
+
 test('package metadata targets the Node version the default driver needs', () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(repoRoot, 'package.json'), 'utf8'));
   assert.equal(pkg.type, 'module');

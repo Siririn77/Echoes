@@ -66,6 +66,7 @@ test('initialize negotiates a supported protocol', async () => {
   const result = await client.request('initialize', { protocolVersion: '2024-11-05' });
   assert.equal(result.protocolVersion, '2024-11-05');
   assert.equal(result.serverInfo.name, 'echoes');
+  assert.equal(result.serverInfo.version, JSON.parse(fs.readFileSync(path.join(repoRoot, 'package.json'), 'utf8')).version);
   assert.ok(result.capabilities.tools);
 });
 

@@ -1,4 +1,8 @@
 import readline from 'node:readline';
+import { readFileSync } from 'node:fs';
+
+// Версия одна на весь репозиторий: манифест, MCP-хендшейк и пакет читают package.json.
+const { version: VERSION } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
 import { TOOLS, callTool, closeDatabase } from './tools.mjs';
 
 const SUPPORTED_PROTOCOLS = ['2024-11-05', '2025-03-26', '2025-06-18'];
@@ -24,7 +28,7 @@ async function handle(message) {
     reply(id, {
       protocolVersion,
       capabilities: { tools: { listChanged: false } },
-      serverInfo: { name: 'echoes', version: '0.20.0' },
+      serverInfo: { name: 'echoes', version: VERSION },
     });
     return;
   }

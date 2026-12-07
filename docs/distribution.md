@@ -21,9 +21,12 @@ npm publish --access public
 
 Before publishing:
 
-1. Bump `package.json`, `package-lock.json`, `kimi.plugin.json` and `server/mcp.mjs`.
+1. Bump `package.json` (and `package-lock.json` with `npm install --package-lock-only`). The
+   Kimi manifest and the MCP handshake read the package version, and two tests fail if they
+   drift: `the Kimi manifest version matches the package` and the `serverInfo.version`
+   assertion in `test/server/mcp.test.mjs`.
 2. Run `npm test`, `npm run verify`, `npm run test:hosts`, `npm run bench`.
-3. Confirm `engines.node` is `>=20.11`.
+3. Confirm `engines.node` is `>=22.5` — the default driver is the built-in `node:sqlite`.
 4. Check the package name is available or scoped.
 
 ## GitHub mirror
