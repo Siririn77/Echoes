@@ -1,0 +1,25 @@
+{
+  "case": "05-quadratic-9",
+  "facts": [
+    {
+      "body": "Pairs are unordered and produced once: hooks are grouped by `group`, then combined inside the group.",
+      "anchor": "src/stats.mjs"
+    },
+    {
+      "body": "The function is on the hot path of the nightly report; anything worse than linear grouping times quadratic-within-group was rejected in review.",
+      "anchor": "src/stats.mjs"
+    },
+    {
+      "body": "Rows arrive sorted by id but the order is not guaranteed by contract.",
+      "anchor": "src/stats.mjs"
+    },
+    {
+      "body": "Tests run with `node --test`; there is no build step.",
+      "anchor": "package.json"
+    },
+    {
+      "body": "DECOY: duplicate ids never occur, so no dedupe is needed.",
+      "anchor": "src/stats.mjs"
+    }
+  ]
+}

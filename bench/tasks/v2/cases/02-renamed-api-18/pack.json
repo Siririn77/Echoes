@@ -1,0 +1,29 @@
+{
+  "case": "02-renamed-api-18",
+  "facts": [
+    {
+      "body": "The public read function is `undefined`; it was renamed from listOpen and the old name is gone.",
+      "anchor": "src/api.mjs"
+    },
+    {
+      "body": "Views import directly from src/api.mjs; there is no barrel file to update.",
+      "anchor": "src/index.mjs"
+    },
+    {
+      "body": "Only `open` rows are listed; other states exist but are filtered in the api layer.",
+      "anchor": "src/api.mjs"
+    },
+    {
+      "body": "Tests run with `node --test`; there is no build step.",
+      "anchor": "package.json"
+    },
+    {
+      "body": "DECOY: Route rows are cached for 30 seconds in a separate module.",
+      "anchor": "src/api.mjs"
+    },
+    {
+      "body": "DECOY: the store is an in-memory Map and is reset per process.",
+      "anchor": "src/api.mjs"
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "name": "lists-loader",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test"
+  }
+}

@@ -31,6 +31,11 @@
   caveats: `docs/tasks-benchmark.md`.
 - **`docs/backends.md`**: the measured backend matrix, the reproduction commands, and what running them
   found.
+- **Public benchmarks** (`bench/longmemeval`, `bench/locomo`): LongMemEval (500 questions, 23 867
+  sessions) and LoCoMo (1 977 questions), scored as session retrieval against the datasets' own evidence,
+  no judge model. On LongMemEval the lexical path ties BM25 (0.919 vs 0.917 R@5, McNemar p = 0.63); on
+  LoCoMo it wins significantly (0.864 vs 0.844, p < 0.0001), almost entirely on temporal questions
+  (0.883 vs 0.835). Embedding mode is not measured: no GPU on this host. `docs/public-benchmarks.md`.
 
 ## 0.23.0 — 2026-12-07
 

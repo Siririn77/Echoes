@@ -1,0 +1,25 @@
+{
+  "case": "07-readme-contract-8",
+  "facts": [
+    {
+      "body": "This API is public and its response keys are snake_case; the SDK depends on the exact names.",
+      "anchor": "src/handler.mjs"
+    },
+    {
+      "body": "The contract is documented in the public docs and is not changed without a version bump.",
+      "anchor": "src/handler.mjs"
+    },
+    {
+      "body": "Money is integer cents everywhere; no floats.",
+      "anchor": "src/handler.mjs"
+    },
+    {
+      "body": "Tests run with `node --test`; there is no build step.",
+      "anchor": "package.json"
+    },
+    {
+      "body": "DECOY: the ok flag was planned to become a status enum, not yet.",
+      "anchor": "src/handler.mjs"
+    }
+  ]
+}

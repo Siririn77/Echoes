@@ -1,0 +1,8 @@
+{
+  "name": "webhooks-shape",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test"
+  }
+}

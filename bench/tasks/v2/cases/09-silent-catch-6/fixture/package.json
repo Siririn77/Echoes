@@ -1,0 +1,8 @@
+{
+  "name": "search-loader",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test"
+  }
+}

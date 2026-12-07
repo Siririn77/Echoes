@@ -34,7 +34,9 @@
     "tasks:verify": "node bench/tasks/v2/verify-cases.mjs",
     "tasks:run": "node bench/tasks/v2/batch.mjs --cases * --arms none,echoes",
     "tasks:report": "node bench/tasks/v2/report.mjs",
-    "tasks:isolation": "node bench/tasks/v2/isolation.mjs"
+    "tasks:isolation": "node bench/tasks/v2/isolation.mjs",
+    "bench:longmemeval": "node bench/longmemeval/run.mjs --data /root/lme/lme_s.json --limit 500",
+    "bench:locomo": "node bench/locomo/run.mjs --data /root/locomo/locomo10.json"
   },
   "dependencies": {
     "@libsql/client": "^0.18.0",

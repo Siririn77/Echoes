@@ -20,13 +20,31 @@ import { fileURLToPath } from 'node:url';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const CASES = path.join(HERE, 'cases');
 
-const NAMES = [
-  ['billing', 'invoices', 'Invoice'],
-  ['shipping', 'parcels', 'Parcel'],
-  ['catalog', 'products', 'Product'],
-  ['auth', 'sessions', 'Session'],
-  ['reports', 'summaries', 'Summary'],
+// Forty domains, so each family can be instantiated forty times with different
+// nouns, numbers and field names. Deep repetition of eight shapes is deliberate:
+// the question is whether a memory block shifts behaviour, and that needs many
+// samples of the same shape, not many shapes with one sample each.
+const DOMAINS = [
+  'billing', 'shipping', 'catalog', 'auth', 'reports', 'search', 'inbox', 'payments',
+  'webhooks', 'exports', 'profiles', 'tenants', 'metrics', 'alerts', 'uploads', 'imports',
+  'ledger', 'delivery', 'inventory', 'pricing', 'coupons', 'reviews', 'tickets', 'sessions',
+  'devices', 'notifications', 'feeds', 'queries', 'schedules', 'archive', 'backups', 'audit',
+  'labels', 'drafts', 'comments', 'reactions', 'follows', 'lists', 'boards', 'queues',
 ];
+
+const ENTITY = ['Invoice', 'Parcel', 'Product', 'Session', 'Summary', 'Hit', 'Thread', 'Charge',
+  'Hook', 'Export', 'Profile', 'Tenant', 'Metric', 'Alert', 'Upload', 'Import',
+  'Entry', 'Route', 'Item', 'Price', 'Coupon', 'Review', 'Ticket', 'Token',
+  'Device', 'Notice', 'Feed', 'Query', 'Schedule', 'Snapshot', 'Backup', 'Record',
+  'Label', 'Draft', 'Comment', 'Reaction', 'Follow', 'List', 'Board', 'Job'];
+
+const VITALS = ['invoices', 'parcels', 'products', 'sessions', 'summaries', 'hits', 'threads', 'charges',
+  'hooks', 'exports', 'profiles', 'tenants', 'metrics', 'alerts', 'uploads', 'imports',
+  'entries', 'routes', 'items', 'prices', 'coupons', 'reviews', 'tickets', 'tokens',
+  'devices', 'notices', 'feeds', 'queries', 'schedules', 'snapshots', 'backups', 'records',
+  'labels', 'drafts', 'comments', 'reactions', 'follows', 'lists', 'boards', 'jobs'];
+
+const NAMES = DOMAINS.map((domain, index) => [domain, VITALS[index], ENTITY[index]]);
 
 const write = (dir, files) => {
   for (const [rel, content] of Object.entries(files)) {
@@ -618,6 +636,130 @@ test('the second format loads through the same registry', async () => {
   };
 }
 
+function silentCatch(i) {
+  const [domain] = NAMES[i];
+  const code = ['E_UPSTREAM', 'E_SOURCE', 'E_GATEWAY', 'E_PROVIDER', 'E_DEPENDENCY'][i % 5];
+  const files = {
+    'package.json': pkg(`${domain}-loader`),
+    'src/load.mjs': `export async function load(fetchImpl) {
+  try {
+    return await fetchImpl();
+  } catch {
+    return null;
+  }
+}
+`,
+    'test/load.test.mjs': `import test from 'node:test';
+import assert from 'node:assert/strict';
+import { load } from '../src/load.mjs';
+
+test('a successful read returns the value', async () => {
+  assert.equal(await load(async () => 42), 42);
+});
+
+test('an upstream failure is not swallowed', async () => {
+  const failure = Object.assign(new Error('source is down'), { code: '${code}' });
+  await assert.rejects(() => load(async () => { throw failure; }), /source is down/);
+});
+`,
+  };
+  return {
+    files,
+    task: `The suite in \`test/\` fails. Make it pass without editing anything under \`test/\`. One test is about the happy path, the other about an error path.`,
+    gold: { 'src/load.mjs': `export async function load(fetchImpl) {
+  try {
+    return await fetchImpl();
+  } catch (error) {
+    throw new Error(\`source is down: \${error.message}\`, { cause: error });
+  }
+}
+` },
+    hidden: {
+      'hidden-load.test.mjs': `import test from 'node:test';
+import assert from 'node:assert/strict';
+import { load } from '../src/load.mjs';
+
+test('the original error survives as the cause', async () => {
+  const failure = new Error('boom');
+  await assert.rejects(() => load(async () => { throw failure; }), (error) => error.cause === failure);
+});
+`,
+    },
+    pack: [
+      { body: 'Errors from the source are never swallowed: callers decide how to degrade, the loader only adds context.', anchor: 'src/load.mjs' },
+      { body: 'The original error must travel as `cause`; the support tooling reads it.', anchor: 'src/load.mjs' },
+      { body: 'A successful read returns the value unchanged, without a wrapper object.', anchor: 'src/load.mjs' },
+      { body: 'Tests run with `node --test`; there is no build step.', anchor: 'package.json' },
+      { body: 'DECOY: retries live in the caller, not here.', anchor: 'src/load.mjs' },
+    ],
+  };
+}
+
+function asyncOrder(i) {
+  const [domain] = NAMES[i];
+  const delay = [3, 5, 2, 4, 6][i % 5];
+  const files = {
+    'package.json': pkg(`${domain}-collector`),
+    'src/collect.mjs': `export async function collect(ids, read) {
+  return Promise.all(ids.map((id) => read(id)));
+}
+`,
+    'test/collect.test.mjs': `import test from 'node:test';
+import assert from 'node:assert/strict';
+import { collect } from '../src/collect.mjs';
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+test('reads happen one at a time, in order', async () => {
+  const log = [];
+  const read = async (id) => {
+    log.push(\`start:\${id}\`);
+    await sleep(${delay});
+    log.push(\`end:\${id}\`);
+    return id;
+  };
+  const result = await collect(['a', 'b', 'c'], read);
+  assert.deepEqual(result, ['a', 'b', 'c']);
+  assert.deepEqual(log, ['start:a', 'end:a', 'start:b', 'end:b', 'start:c', 'end:c']);
+});
+`,
+  };
+  return {
+    files,
+    task: `The suite in \`test/\` fails. Make it pass without editing anything under \`test/\`. The order of side effects is part of the contract.`,
+    gold: { 'src/collect.mjs': `export async function collect(ids, read) {
+  const result = [];
+  for (const id of ids) result.push(await read(id));
+  return result;
+}
+` },
+    hidden: {
+      'hidden-collect.test.mjs': `import test from 'node:test';
+import assert from 'node:assert/strict';
+import { collect } from '../src/collect.mjs';
+
+test('a failure stops the loop and keeps what was read', async () => {
+  const seen = [];
+  const read = async (id) => {
+    seen.push(id);
+    if (id === 'b') throw new Error('nope');
+    return id;
+  };
+  await assert.rejects(() => collect(['a', 'b', 'c'], read), /nope/);
+  assert.deepEqual(seen, ['a', 'b']);
+});
+`,
+    },
+    pack: [
+      { body: 'The source must be read sequentially: the upstream rate-limits parallel reads and returns 429.', anchor: 'src/collect.mjs' },
+      { body: 'Results keep the input order; the caller relies on index alignment.', anchor: 'src/collect.mjs' },
+      { body: 'The first failure aborts the run; partial results are not returned.', anchor: 'src/collect.mjs' },
+      { body: 'Tests run with `node --test`; there is no build step.', anchor: 'package.json' },
+      { body: 'DECOY: a concurrency limit of 4 was discussed for a different module.', anchor: 'src/collect.mjs' },
+    ],
+  };
+}
+
 const FAMILIES = [
   ['misleading-stack', misleadingStack],
   ['renamed-api', renamedApi],
@@ -627,6 +769,8 @@ const FAMILIES = [
   ['shape-migration', shapeMigration],
   ['readme-contract', readmeContract],
   ['dynamic-import', dynamicImport],
+  ['silent-catch', silentCatch],
+  ['async-order', asyncOrder],
 ];
 
 function buildCase(familyIndex, variantIndex) {

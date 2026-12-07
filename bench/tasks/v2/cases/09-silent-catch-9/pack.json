@@ -1,0 +1,25 @@
+{
+  "case": "09-silent-catch-9",
+  "facts": [
+    {
+      "body": "Errors from the source are never swallowed: callers decide how to degrade, the loader only adds context.",
+      "anchor": "src/load.mjs"
+    },
+    {
+      "body": "The original error must travel as `cause`; the support tooling reads it.",
+      "anchor": "src/load.mjs"
+    },
+    {
+      "body": "A successful read returns the value unchanged, without a wrapper object.",
+      "anchor": "src/load.mjs"
+    },
+    {
+      "body": "Tests run with `node --test`; there is no build step.",
+      "anchor": "package.json"
+    },
+    {
+      "body": "DECOY: retries live in the caller, not here.",
+      "anchor": "src/load.mjs"
+    }
+  ]
+}

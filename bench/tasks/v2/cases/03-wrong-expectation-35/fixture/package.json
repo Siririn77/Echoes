@@ -1,0 +1,8 @@
+{
+  "name": "comments-rank",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test"
+  }
+}

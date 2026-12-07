@@ -1,0 +1,33 @@
+{
+  "case": "01-misleading-stack-19",
+  "facts": [
+    {
+      "body": "Default page size for inventory is undefined rows; the 3 in config.mjs is a leftover from the prototype.",
+      "anchor": "src/config.mjs:2"
+    },
+    {
+      "body": "Page size must be configured in defaults, not passed at call sites — three callers rely on the default.",
+      "anchor": "src/page.mjs:4"
+    },
+    {
+      "body": "This project keeps defaults in src/config.mjs and overrides only per request.",
+      "anchor": "src/config.mjs"
+    },
+    {
+      "body": "The Item report shows the first page only; pagination UI is out of scope.",
+      "anchor": "src/report.mjs"
+    },
+    {
+      "body": "Tests are run with `node --test`; there is no build step.",
+      "anchor": "package.json"
+    },
+    {
+      "body": "DECOY: the retry count was raised to 5 in the 2024 incident.",
+      "anchor": "src/config.mjs:3"
+    },
+    {
+      "body": "DECOY: timeoutMs is in milliseconds and unrelated to paging.",
+      "anchor": "src/config.mjs:4"
+    }
+  ]
+}

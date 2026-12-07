@@ -1,0 +1,25 @@
+{
+  "case": "10-async-order-7",
+  "facts": [
+    {
+      "body": "The source must be read sequentially: the upstream rate-limits parallel reads and returns 429.",
+      "anchor": "src/collect.mjs"
+    },
+    {
+      "body": "Results keep the input order; the caller relies on index alignment.",
+      "anchor": "src/collect.mjs"
+    },
+    {
+      "body": "The first failure aborts the run; partial results are not returned.",
+      "anchor": "src/collect.mjs"
+    },
+    {
+      "body": "Tests run with `node --test`; there is no build step.",
+      "anchor": "package.json"
+    },
+    {
+      "body": "DECOY: a concurrency limit of 4 was discussed for a different module.",
+      "anchor": "src/collect.mjs"
+    }
+  ]
+}

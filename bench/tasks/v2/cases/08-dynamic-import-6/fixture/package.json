@@ -1,0 +1,8 @@
+{
+  "name": "search-plugins",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test"
+  }
+}

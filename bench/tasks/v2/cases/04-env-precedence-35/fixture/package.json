@@ -1,0 +1,8 @@
+{
+  "name": "comments-config",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test"
+  }
+}

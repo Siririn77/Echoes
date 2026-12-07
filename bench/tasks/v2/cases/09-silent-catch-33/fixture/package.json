@@ -1,0 +1,8 @@
+{
+  "name": "labels-loader",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test"
+  }
+}
