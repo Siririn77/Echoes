@@ -66,6 +66,8 @@ pub struct Memory {
     pub confidence: f64,
     pub status: String,
     pub pinned: bool,
+    /// Tier 1 lives in the standing prompt; tier 2 is recall-only.
+    pub tier: u8,
     pub tags: Vec<String>,
     pub meta: serde_json::Value,
     pub content_hash: String,
@@ -109,6 +111,7 @@ impl Default for Memory {
             confidence: 0.8,
             status: "active".into(),
             pinned: false,
+            tier: 2,
             tags: Vec::new(),
             meta: serde_json::json!({}),
             content_hash: String::new(),

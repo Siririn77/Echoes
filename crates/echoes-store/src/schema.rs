@@ -1,7 +1,7 @@
 use crate::Result;
 use rusqlite::{Connection, OptionalExtension};
 
-pub const SCHEMA_VERSION: u32 = 8;
+pub const SCHEMA_VERSION: u32 = 9;
 const TABLES: &str = r#"
 CREATE TABLE IF NOT EXISTS meta (meta_key VARCHAR(128) PRIMARY KEY, meta_value TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS memories (
@@ -30,6 +30,7 @@ CREATE INDEX IF NOT EXISTS idx_memories_scope_status ON memories(scope,status);
 CREATE INDEX IF NOT EXISTS idx_memories_project_status ON memories(project_id,status);
 CREATE INDEX IF NOT EXISTS idx_memories_hash ON memories(content_hash);
 CREATE INDEX IF NOT EXISTS idx_memories_status_importance ON memories(status,importance);
+CREATE INDEX IF NOT EXISTS idx_memories_tier_status ON memories(tier,status);
 CREATE INDEX IF NOT EXISTS idx_memories_slot ON memories(scope,slot_key);
 CREATE INDEX IF NOT EXISTS idx_memories_expires ON memories(status,expires_at);
 CREATE INDEX IF NOT EXISTS idx_links_dst ON links(dst,relation);
@@ -54,6 +55,7 @@ CREATE TRIGGER IF NOT EXISTS memories_tri_ad AFTER DELETE ON memories BEGIN DELE
 CREATE TRIGGER IF NOT EXISTS memories_tri_au AFTER UPDATE ON memories BEGIN DELETE FROM memories_fts_tri WHERE rowid=old.rowid; INSERT INTO memories_fts_tri(rowid,title,body) VALUES(new.rowid,new.title,CASE WHEN LENGTH(new.body)<=600 THEN new.body ELSE '' END); END;
 "#;
 const MEMORY_COLUMNS: &[(&str, &str)] = &[
+    ("tier", "INTEGER NOT NULL DEFAULT 2"),
     ("gist", "TEXT"),
     ("owner", "VARCHAR(128) NOT NULL DEFAULT 'local'"),
     ("team_id", "VARCHAR(64)"),
@@ -107,6 +109,21 @@ pub fn apply_schema(conn: &Connection) -> Result<()> {
     }
     if memory_columns.iter().any(|column| column == "key") {
         conn.execute_batch("UPDATE memories SET slot_key=\"key\" WHERE slot_key IS NULL AND \"key\" IS NOT NULL; DROP INDEX IF EXISTS idx_memories_key_active; DROP INDEX IF EXISTS idx_memories_key;")?;
+    }
+    // One-time backfill: a pinned memory was the old way of saying "always in the prompt".
+    let backfilled: Option<String> = conn
+        .query_row(
+            "SELECT meta_value FROM meta WHERE meta_key='tier_backfilled'",
+            [],
+            |row| row.get(0),
+        )
+        .optional()?;
+    if backfilled.is_none() {
+        conn.execute_batch("UPDATE memories SET tier=1 WHERE pinned=1")?;
+        conn.execute(
+            "INSERT INTO meta(meta_key,meta_value) VALUES('tier_backfilled','1') ON CONFLICT(meta_key) DO NOTHING",
+            [],
+        )?;
     }
     conn.execute_batch(INDEXES)?;
     let had_fts = table_exists(conn, "memories_fts")?;

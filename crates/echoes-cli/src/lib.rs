@@ -197,6 +197,11 @@ fn add(args: &Args) -> Result<String, String> {
                 .and_then(|v| v.parse().ok())
                 .unwrap_or(0.5),
             pinned: args.has("pinned"),
+            tier: args
+                .flag("tier")
+                .and_then(|value| value.parse::<u8>().ok())
+                .unwrap_or(2)
+                .clamp(1, 2),
             tags: args
                 .flag("tags")
                 .map(|tags| {
@@ -242,6 +247,7 @@ fn search(args: &Args) -> Result<String, String> {
         ..SearchQuery::default()
     };
     let cfg = config();
+    search.scope_filter = !cfg.is_assistant();
     if cfg.embeddings.enabled {
         let embedder = echoes_embed::shared_embedder();
         if embedder.is_cached() {
@@ -423,7 +429,7 @@ fn run_mcp() -> Result<String, String> {
     Ok(String::new())
 }
 fn help() -> String {
-    ["echoes — private memory for one user","","USAGE","  echoes <command> [options] [--json]","","COMMANDS","  add, edit, delete, list, get, search","  context, profile, handoff, map, outcome","  stats, storage, doctor, efficiency, export, import, episode","  embed, backup, maintain, vacuum, history, log","  scan, project, links, conflicts, episodes, distilled, injections, consolidate","  setup, mode, hosts, init, mcp, hook, help","","HOSTS","  hosts [--scope project|user] [--cwd PATH] [--json]","  init --host claude|codex|gemini|cursor|opencode","       [--scope project|user] [--cwd PATH] [--write|--uninstall] [--json]","","EMBEDDINGS","  Local multilingual-e5-small; run `echoes embed --download` once, then backfill with `echoes embed`."].join("\n")
+    ["echoes — private memory for one user","","USAGE","  echoes <command> [options] [--json]","","COMMANDS","  add, edit, delete, list, get, search","  context, profile, handoff, map, outcome","  stats, storage, doctor, efficiency, export, import, episode, tier","  embed, backup, maintain, vacuum, history, log","  scan, project, links, conflicts, episodes, distilled, injections, consolidate","  setup, mode, profile, hosts, init, mcp, hook, help","","HOSTS","  hosts [--scope project|user] [--cwd PATH] [--json]","  init --host claude|codex|gemini|cursor|opencode","       [--scope project|user] [--cwd PATH] [--write|--uninstall] [--json]","","EMBEDDINGS","  Local multilingual-e5-small; run `echoes embed --download` once, then backfill with `echoes embed`."].join("\n")
 }
 pub fn run(argv: Vec<String>) -> Result<String, String> {
     let command = argv.first().map(String::as_str).unwrap_or("help");
@@ -431,6 +437,26 @@ pub fn run(argv: Vec<String>) -> Result<String, String> {
     match command {
         "help" | "--help" | "-h" => Ok(help()),
         "add" | "remember" => add(&args),
+        "tier" => {
+            let id = args.positionals.first().ok_or("id is required")?;
+            let tier = args
+                .positionals
+                .get(1)
+                .ok_or("tier must be 1 or 2")?
+                .parse::<u8>()
+                .map_err(|_| "tier must be 1 or 2".to_string())?;
+            if !(1..=2).contains(&tier) {
+                return Err("tier must be 1 or 2".into());
+            }
+            let memory = db()?
+                .set_tier(id, tier)
+                .map_err(|error| error.to_string())?;
+            if args.json {
+                output_json(&memory)
+            } else {
+                Ok(format!("{} → tier {}", memory.id, memory.tier))
+            }
+        }
         "search" => search(&args),
         "get" => {
             let db = db()?;
@@ -673,10 +699,20 @@ pub fn run(argv: Vec<String>) -> Result<String, String> {
             output_json(&json!({"embedded":embedded,"model":embedder.model_id()}))
         }
         "setup" => {
+            if let Some(next) = args.flag("profile") {
+                if !matches!(next, "coding" | "assistant") {
+                    return Err("profile must be coding or assistant".into());
+                }
+                echoes_domain::write_config_patch(
+                    &echoes_domain::config_path(),
+                    &json!({"profile":next}),
+                )
+                .map_err(|error| error.to_string())?;
+            }
             let cfg = config();
             let cached = LocalEmbedder::from_env().is_cached();
             output_json(
-                &json!({"mode":cfg.mode,"database":echoes_domain::db_path(),"memoryDir":echoes_domain::memory_dir(),"embeddings":{"enabled":cfg.embeddings.enabled,"model":cfg.embeddings.model,"cached":cached}}),
+                &json!({"mode":cfg.mode,"profile":cfg.profile,"assistant":cfg.is_assistant(),"database":echoes_domain::db_path(),"memoryDir":echoes_domain::memory_dir(),"embeddings":{"enabled":cfg.embeddings.enabled,"model":cfg.embeddings.model,"cached":cached}}),
             )
         }
         "mode" => {

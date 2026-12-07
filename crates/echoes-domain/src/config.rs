@@ -183,6 +183,9 @@ impl Default for LinkConfig {
 #[serde(rename_all = "camelCase", default)]
 pub struct Config {
     pub mode: String,
+    /// "coding" keeps project scope, map and hooks; "assistant" is a single
+    /// personal memory with two tiers and no project map.
+    pub profile: String,
     pub workspace_mode: WorkspaceMode,
     pub workspace_configured: bool,
     pub user_name: String,
@@ -236,6 +239,7 @@ impl Default for Config {
     fn default() -> Self {
         Self {
             mode: "sovereign".into(),
+            profile: "coding".into(),
             workspace_mode: WorkspaceMode::Single,
             workspace_configured: false,
             user_name: "local".into(),
@@ -360,4 +364,13 @@ pub fn write_config_patch(file: &Path, patch: &Value) -> std::io::Result<()> {
         std::fs::set_permissions(file, std::fs::Permissions::from_mode(0o600))?;
     }
     Ok(())
+}
+
+impl Config {
+    /// Two products share this core. A coding agent lives inside a repository and needs
+    /// project scope, a map and hooks; a personal assistant has one pool of memory, split
+    /// by how urgently it must be in front of the model, not by directory.
+    pub fn is_assistant(&self) -> bool {
+        self.profile.eq_ignore_ascii_case("assistant")
+    }
 }

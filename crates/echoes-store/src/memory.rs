@@ -26,6 +26,7 @@ pub struct AddMemory {
     pub importance: f64,
     pub confidence: f64,
     pub pinned: bool,
+    pub tier: u8,
     pub tags: Vec<String>,
     pub meta: serde_json::Value,
     pub valid_from: Option<String>,
@@ -57,6 +58,7 @@ impl Default for AddMemory {
             importance: 0.5,
             confidence: 0.8,
             pinned: false,
+            tier: 2,
             tags: vec![],
             meta: serde_json::json!({}),
             valid_from: None,
@@ -186,7 +188,7 @@ impl Database {
                 kind: input.kind, title, body, gist,
                 owner: input.owner.clone(), team_id: input.team_id.clone(), visibility: input.visibility,
                 importance: input.importance.clamp(0.0,1.0), confidence: input.confidence.clamp(0.0,1.0),
-                status: "active".into(), pinned: input.pinned, tags: input.tags.clone(), meta: input.meta.clone(),
+                status: "active".into(), pinned: input.pinned, tier: input.tier.clamp(1, 2), tags: input.tags.clone(), meta: input.meta.clone(),
                 content_hash: hash, valid_from: Some(input.valid_from.clone().unwrap_or_else(|| now.clone())),
                 valid_to: input.valid_to.clone(), created_at: now.clone(), updated_at: now, last_used_at: None,
                 use_count: 0, source_session: input.source_session.clone(), source_turn: input.source_turn.clone(),
@@ -202,10 +204,25 @@ impl Database {
         })
     }
     fn insert_memory(&self, memory: &Memory) -> Result<()> {
-        self.conn.execute("INSERT INTO memories(id,scope,project_id,session_id,kind,title,body,gist,owner,team_id,visibility,importance,confidence,status,pinned,tags,meta,content_hash,valid_from,valid_to,created_at,updated_at,last_used_at,use_count,source_session,source_turn,source_path,slot_key,trust,suspicious,expires_at,injected_count,expanded_count,protected,success_count,failure_count,last_outcome_at,source_agent) VALUES(:id,:scope,:project_id,:session_id,:kind,:title,:body,:gist,:owner,:team_id,:visibility,:importance,:confidence,:status,:pinned,:tags,:meta,:content_hash,:valid_from,:valid_to,:created_at,:updated_at,:last_used_at,:use_count,:source_session,:source_turn,:source_path,:slot_key,:trust,:suspicious,:expires_at,:injected_count,:expanded_count,:protected,:success_count,:failure_count,:last_outcome_at,:source_agent)",named_params!{
-            ":id":memory.id,":scope":memory.scope,":project_id":memory.project_id,":session_id":memory.session_id,":kind":memory.kind.as_str(),":title":memory.title,":body":memory.body,":gist":memory.gist,":owner":memory.owner,":team_id":memory.team_id,":visibility":memory.visibility.as_str(),":importance":memory.importance,":confidence":memory.confidence,":status":memory.status,":pinned":memory.pinned,":tags":serde_json::to_string(&memory.tags)?,":meta":serde_json::to_string(&memory.meta)?,":content_hash":memory.content_hash,":valid_from":memory.valid_from,":valid_to":memory.valid_to,":created_at":memory.created_at,":updated_at":memory.updated_at,":last_used_at":memory.last_used_at,":use_count":memory.use_count,":source_session":memory.source_session,":source_turn":memory.source_turn,":source_path":memory.source_path,":slot_key":memory.slot_key,":trust":memory.trust,":suspicious":memory.suspicious,":expires_at":memory.expires_at,":injected_count":memory.injected_count,":expanded_count":memory.expanded_count,":protected":memory.protected,":success_count":memory.success_count,":failure_count":memory.failure_count,":last_outcome_at":memory.last_outcome_at,":source_agent":memory.source_agent,
+        self.conn.execute("INSERT INTO memories(id,scope,project_id,session_id,kind,title,body,gist,owner,team_id,visibility,importance,confidence,status,pinned,tier,tags,meta,content_hash,valid_from,valid_to,created_at,updated_at,last_used_at,use_count,source_session,source_turn,source_path,slot_key,trust,suspicious,expires_at,injected_count,expanded_count,protected,success_count,failure_count,last_outcome_at,source_agent) VALUES(:id,:scope,:project_id,:session_id,:kind,:title,:body,:gist,:owner,:team_id,:visibility,:importance,:confidence,:status,:pinned,:tier,:tags,:meta,:content_hash,:valid_from,:valid_to,:created_at,:updated_at,:last_used_at,:use_count,:source_session,:source_turn,:source_path,:slot_key,:trust,:suspicious,:expires_at,:injected_count,:expanded_count,:protected,:success_count,:failure_count,:last_outcome_at,:source_agent)",named_params!{
+            ":id":memory.id,":scope":memory.scope,":project_id":memory.project_id,":session_id":memory.session_id,":kind":memory.kind.as_str(),":title":memory.title,":body":memory.body,":gist":memory.gist,":owner":memory.owner,":team_id":memory.team_id,":visibility":memory.visibility.as_str(),":importance":memory.importance,":confidence":memory.confidence,":status":memory.status,":pinned":memory.pinned,":tier":memory.tier,":tags":serde_json::to_string(&memory.tags)?,":meta":serde_json::to_string(&memory.meta)?,":content_hash":memory.content_hash,":valid_from":memory.valid_from,":valid_to":memory.valid_to,":created_at":memory.created_at,":updated_at":memory.updated_at,":last_used_at":memory.last_used_at,":use_count":memory.use_count,":source_session":memory.source_session,":source_turn":memory.source_turn,":source_path":memory.source_path,":slot_key":memory.slot_key,":trust":memory.trust,":suspicious":memory.suspicious,":expires_at":memory.expires_at,":injected_count":memory.injected_count,":expanded_count":memory.expanded_count,":protected":memory.protected,":success_count":memory.success_count,":failure_count":memory.failure_count,":last_outcome_at":memory.last_outcome_at,":source_agent":memory.source_agent,
         })?;
         Ok(())
+    }
+    pub fn set_tier(&self, id: &str, tier: u8) -> Result<Memory> {
+        let tier = tier.clamp(1, 2);
+        self.transaction(|db| {
+            let before = db
+                .get_memory(id)?
+                .ok_or_else(|| StoreError::Domain(format!("memory not found: {id}")))?;
+            db.conn.execute(
+                "UPDATE memories SET tier=?1,updated_at=?2 WHERE id=?3",
+                params![tier, now_iso(), id],
+            )?;
+            let memory = db.get_memory(id)?.unwrap();
+            db.log_event(id, "tier", Some(&before), Some(&memory), "agent")?;
+            Ok(memory)
+        })
     }
     pub fn update_memory(
         &self,
@@ -368,6 +385,7 @@ pub fn map_memory(row: &Row<'_>) -> rusqlite::Result<Memory> {
         confidence: row.get("confidence")?,
         status: row.get("status")?,
         pinned: row.get::<_, i64>("pinned")? != 0,
+        tier: row.get::<_, i64>("tier").unwrap_or(2).clamp(1, 2) as u8,
         tags: serde_json::from_str(&tags).unwrap_or_default(),
         meta: serde_json::from_str(&meta).unwrap_or_else(|_| serde_json::json!({})),
         content_hash: row.get("content_hash")?,

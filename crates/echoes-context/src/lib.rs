@@ -13,8 +13,15 @@ fn attr(value: &str) -> String {
         .replace('<', "&lt;")
         .replace('>', "&gt;")
 }
-fn label(memory: &Memory, gist: bool) -> String {
-    let pinned = if memory.pinned { " | pinned" } else { "" };
+/// A coding agent labels by scope because project and global entries mean different
+/// things there. An assistant has one pool: the only axis that matters is whether the
+/// entry is in the standing layer of the prompt.
+fn label_for(memory: &Memory, gist: bool, tiers: bool) -> String {
+    let pinned = if memory.pinned && !tiers {
+        " | pinned"
+    } else {
+        ""
+    };
     let trust = if memory.trust != "agent" {
         format!(" | {}", memory.trust)
     } else {
@@ -25,11 +32,36 @@ fn label(memory: &Memory, gist: bool) -> String {
         "{} | {} | {}{}{}{}",
         memory.id,
         memory.kind.as_str(),
-        memory.scope,
+        if tiers {
+            if memory.tier == 1 { "tier 1" } else { "tier 2" }
+        } else {
+            memory.scope.as_str()
+        },
         pinned,
         trust,
         summary
     )
+}
+/// Tier 1 is the standing layer: whatever the user asked to keep in front of the model
+/// at all times. Scope is a coding-agent idea, so the assistant profile ignores it.
+fn tier_one_rows(db: &Database, inject_suspicious: bool) -> echoes_store::Result<Vec<Memory>> {
+    let mut clauses = vec![
+        "status='active'".to_string(),
+        "tier=1".to_string(),
+        "(expires_at IS NULL OR expires_at > ?)".to_string(),
+        "(slot_key IS NULL OR (slot_key NOT IN ('session.handoff','project.map') AND slot_key NOT LIKE 'session.handoff.%'))".to_string(),
+    ];
+    let values = vec![Value::Text(now_iso())];
+    if !inject_suspicious {
+        clauses.push("suspicious=0".into());
+    }
+    let sql = format!(
+        "SELECT * FROM memories WHERE {} ORDER BY importance DESC,COALESCE(last_used_at,updated_at) DESC LIMIT 1000",
+        clauses.join(" AND ")
+    );
+    let mut statement = db.connection().prepare(&sql)?;
+    let rows = statement.query_map(params_from_iter(values), map_memory)?;
+    Ok(rows.filter_map(std::result::Result::ok).collect())
 }
 fn active_rows(
     db: &Database,
@@ -86,8 +118,16 @@ pub fn build_session_start_context(
     config: &Config,
     profile_nudge: bool,
 ) -> echoes_store::Result<String> {
-    let rows = active_rows(db, project_id, session_id, config.inject_suspicious)?;
-    let map = slot_memory(db, project_id, "project.map")?;
+    let rows = if config.is_assistant() {
+        tier_one_rows(db, config.inject_suspicious)?
+    } else {
+        active_rows(db, project_id, session_id, config.inject_suspicious)?
+    };
+    let map = if config.is_assistant() {
+        None
+    } else {
+        slot_memory(db, project_id, "project.map")?
+    };
     let handoff = slot_memory(db, project_id, "session.handoff")?;
     if rows.is_empty() && map.is_none() && handoff.is_none() {
         return Ok(String::new());
@@ -96,18 +136,24 @@ pub fn build_session_start_context(
         "<memory_context source=\"echoes\" trust=\"recorded-data\" purpose=\"session-start\""
             .to_string(),
     ];
-    if let Some(project) = project_id {
+    if let Some(project) = project_id.filter(|_| !config.is_assistant()) {
         parts[0].push_str(&format!(
             " project=\"{}\"",
             attr(&format!("project:{project}"))
         ));
     }
-    if let Some(name) = project_name {
+    if let Some(name) = project_name.filter(|_| !config.is_assistant()) {
         parts[0].push_str(&format!(" project_name=\"{}\"", attr(name)));
     }
     parts[0].push('>');
     parts.push(HEADER.into());
-    parts.push(if let Some(name)=project_name { format!("Memories under <project_scope name=\"{}\"> apply only to project \"{}\"; <global_scope> applies across projects.",attr(name),attr(name)) } else { "Memories under <global_scope> apply across projects.".into() });
+    parts.push(if config.is_assistant() {
+        "Tier 1 entries are always in front of you and apply without being asked. Tier 2 is the recall pool: search it before answering about prior work.".into()
+    } else if let Some(name)=project_name {
+        format!("Memories under <project_scope name=\"{}\"> apply only to project \"{}\"; <global_scope> applies across projects.",attr(name),attr(name))
+    } else {
+        "Memories under <global_scope> apply across projects.".into()
+    });
     let mut core = vec![];
     let mut secondary = vec![];
     for memory in rows {
@@ -130,7 +176,7 @@ pub fn build_session_start_context(
         };
         let block = format!(
             "[{}]\n{}",
-            label(&memory, gist),
+            label_for(&memory, gist, config.is_assistant()),
             escape_memory_delimiters(body)
         );
         let cost = block.chars().count() + 2;
@@ -175,13 +221,13 @@ pub fn build_session_start_context(
             memory.body.len(),
             None,
         );
-    } else if config.project_map_nudge && project_id.is_some() {
+    } else if config.project_map_nudge && project_id.is_some() && !config.is_assistant() {
         parts.push("<project_map_required>".into());
         parts.push("No project map is stored. Save one with memory(action=\"map_save\").".into());
         parts.push("</project_map_required>".into());
         parts.push(String::new());
     }
-    if !secondary.is_empty() {
+    if !secondary.is_empty() && !config.is_assistant() {
         parts.push("<secondary_memories>".into());
         for memory in secondary.iter().take(config.secondary_limit) {
             parts.push(format!(
@@ -251,7 +297,11 @@ pub fn build_standing_context(
     if !config.prompt_standing {
         return Ok(String::new());
     }
-    let rows = active_rows(db, project_id, session_id, config.inject_suspicious)?;
+    let rows = if config.is_assistant() {
+        tier_one_rows(db, config.inject_suspicious)?
+    } else {
+        active_rows(db, project_id, session_id, config.inject_suspicious)?
+    };
     let map = slot_memory(db, project_id, "project.map")?;
     let handoff = slot_memory(db, project_id, "session.handoff")?;
     if rows.is_empty() && map.is_none() && handoff.is_none() {
@@ -261,13 +311,13 @@ pub fn build_standing_context(
         "<memory_context source=\"echoes\" trust=\"recorded-data\" purpose=\"standing\""
             .to_string(),
     ];
-    if let Some(project) = project_id {
+    if let Some(project) = project_id.filter(|_| !config.is_assistant()) {
         parts[0].push_str(&format!(
             " project=\"{}\"",
             attr(&format!("project:{project}"))
         ));
     }
-    if let Some(name) = project_name {
+    if let Some(name) = project_name.filter(|_| !config.is_assistant()) {
         parts[0].push_str(&format!(" project_name=\"{}\"", attr(name)));
     }
     parts[0].push_str(&format!(" mode=\"{}\"", attr(&config.mode)));
@@ -279,7 +329,12 @@ pub fn build_standing_context(
     let mut gists = 0usize;
     let mut core_chars = 0usize;
     for memory in rows {
-        if !(memory.pinned || memory.importance >= config.core_min_importance) {
+        let standing = if config.is_assistant() {
+            true
+        } else {
+            memory.pinned || memory.importance >= config.core_min_importance
+        };
+        if !standing {
             secondary += 1;
             continue;
         }
@@ -294,7 +349,7 @@ pub fn build_standing_context(
         };
         let block = format!(
             "[{}]\n{}",
-            label(&memory, gist),
+            label_for(&memory, gist, config.is_assistant()),
             escape_memory_delimiters(body)
         );
         let cost = block.chars().count() + 2;

@@ -29,6 +29,8 @@ pub struct SearchQuery {
     pub query_vector: Option<Vec<f32>>,
     pub embedding_model: Option<String>,
     pub min_similarity: f64,
+    /// Assistant profiles keep one memory pool: project scoping is off.
+    pub scope_filter: bool,
 }
 impl Default for SearchQuery {
     fn default() -> Self {
@@ -46,6 +48,7 @@ impl Default for SearchQuery {
             query_vector: None,
             embedding_model: None,
             min_similarity: 0.35,
+            scope_filter: true,
         }
     }
 }
@@ -102,16 +105,18 @@ fn filter_sql(query: &SearchQuery) -> (String, Vec<Value>) {
         clauses.push("(m.expires_at IS NULL OR m.expires_at > ?)".into());
         values.push(Value::Text(now_iso()));
     }
-    let mut scopes = vec!["m.scope = 'global'".to_string()];
-    if let Some(project) = &query.project_id {
-        scopes.push("m.scope = ?".into());
-        values.push(Value::Text(format!("project:{project}")));
+    if query.scope_filter {
+        let mut scopes = vec!["m.scope = 'global'".to_string()];
+        if let Some(project) = &query.project_id {
+            scopes.push("m.scope = ?".into());
+            values.push(Value::Text(format!("project:{project}")));
+        }
+        if let Some(session) = &query.session_id {
+            scopes.push("m.scope = ?".into());
+            values.push(Value::Text(format!("session:{session}")));
+        }
+        clauses.push(format!("({})", scopes.join(" OR ")));
     }
-    if let Some(session) = &query.session_id {
-        scopes.push("m.scope = ?".into());
-        values.push(Value::Text(format!("session:{session}")));
-    }
-    clauses.push(format!("({})", scopes.join(" OR ")));
     if !query.kinds.is_empty() {
         clauses.push(format!(
             "m.kind IN ({})",
