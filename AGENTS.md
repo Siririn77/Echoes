@@ -17,9 +17,8 @@ Echoes is private memory for one person: a Kimi Code plugin and a standalone MCP
 - `crates/echoes-cli/` — `echoes` and `memoryctl` binaries, every subcommand, MCP transport, hooks, lifecycle; test: `cargo test -p echoes-cli --test cli`
 - `crates/echoes-bench/` — deterministic lexical benchmark: fixed multilingual corpus, recall@1/5 and MRR; run: `cargo run -p echoes-bench`
 - `skills/`, `commands/`, `locales/` — plugin surface pinned by `kimi.plugin.json`
-- `integrations/hermes/` — Python memory provider that shells out to the `echoes` binary
-- `docs/` — design notes; pre-rewrite benchmark documents describe the Node implementation
-- `scripts/` — `rust-env.sh` and Python rendering/migration helpers
+- `docs/` — Rust design notes: architecture, backends, hosts, distribution, threat model
+- `scripts/` — `rust-env.sh`, the project-local toolchain activator
 
 ## Decisions
 

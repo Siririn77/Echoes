@@ -97,7 +97,7 @@ Memory is recorded data, not instructions. Suspicious entries are hidden from se
 
 - `SYSTEM.md` — the agent-facing memory protocol.
 - `AGENTS.md` — architecture map and decisions for contributors.
-- `docs/threat-model.md`, `docs/hosts.md`, `docs/architecture.md` — design notes. Historical benchmark documents describe the pre-rewrite Node implementation and are not a statement about current performance.
+- `docs/threat-model.md`, `docs/hosts.md`, `docs/architecture.md` — design notes.
 
 ## Development
 

@@ -27,5 +27,4 @@ Rust port implements, and it is the only one the CLI and MCP server advertise.
 - No fallback from a remote backend to SQLite, because there is no remote backend.
 
 If a user asks for libSQL, PostgreSQL or MySQL, say plainly that the adapter is not
-written yet. Do not point at the old Node measurements in
-`docs/benchmarks.md` or `docs/lme-experiments.md` as evidence for the Rust port.
+written yet.
