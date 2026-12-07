@@ -1,0 +1,81 @@
+{
+  "dataset": "xiaowu0162/longmemeval-cleaned:longmemeval_s_cleaned.json",
+  "instances": 2,
+  "sessions": 91,
+  "embedder": "disabled (lexical only)",
+  "ingestSeconds": 1,
+  "overall": {
+    "fts": {
+      "r5": 0.5,
+      "r10": 0.875,
+      "ndcg5": 0.5
+    },
+    "echoes": {
+      "r5": 0.875,
+      "r10": 1,
+      "ndcg5": 0.7827247716198263
+    },
+    "plain": {
+      "r5": 0.625,
+      "r10": 0.75,
+      "ndcg5": 0.5840637681355587
+    }
+  },
+  "byType": {
+    "multi-session": {
+      "n": 2,
+      "fts": {
+        "r5": 0.5,
+        "ndcg5": 0.5
+      },
+      "echoes": {
+        "r5": 0.875,
+        "ndcg5": 0.7827247716198263
+      },
+      "plain": {
+        "r5": 0.625,
+        "ndcg5": 0.5840637681355587
+      }
+    }
+  },
+  "rows": [
+    {
+      "id": "0a995998",
+      "type": "multi-session",
+      "fts": {
+        "r5": 1,
+        "r10": 1,
+        "ndcg5": 1
+      },
+      "echoes": {
+        "r5": 1,
+        "r10": 1,
+        "ndcg5": 1
+      },
+      "plain": {
+        "r5": 1,
+        "r10": 1,
+        "ndcg5": 1
+      }
+    },
+    {
+      "id": "6d550036",
+      "type": "multi-session",
+      "fts": {
+        "r5": 0,
+        "r10": 0.75,
+        "ndcg5": 0
+      },
+      "echoes": {
+        "r5": 0.75,
+        "r10": 1,
+        "ndcg5": 0.5654495432396527
+      },
+      "plain": {
+        "r5": 0.25,
+        "r10": 0.5,
+        "ndcg5": 0.16812753627111746
+      }
+    }
+  ]
+}

@@ -1,0 +1,54 @@
+{
+  "0a995998": [
+    [
+      "answer_afa9873b_2",
+      "answer_afa9873b_3"
+    ],
+    [
+      "answer_afa9873b_2",
+      "answer_afa9873b_1"
+    ],
+    [
+      "answer_afa9873b_3",
+      "answer_afa9873b_1"
+    ]
+  ],
+  "6d550036": [
+    [
+      "sharegpt_J7ZAFLd_0",
+      "answer_ec904b3c_1"
+    ],
+    [
+      "sharegpt_J7ZAFLd_0",
+      "sharegpt_zciCXP1_12"
+    ],
+    [
+      "sharegpt_J7ZAFLd_0",
+      "2e4430d8_2"
+    ],
+    [
+      "answer_ec904b3c_1",
+      "sharegpt_zciCXP1_12"
+    ],
+    [
+      "answer_ec904b3c_1",
+      "2e4430d8_2"
+    ],
+    [
+      "sharegpt_zciCXP1_12",
+      "2e4430d8_2"
+    ],
+    [
+      "answer_ec904b3c_1",
+      "answer_ec904b3c_4"
+    ],
+    [
+      "answer_ec904b3c_1",
+      "answer_ec904b3c_3"
+    ],
+    [
+      "answer_ec904b3c_1",
+      "answer_ec904b3c_2"
+    ]
+  ]
+}

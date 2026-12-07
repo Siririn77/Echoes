@@ -34,6 +34,8 @@ const minSimilarity = Number(arg('min-sim', '0.2'));
 const reuseHome = arg('home', '');
 const keepHome = process.argv.includes('--keep');
 const split = arg('split', 'all');
+const onlyIds = (arg('ids', '') || '').split(',').map((value) => value.trim()).filter(Boolean);
+const handEdgesPath = arg('hand-edges', '');
 
 const home = reuseHome || fs.mkdtempSync(path.join(os.tmpdir(), 'lme-home-'));
 process.env.ECHOES_HOME = home;
@@ -64,10 +66,12 @@ const { loadConfig } = await import(path.join(ROOT, 'lib/config.mjs'));
 
 const { filterSplit, guardOutputPath } = await import(path.join(ROOT, 'bench/split.mjs'));
 guardOutputPath(outPath, split);
-const data = filterSplit(JSON.parse(fs.readFileSync(dataPath, 'utf8')), {
+const splitRows = filterSplit(JSON.parse(fs.readFileSync(dataPath, 'utf8')), {
   split,
   idOf: (row) => row.question_id,
-}).slice(0, limit);
+});
+const data = (onlyIds.length > 0 ? splitRows.filter((row) => onlyIds.includes(row.question_id)) : splitRows)
+  .slice(0, limit);
 console.log(`instances: ${data.length} (split: ${split})`);
 
 const sessionText = (turns) => turns
@@ -103,6 +107,48 @@ for (const [index, instance] of (reuseHome ? [] : data).entries()) {
 if (useEmbeddings) {
   const { embedAll } = await import(path.join(ROOT, 'bench/lib/embed-pool.mjs'));
   await embedAll(db, { concurrency: 3 });
+}
+
+if (process.argv.includes('--entity-links')) {
+  const { linkRows } = await import(path.join(ROOT, 'bench/lib/link-tokens.mjs'));
+  const { linkMemories } = await import(path.join(ROOT, 'lib/store.mjs'));
+  const all = await db.prepare('SELECT id, project_id, title, body FROM memories').all();
+  const projects = new Map();
+  for (const row of all) {
+    if (!projects.has(row.project_id)) projects.set(row.project_id, []);
+    projects.get(row.project_id).push(row);
+  }
+  let edges = 0;
+  for (const rows of projects.values()) {
+    if (rows.length < 3) continue;
+    for (const edge of linkRows(rows, { topK: 3 })) {
+      await linkMemories(db, edge.src, edge.dst, 'relates_to');
+      edges += 1;
+    }
+  }
+  console.log(`entity links: ${edges}`);
+}
+
+if (handEdgesPath) {
+  const { linkMemories } = await import(path.join(ROOT, 'lib/store.mjs'));
+  const map = JSON.parse(fs.readFileSync(handEdgesPath, 'utf8'));
+  const stored = await db.prepare('SELECT id, project_id, title FROM memories').all();
+  const lookup = new Map(stored.map((row) => [`${row.project_id}|${String(row.title).split(' ').pop()}`, row.id]));
+  let edges = 0;
+  let missing = 0;
+  for (const [questionId, pairs] of Object.entries(map)) {
+    for (const [left, right] of pairs) {
+      const src = lookup.get(`${questionId}|${left}`);
+      const dst = lookup.get(`${questionId}|${right}`);
+      if (!src || !dst) {
+        missing += 1;
+        continue;
+      }
+      await linkMemories(db, src, dst, 'relates_to');
+      edges += 1;
+    }
+  }
+  console.log(`hand links: ${edges} (missing ${missing})`);
 }
 
 function ndcgAt(ranked, relevant, k) {
@@ -157,11 +203,23 @@ for (const [index, instance] of data.entries()) {
   });
   const echoesRanked = hits.map((hit) => String(hit.memory.title).split(' ').pop());
 
+  // Та же выдача без графовой руки: пара считается на одном ингесте,
+  // иначе разница между прогонами смешалась бы с разницей в импорте.
+  const plainHits = await searchMemories(db, {
+    query: question,
+    projectId: instance.question_id,
+    limit: 20,
+    graphBoost: false,
+    graphSearch: false,
+  });
+  const plainRanked = plainHits.map((hit) => String(hit.memory.title).split(' ').pop());
+
   rows.push({
     id: instance.question_id,
     type: instance.question_type,
     fts: { r5: recallAt(ftsRanked, relevant, 5), r10: recallAt(ftsRanked, relevant, 10), ndcg5: ndcgAt(ftsRanked, relevant, 5) },
     echoes: { r5: recallAt(echoesRanked, relevant, 5), r10: recallAt(echoesRanked, relevant, 10), ndcg5: ndcgAt(echoesRanked, relevant, 5) },
+    plain: { r5: recallAt(plainRanked, relevant, 5), r10: recallAt(plainRanked, relevant, 10), ndcg5: ndcgAt(plainRanked, relevant, 5) },
   });
   if ((index + 1) % 100 === 0) console.log(`queried ${index + 1}/${data.length}`);
 }
@@ -180,6 +238,7 @@ for (const type of [...new Set(rows.map((row) => row.type))].sort()) {
     n: subset.length,
     fts: { r5: mean(subset.map((row) => row.fts.r5)), ndcg5: mean(subset.map((row) => row.fts.ndcg5)) },
     echoes: { r5: mean(subset.map((row) => row.echoes.r5)), ndcg5: mean(subset.map((row) => row.echoes.ndcg5)) },
+    plain: { r5: mean(subset.map((row) => row.plain.r5)), ndcg5: mean(subset.map((row) => row.plain.ndcg5)) },
   };
 }
 
@@ -189,7 +248,7 @@ const result = {
   sessions: data.reduce((sum, instance) => sum + instance.haystack_sessions.length, 0),
   embedder: 'disabled (lexical only)',
   ingestSeconds: Math.round((Date.now() - started) / 1000),
-  overall: { fts: summary('fts'), echoes: summary('echoes') },
+  overall: { fts: summary('fts'), echoes: summary('echoes'), plain: summary('plain') },
   byType,
   rows,
 };
@@ -200,13 +259,13 @@ fs.writeFileSync(outPath, JSON.stringify(result, null, 2) + '\n');
 console.log(`\nLongMemEval retrieval, ${rows.length} questions, ${result.sessions} sessions`);
 console.log('| System | R@5 | R@10 | NDCG@5 |');
 console.log('| --- | --- | --- | --- |');
-for (const system of ['fts', 'echoes']) {
+for (const system of ['fts', 'echoes', 'plain']) {
   const s = result.overall[system];
   console.log(`| ${system} | ${s.r5.toFixed(3)} | ${s.r10.toFixed(3)} | ${s.ndcg5.toFixed(3)} |`);
 }
 console.log('\nby type:');
 for (const [type, value] of Object.entries(byType)) {
-  console.log(`  ${type.padEnd(28)} n=${String(value.n).padStart(3)}  fts R@5 ${value.fts.r5.toFixed(3)}  echoes R@5 ${value.echoes.r5.toFixed(3)}`);
+  console.log(`  ${type.padEnd(28)} n=${String(value.n).padStart(3)}  fts R@5 ${value.fts.r5.toFixed(3)}  echoes ${value.echoes.r5.toFixed(3)}  plain ${value.plain.r5.toFixed(3)}`);
 }
 await db.close();
 if (!reuseHome && !keepHome) fs.rmSync(home, { recursive: true, force: true });
