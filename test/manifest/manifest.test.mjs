@@ -96,12 +96,13 @@ test('memory tool exposes the full action surface and stays compact', async () =
   assert.ok(JSON.stringify(TOOLS).length < 7000, `schema is ${JSON.stringify(TOOLS).length} chars`);
 });
 
-test('package metadata targets Node 20.11 and declares database drivers', () => {
+test('package metadata targets the Node version the default driver needs', () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(repoRoot, 'package.json'), 'utf8'));
   assert.equal(pkg.type, 'module');
   assert.equal(pkg.license, 'MIT');
   assert.ok(!pkg.private, 'package must be publishable');
-  assert.match(pkg.engines.node, />=20\.11/);
+  // node:sqlite (the default backend) ships from 22.5; promising 20.11 made CI red.
+  assert.match(pkg.engines.node, />=22\.5/);
   assert.ok(pkg.dependencies.pg, 'pg driver is missing');
   assert.ok(pkg.dependencies.mysql2, 'mysql2 driver is missing');
   assert.ok(pkg.dependencies['@libsql/client'], 'libSQL driver is missing');
