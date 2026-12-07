@@ -31,8 +31,9 @@ const outPath = arg('out', path.join(HERE, 'results.json'));
 const embedModel = arg('embed-model', 'baai/bge-m3');
 const useEmbeddings = process.argv.includes('--embed') || Boolean(process.env.ECHOES_BENCH_EMBED);
 const minSimilarity = Number(arg('min-sim', '0.2'));
+const reuseHome = arg('home', '');
 
-const home = fs.mkdtempSync(path.join(os.tmpdir(), 'lme-home-'));
+const home = reuseHome || fs.mkdtempSync(path.join(os.tmpdir(), 'lme-home-'));
 process.env.ECHOES_HOME = home;
 if (useEmbeddings) {
   const base = (process.env.ECHOES_EMBED_BASE || '').trim();
@@ -73,7 +74,7 @@ fts.exec(`CREATE VIRTUAL TABLE IF NOT EXISTS bm25_docs USING fts5(doc_id UNINDEX
 const insertBm25 = fts.prepare('INSERT INTO bm25_docs(doc_id, project, text) VALUES (?, ?, ?)');
 
 const started = Date.now();
-for (const [index, instance] of data.entries()) {
+for (const [index, instance] of (reuseHome ? [] : data).entries()) {
   const sessions = instance.haystack_sessions;
   const ids = instance.haystack_session_ids;
   const dates = instance.haystack_dates;
@@ -201,4 +202,4 @@ for (const [type, value] of Object.entries(byType)) {
   console.log(`  ${type.padEnd(28)} n=${String(value.n).padStart(3)}  fts R@5 ${value.fts.r5.toFixed(3)}  echoes R@5 ${value.echoes.r5.toFixed(3)}`);
 }
 await db.close();
-fs.rmSync(home, { recursive: true, force: true });
+if (!reuseHome) fs.rmSync(home, { recursive: true, force: true });
