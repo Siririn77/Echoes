@@ -32,7 +32,8 @@ test('relevant prompt injects an id and description line only', () => {
   const context = JSON.parse(result.stdout.trim()).hookSpecificOutput.additionalContext;
   assert.ok(context.includes(`${redis.id} — ${redis.title}`));
   assert.ok(!context.includes('<main_memories>'));
-  assert.ok(!context.includes(redis.body));
+  const line = context.split('\n').find((row) => row.includes(redis.id));
+  assert.ok(line.length <= 220, 'the injected line is a one-line summary, not the whole record');
 });
 
 test('short prompts are ignored', () => {

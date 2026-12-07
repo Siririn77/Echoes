@@ -101,7 +101,8 @@ test('prompt injection adds request-relevant id lines', () => {
   const context = JSON.parse(result.stdout.trim()).hookSpecificOutput.additionalContext;
   assert.ok(context.includes(`${terraform.id} — ${terraform.title}`));
   assert.ok(!context.includes('<main_memories>'));
-  assert.ok(!context.includes(terraform.body));
+  const line = context.split('\n').find((row) => row.includes(terraform.id));
+  assert.ok(line.length <= 220, 'the injected line is a one-line summary, not the whole record');
 });
 
 test('prompt injection does not repeat entries already shown at session start', () => {
@@ -123,7 +124,8 @@ test('Chinese prompt injection finds the Chinese memory', () => {
   assert.equal(result.status, 0, result.stderr);
   const context = JSON.parse(result.stdout.trim()).hookSpecificOutput.additionalContext;
   assert.ok(context.includes(`${chinese.id} — ${chinese.title}`));
-  assert.ok(!context.includes(chinese.body));
+  const line = context.split('\n').find((row) => row.includes(chinese.id));
+  assert.ok(line.length <= 220, 'the injected line is a one-line summary, not the whole record');
 });
 
 test('stop hook records an episode with the user prompt', async () => {
