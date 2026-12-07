@@ -5,10 +5,11 @@
 
 ## Description (About)
 
-Основной вариант — 240 знаков, влезает целиком:
+Основной вариант — 270 знаков, влезает целиком и начинается с Кими, потому что для неё
+установка — одна команда плагина:
 
 ```
-Memory for coding agents and Hermes. Facts, not transcripts. Graph edges only where someone asserted them. One local store on SQLite, libSQL, PostgreSQL or MySQL — shared by Claude Code, Codex, Cursor, OpenCode, Gemini CLI and Hermes.
+Memory for coding agents and Hermes. Kimi Code works out of the box; Claude Code, Codex, Cursor, OpenCode and Gemini CLI install in one command. Facts, not transcripts. Graph edges only where someone asserted them. One local store on SQLite, libSQL, PostgreSQL or MySQL.
 ```
 
 Короткий вариант, если нужен воздух:
@@ -27,6 +28,7 @@ https://github.com/Siririn77/Echoes#readme
 
 ```
 memory
+kimi-code
 ai-agents
 mcp
 llm

@@ -3,7 +3,7 @@
   "version": "0.25.0",
   "license": "MIT",
   "type": "module",
-  "description": "Memory for coding agents and Hermes: facts instead of transcripts, signed graph edges, one local store on SQLite, libSQL, PostgreSQL or MySQL.",
+  "description": "Memory for coding agents and Hermes. Kimi Code works out of the box; Claude Code, Codex, Cursor, OpenCode and Gemini CLI install in one command. Facts, not transcripts. Graph edges only where someone asserted them. One local store on SQLite, libSQL, PostgreSQL or MySQL.",
   "engines": {
     "node": ">=22.5"
   },
@@ -77,6 +77,8 @@
     "access": "public"
   },
   "keywords": [
+    "memory",
+    "kimi-code",
     "memory",
     "ai",
     "agent",

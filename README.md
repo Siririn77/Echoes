@@ -9,12 +9,12 @@
 [![ci](https://github.com/Siririn77/Echoes/actions/workflows/ci.yml/badge.svg)](https://github.com/Siririn77/Echoes/actions/workflows/ci.yml)
 [![license](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![node](https://img.shields.io/badge/node-%3E%3D22.5-brightgreen.svg)](https://nodejs.org)
-[![hosts](https://img.shields.io/badge/hosts-Claude%20Code%20·%20Codex%20·%20Cursor%20·%20OpenCode%20·%20Hermes-6f42c1.svg)](#supported-hosts)
+[![hosts](https://img.shields.io/badge/hosts-Kimi%20Code%20·%20Claude%20Code%20·%20Codex%20·%20Cursor%20·%20OpenCode%20·%20Hermes-6f42c1.svg)](#supported-hosts)
 
 Every session starts from zero: the same project, the same conventions, the same
 decisions explained again. Echoes is the part that remembers — one local store that
 every agent on your machine reads and writes, so a rule learned in Claude Code is
-known in Codex, and a decision made in a terminal is known in Hermes.
+known in Codex, and a decision made in a terminal is known in Hermes. Kimi Code is the host it was built for: install the plugin, reload, and the first session already has memory.
 
 ```bash
 git clone https://github.com/Siririn77/Echoes.git && cd Echoes && npm install
@@ -142,7 +142,7 @@ Without host hooks there is no automatic session-start injection; call `memory(a
 
 | Host | What `echoes init` sets up | Notes |
 | --- | --- | --- |
-| **Kimi Code** | native plugin hooks and MCP | Install with `/plugins install` |
+| **Kimi Code** | native plugin hooks and MCP | Install with `/plugins install` — works out of the box, no JSON editing |
 | **Claude Code** | `.claude/settings.json`, `.mcp.json` | Context via `hookSpecificOutput`; 10k character cap |
 | **Codex** | `.codex/hooks.json` | Trust hooks with `/hooks`; MCP TOML is printed |
 | **Gemini CLI** | `.gemini/settings.json` | Hooks and `mcpServers` in one file |
