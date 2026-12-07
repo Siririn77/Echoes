@@ -33,11 +33,13 @@ const outPath = arg('out', path.join(HERE, 'results-lme-qa.json'));
 const concurrency = Number(arg('concurrency', 3));
 const dumpPath = arg('from', '');
 const dumpOut = arg('dump', '');
+const candidates = Number(arg('candidates', '10'));
+const useRerank = process.argv.includes('--rerank');
 
 if (!home) throw new Error('--home is required: point it at the DB built by run.mjs --embed');
-const base = (process.env.ECHOES_EMBED_BASE || '').trim();
-const key = (process.env.ECHOES_EMBED_KEY || '').trim();
-if (!base || !key) throw new Error('set ECHOES_EMBED_BASE and ECHOES_EMBED_KEY');
+const base = (process.env.ECHOES_CHAT_BASE || process.env.ECHOES_EMBED_BASE || '').trim();
+const key = (process.env.ECHOES_CHAT_KEY || process.env.ECHOES_EMBED_KEY || '').trim();
+if (!base || !key) throw new Error('set ECHOES_CHAT_BASE and ECHOES_CHAT_KEY (or the EMBED_ equivalents)');
 
 process.env.ECHOES_HOME = home;
 
@@ -87,24 +89,34 @@ let dump = null;
 if (dumpPath) dump = JSON.parse(fs.readFileSync(dumpPath, 'utf8'));
 const dumpRows = [];
 
-const rows = [];
+// results are collected by answerOne into a pre-sized array below
 const started = Date.now();
 
-for (const [index, instance] of data.entries()) {
+async function answerOne(instance) {
   const cached = dump ? dump.find((entry) => entry.id === instance.question_id) : null;
   let hits = cached ? cached.hits : null;
   if (!hits) {
     const found = await searchMemories(db, {
       query: instance.question,
       projectId: instance.question_id,
-      limit: 10,
+      limit: candidates,
       graphBoost: true,
     });
     hits = found.map((hit) => ({ title: String(hit.memory.title), body: hit.memory.body }));
     dumpRows.push({ id: instance.question_id, hits });
   }
-  const history = hits.slice(0, topK).map((hit) => `### Session ${hit.title.replace(/^session\s*/, '')}\n${hit.body}`).join('\n\n');
 
+  if (useRerank && hits.length > topK) {
+    const { rerank } = await import(path.join(ROOT, 'bench/lib/rerank.mjs'));
+    const scores = await rerank(instance.question, hits.map((hit) => `${hit.title}\n${hit.body}`));
+    if (scores) {
+      hits = hits.map((hit, index) => ({ hit, score: scores[index] }))
+        .sort((left, right) => right.score - left.score)
+        .map((entry) => entry.hit);
+    }
+  }
+
+  const history = hits.slice(0, topK).map((hit) => `### Session ${hit.title.replace(/^session\s*/, '')}\n${hit.body}`).join('\n\n');
   const prompt = ANSWER_TEMPLATE
     .replace('{history}', history || '(no relevant history found)')
     .replace('{date}', instance.question_date || '')
@@ -115,19 +127,35 @@ for (const [index, instance] of data.entries()) {
     model: judgeModel,
     messages: [{ role: 'user', content: judgePrompt(instance.question_type, instance.question, instance.answer, answer) }],
   }, { maxTokens: 5 });
-  const correct = /^\s*yes/i.test(verdict);
 
-  rows.push({
+  return {
     id: instance.question_id,
     type: instance.question_type,
     gold: instance.answer,
     answer,
     verdict,
-    correct,
-  });
-
-  if ((index + 1) % 10 === 0) console.log(`${index + 1}/${data.length} correct=${rows.filter((row) => row.correct).length} (${Math.round((Date.now() - started) / 1000)} s)`);
+    correct: /^\s*yes/i.test(verdict),
+  };
 }
+
+// Three questions in flight: retrieval is local and fast, the two model calls are
+// not, and the gateway is the same one the rest of the run shares.
+const rows = new Array(data.length);
+let cursor = 0;
+let finished = 0;
+await Promise.all(Array.from({ length: Math.max(1, concurrency) }, async () => {
+  for (;;) {
+    const index = cursor;
+    cursor += 1;
+    if (index >= data.length) return;
+    rows[index] = await answerOne(data[index]);
+    finished += 1;
+    if (finished % 10 === 0) {
+      const correct = rows.filter((row) => row && row.correct).length;
+      console.log(`${finished}/${data.length} correct=${correct} (${Math.round((Date.now() - started) / 1000)} s)`);
+    }
+  }
+}));
 
 const mean = (values) => (values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : 0);
 const byType = {};

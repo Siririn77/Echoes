@@ -32,6 +32,7 @@ const embedModel = arg('embed-model', 'baai/bge-m3');
 const useEmbeddings = process.argv.includes('--embed') || Boolean(process.env.ECHOES_BENCH_EMBED);
 const minSimilarity = Number(arg('min-sim', '0.2'));
 const reuseHome = arg('home', '');
+const keepHome = process.argv.includes('--keep');
 
 const home = reuseHome || fs.mkdtempSync(path.join(os.tmpdir(), 'lme-home-'));
 process.env.ECHOES_HOME = home;
@@ -202,4 +203,5 @@ for (const [type, value] of Object.entries(byType)) {
   console.log(`  ${type.padEnd(28)} n=${String(value.n).padStart(3)}  fts R@5 ${value.fts.r5.toFixed(3)}  echoes R@5 ${value.echoes.r5.toFixed(3)}`);
 }
 await db.close();
-if (!reuseHome) fs.rmSync(home, { recursive: true, force: true });
+if (!reuseHome && !keepHome) fs.rmSync(home, { recursive: true, force: true });
+if (keepHome) console.log(`home: ${home}`);
