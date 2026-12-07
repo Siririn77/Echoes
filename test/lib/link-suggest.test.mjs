@@ -84,3 +84,13 @@ test('the nightly suggestion pass runs once a day, not on every session end', as
   const second = await runMaintenance(db, { config: DEFAULT_CONFIG, now: now + 60000, full: true });
   assert.equal(second.suggestions, null, 'a second run inside the window does nothing');
 });
+
+test('pronouns and role nouns never become entities', async () => {
+  const { isUsableEntity } = await import('../../lib/facts.mjs');
+  for (const bad of ['I', 'user', 'employees', 'я', 'люди', 'ab', '2026']) {
+    assert.equal(isUsableEntity(bad), false, `${bad} must be rejected`);
+  }
+  for (const good of ['Marina', 'Podman', 'payments service', 'Japan']) {
+    assert.equal(isUsableEntity(good), true, `${good} must be accepted`);
+  }
+});
