@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased — tiers, single memory model, Russian retrieval
+## 0.28.0 — Tiers and session memory
 
 ### Added
 

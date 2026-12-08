@@ -1,7 +1,7 @@
 {
   "$schema": "https://statics.kimi.ai/catalog/schemas/kimi.plugin.schema.json",
   "name": "echoes",
-  "version": "0.27.2",
+  "version": "0.28.0",
   "description": "Private, single-user memory for coding agents. Rust, SQLite and local embeddings.",
   "keywords": [
     "echoes",

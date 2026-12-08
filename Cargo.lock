@@ -651,7 +651,7 @@ checksum = "92773504d58c093f6de2459af4af33faa518c13451eb8f2b5698ed3d36e7c813"
 
 [[package]]
 name = "echoes-bench"
-version = "0.27.2"
+version = "0.28.0"
 dependencies = [
  "echoes-domain",
  "echoes-search",
@@ -661,7 +661,7 @@ dependencies = [
 
 [[package]]
 name = "echoes-cli"
-version = "0.27.2"
+version = "0.28.0"
 dependencies = [
  "assert_cmd",
  "dirs",
@@ -679,7 +679,7 @@ dependencies = [
 
 [[package]]
 name = "echoes-context"
-version = "0.27.2"
+version = "0.28.0"
 dependencies = [
  "chrono",
  "echoes-domain",
@@ -693,7 +693,7 @@ dependencies = [
 
 [[package]]
 name = "echoes-domain"
-version = "0.27.2"
+version = "0.28.0"
 dependencies = [
  "chrono",
  "dirs",
@@ -709,7 +709,7 @@ dependencies = [
 
 [[package]]
 name = "echoes-embed"
-version = "0.27.2"
+version = "0.28.0"
 dependencies = [
  "base64 0.22.1",
  "echoes-domain",
@@ -724,7 +724,7 @@ dependencies = [
 
 [[package]]
 name = "echoes-hosts"
-version = "0.27.2"
+version = "0.28.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -733,7 +733,7 @@ dependencies = [
 
 [[package]]
 name = "echoes-mcp"
-version = "0.27.2"
+version = "0.28.0"
 dependencies = [
  "echoes-context",
  "echoes-domain",
@@ -747,7 +747,7 @@ dependencies = [
 
 [[package]]
 name = "echoes-search"
-version = "0.27.2"
+version = "0.28.0"
 dependencies = [
  "chrono",
  "echoes-domain",
@@ -761,7 +761,7 @@ dependencies = [
 
 [[package]]
 name = "echoes-store"
-version = "0.27.2"
+version = "0.28.0"
 dependencies = [
  "base64 0.22.1",
  "chrono",
