@@ -18,6 +18,11 @@ echoes doctor --json
 
 ## What it does
 
+<p align="center">
+  <img src="assets/memory.gif" alt="Animated walkthrough of one session: the full memory block enters at SessionStart, ordinary prompts carry only relevant hits, PreCompact writes a marker, and the next prompt restores the full block once." width="100%">
+</p>
+<p align="center"><sub>One session in motion: full layer at the start, hits in between, full layer again after compaction.</sub></p>
+
 | | |
 | --- | --- |
 | **Remembers** | preferences, constraints, decisions, project maps, lessons, where the last session stopped |
