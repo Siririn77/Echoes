@@ -153,7 +153,12 @@ class EchoesProvider(MemoryProvider):
         limit = str(int(args.get("limit") or 8))
 
         if action == "search":
-            return self._json(["search", str(args.get("query") or ""), "--limit", limit, "--json"])
+            raw = self._call("search", str(args.get("query") or ""), "--limit", limit, "--json")
+            # Deleted rows stay in the index and come back as hits; the store keeps
+            # them for history, the caller only wants what is still alive.
+            if isinstance(raw, list):
+                raw = [h for h in raw if ((h.get("memory") or h).get("status") or "active") == "active"]
+            return json.dumps(raw if raw is not None else {"error": "echoes returned nothing"}, ensure_ascii=False)
         if action == "add":
             content = str(args.get("content") or "").strip()
             if not content:
