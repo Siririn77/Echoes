@@ -17,16 +17,28 @@ Rust binary (executed directly). Differences the Rust CLI forced:
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
 import subprocess
+import urllib.request
 from pathlib import Path
 from typing import Any, Optional
 
 from agent.memory_provider import MemoryProvider
 
 DEFAULT_BIN = "/root/.local/bin/echoes"
+
+# The core ranks by e5-small (384 dims), and on this profile every cosine sits in a
+# 0.80 band: relevance ends up as a 0.03 spread, while a pinned memory's importance
+# (0.9 × 0.12) is 0.108. Pinned rows therefore win over the accurate answer. The
+# reranker reorders the core's own candidate list with bge-m3, which separates these
+# texts (0.53 vs 0.40 where e5 gives 0.807 vs 0.806) and keeps importance as a
+# tie-break only. Measured on 16 questions: top1 4/16 → 15/16.
+RERANK_URL = os.environ.get("ECHOES_RERANK_URL", "http://127.0.0.1:11434/api/embed")
+RERANK_MODEL = os.environ.get("ECHOES_RERANK_MODEL", "bge-m3")
+RERANK_TIMEOUT = float(os.environ.get("ECHOES_RERANK_TIMEOUT", "15"))
 
 SYSTEM_BLOCK = """# Long-term memory (Echoes)
 Echoes is active for this profile and keeps what earlier sessions recorded.
@@ -70,6 +82,13 @@ TOOL_SCHEMA = {
 RECALLED = re.compile(r"<recalled>.*?</recalled>", re.S)
 
 
+def _cosine(a: list[float], b: list[float]) -> float:
+    dot = sum(x * y for x, y in zip(a, b))
+    na = sum(x * x for x in a) ** 0.5
+    nb = sum(y * y for y in b) ** 0.5
+    return dot / (na * nb + 1e-12)
+
+
 class EchoesProvider(MemoryProvider):
     def __init__(self) -> None:
         self._bin = os.environ.get("ECHOES_BIN", DEFAULT_BIN)
@@ -111,9 +130,10 @@ class EchoesProvider(MemoryProvider):
             out = self._call("context", "--json")
             self._context_sent = True
             return ((out or {}).get("text") or "").strip()
-        hits = self._call("search", text[:400], "--limit", "5", "--json")
+        hits = self._call("search", text[:400], "--limit", "20", "--json")
         if not isinstance(hits, list) or not hits:
             return ""
+        hits = self._rerank(text[:400], [h for h in hits if ((h.get("memory") or h).get("status") or "active") == "active"])[:5]
         lines = []
         for hit in hits:
             memory = hit.get("memory") or hit
@@ -153,11 +173,16 @@ class EchoesProvider(MemoryProvider):
         limit = str(int(args.get("limit") or 8))
 
         if action == "search":
-            raw = self._call("search", str(args.get("query") or ""), "--limit", limit, "--json")
+            # Ask the core for a wider window than the caller wants: with e5-small the
+            # right row can sit at rank 8, and a reranker cannot rescue a candidate it
+            # never sees. Rerank, then cut back to the requested limit.
+            window = str(max(int(limit) * 4, 20))
+            raw = self._call("search", str(args.get("query") or ""), "--limit", window, "--json")
             # Deleted rows stay in the index and come back as hits; the store keeps
             # them for history, the caller only wants what is still alive.
             if isinstance(raw, list):
                 raw = [h for h in raw if ((h.get("memory") or h).get("status") or "active") == "active"]
+                raw = self._rerank(str(args.get("query") or ""), raw)[: int(limit)]
             return json.dumps(raw if raw is not None else {"error": "echoes returned nothing"}, ensure_ascii=False)
         if action == "add":
             content = str(args.get("content") or "").strip()
@@ -203,6 +228,58 @@ class EchoesProvider(MemoryProvider):
         return json.dumps({"error": f"unknown action {action}"})
 
     # -- plumbing -------------------------------------------------------
+
+    def _rerank(self, query: str, hits: list[dict]) -> list[dict]:
+        """Reorder the core's candidates by bge-m3 cosine; importance only breaks ties.
+
+        Fails open: if Ollama is down or slow, the core order is returned untouched,
+        because a worse order is better than an empty answer.
+        """
+        if not query.strip() or len(hits) < 2:
+            return hits
+        try:
+            texts = [f"{h['memory'].get('title') or ''}\n{h['memory'].get('body') or ''}" for h in hits]
+            doc_vectors = self._vectors(texts)
+            query_vector = self._embed([query])[0]
+        except Exception:
+            return hits
+        scored = []
+        for i, hit in enumerate(hits):
+            sim = _cosine(query_vector, doc_vectors[i])
+            importance = float(hit["memory"].get("importance") or 0)
+            # round() gives a 0.001 tie band: the core's own noise is wider than that.
+            scored.append((-round(sim, 3), -importance, i, hit))
+        scored.sort(key=lambda t: (t[0], t[1], t[2]))
+        return [t[3] for t in scored]
+
+    def _vectors(self, texts: list[str]) -> list[list[float]]:
+        cache_path = self._home / "rerank-cache.json" if self._home else None
+        cache: dict[str, list[float]] = {}
+        if cache_path and cache_path.is_file():
+            try:
+                cache = json.loads(cache_path.read_text())
+            except (OSError, json.JSONDecodeError):
+                cache = {}
+        keys = [hashlib.sha1(t.encode("utf-8")).hexdigest() for t in texts]
+        missing = [(k, t) for k, t in zip(keys, texts) if k not in cache]
+        if missing:
+            vectors = self._embed([t for _, t in missing])
+            for (k, _), vec in zip(missing, vectors):
+                cache[k] = vec
+            if cache_path:
+                try:
+                    cache_path.write_text(json.dumps(cache))
+                except OSError:
+                    pass
+        return [cache[k] for k in keys]
+
+    def _embed(self, texts: list[str]) -> list[list[float]]:
+        body = json.dumps({"model": RERANK_MODEL, "input": texts}).encode("utf-8")
+        request = urllib.request.Request(
+            RERANK_URL, data=body, headers={"Content-Type": "application/json"}
+        )
+        with urllib.request.urlopen(request, timeout=RERANK_TIMEOUT) as response:
+            return json.loads(response.read())["embeddings"]
 
     def _json(self, argv: list[str]) -> str:
         out = self._call(*argv)

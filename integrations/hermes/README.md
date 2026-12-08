@@ -22,6 +22,18 @@ All four are fixed in this copy and none of them need a change in the core:
 5. **Tool name.** The provider tool was named `memory`, which Hermes refuses to register
    because a core tool already owns that name (`tool 'memory' shadows a reserved core tool
    name; registration ignored`). It is now `echoes`.
+6. **Embedding after `add`.** `add` writes the row but no vector, and a row without a
+   vector never reaches semantic search (47 memories, 45 vectors, the new ones invisible).
+   The provider runs `echoes embed` right after each add.
+7. **Deleted rows in hits.** A removed memory keeps `status=deleted` in the index and came
+   back in results. The provider filters the hit list on `status == active`.
+8. **Rerank.** The core scores with e5-small, whose cosines on a profile like this sit in
+   a 0.80 band: relevance becomes a 0.03 spread while a pinned row's `0.12 × importance`
+   is 0.108, so pinned rows beat the accurate answer. The provider reranks the core's
+   candidates with bge-m3 over Ollama, keeps importance only as a tie-break, and asks the
+   core for a window four times wider than the caller wants (the right row can sit at
+   rank 8). Vectors are cached by content hash in `rerank-cache.json`; if Ollama is down
+   the core order is returned untouched.
 
 ## Check before switching a profile
 
