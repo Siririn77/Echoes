@@ -200,7 +200,7 @@ fn add(args: &Args) -> Result<String, String> {
             tier: args
                 .flag("tier")
                 .and_then(|value| value.parse::<u8>().ok())
-                .unwrap_or(2)
+                .unwrap_or_else(|| if args.has("pinned") { 1 } else { 2 })
                 .clamp(1, 2),
             tags: args
                 .flag("tags")
@@ -247,7 +247,7 @@ fn search(args: &Args) -> Result<String, String> {
         ..SearchQuery::default()
     };
     let cfg = config();
-    search.scope_filter = !cfg.is_assistant();
+    search.scope_filter = true;
     let db = db()?;
     // Lexical first: it costs milliseconds. The embedding model costs seconds to load, so
     // it is worth paying only when the text arms came back thin — which is exactly the
@@ -311,6 +311,52 @@ fn memory_ids_in(text: &str) -> Vec<String> {
 fn session_start(args: &Args) -> Result<String, String> {
     session_start_with(args, None, None)
 }
+fn compaction_marker_path() -> PathBuf {
+    echoes_domain::memory_dir().join("post-compact.json")
+}
+fn write_compaction_marker(session: Option<&str>) {
+    let path = compaction_marker_path();
+    if let Some(parent) = path.parent() {
+        let _ = std::fs::create_dir_all(parent);
+    }
+    let _ = std::fs::write(
+        &path,
+        json!({"session":session,"ts":echoes_domain::now_iso()}).to_string(),
+    );
+}
+fn clear_compaction_marker() {
+    let _ = std::fs::remove_file(compaction_marker_path());
+}
+fn take_compaction_marker(session: Option<&str>) -> bool {
+    let path = compaction_marker_path();
+    let Ok(meta) = std::fs::metadata(&path) else {
+        return false;
+    };
+    let fresh = meta
+        .modified()
+        .ok()
+        .and_then(|time| time.elapsed().ok())
+        .is_some_and(|elapsed| elapsed.as_secs() < 7200);
+    if !fresh {
+        clear_compaction_marker();
+        return false;
+    }
+    let same = std::fs::read_to_string(&path)
+        .ok()
+        .and_then(|raw| serde_json::from_str::<Value>(&raw).ok())
+        .and_then(|value| {
+            value
+                .get("session")
+                .and_then(Value::as_str)
+                .map(str::to_owned)
+        })
+        .is_none_or(|stored| session.is_none() || Some(stored.as_str()) == session);
+    if !same {
+        return false;
+    }
+    clear_compaction_marker();
+    true
+}
 fn mark_active_project(cwd: Option<&str>, session: Option<&str>) {
     let path = cwd
         .filter(|value| !value.is_empty())
@@ -367,15 +413,8 @@ fn prompt_context(
         .unwrap_or_else(|| std::env::current_dir().unwrap_or_default());
     let identity = project_identity(&path);
     let db = db()?;
-    let text = build_prompt_context(
-        &db,
-        Some(&identity.project_id),
-        Some(&identity.name),
-        session,
-        prompt,
-        &config(),
-    )
-    .map_err(|error| error.to_string())?;
+    let text = build_prompt_context(&db, Some(&identity.project_id), session, prompt, &config())
+        .map_err(|error| error.to_string())?;
     record_context(&db, session, "prompt", &text)?;
     Ok(text)
 }
@@ -394,6 +433,7 @@ fn run_hook(event: &str, args: &Args) -> Result<String, String> {
     let cfg = config();
     let text = match event {
         "session-start" => {
+            clear_compaction_marker();
             mark_active_project(
                 (!normalized.cwd.is_empty()).then_some(normalized.cwd.as_str()),
                 normalized.session_id.as_deref(),
@@ -405,16 +445,35 @@ fn run_hook(event: &str, args: &Args) -> Result<String, String> {
             )
             .unwrap_or_default()
         }
-        "user-prompt" => prompt_context(
-            &normalized.prompt,
-            normalized.session_id.as_deref(),
-            Some(normalized.cwd.as_str()),
-        )
-        .unwrap_or_default(),
+        "user-prompt" => {
+            let session = normalized.session_id.as_deref();
+            let hits = prompt_context(&normalized.prompt, session, Some(normalized.cwd.as_str()))
+                .unwrap_or_default();
+            if take_compaction_marker(session) {
+                let mut full = session_start_with(
+                    args,
+                    (!normalized.cwd.is_empty()).then_some(normalized.cwd.as_str()),
+                    session,
+                )
+                .unwrap_or_default();
+                if !hits.is_empty() {
+                    if !full.is_empty() {
+                        full.push_str("\n\n");
+                    }
+                    full.push_str(&hits);
+                }
+                full
+            } else {
+                hits
+            }
+        }
         "stop" => db()
             .map(|db| lifecycle::run_stop(&db, &cfg, &normalized))
             .unwrap_or_default(),
-        "pre-compact" => lifecycle::run_pre_compact(&normalized),
+        "pre-compact" => {
+            write_compaction_marker(normalized.session_id.as_deref());
+            lifecycle::run_pre_compact(&normalized)
+        }
         _ => String::new(),
     };
     Ok(hook_output(host, event, &text)
@@ -707,20 +766,22 @@ pub fn run(argv: Vec<String>) -> Result<String, String> {
             output_json(&json!({"embedded":embedded,"model":embedder.model_id()}))
         }
         "setup" => {
-            if let Some(next) = args.flag("profile") {
-                if !matches!(next, "coding" | "assistant") {
-                    return Err("profile must be coding or assistant".into());
-                }
+            if let Some(next) = args.flag("project-map") {
+                let enabled = match next {
+                    "on" | "true" | "1" => true,
+                    "off" | "false" | "0" => false,
+                    other => return Err(format!("project-map must be on or off, got \"{other}\"")),
+                };
                 echoes_domain::write_config_patch(
                     &echoes_domain::config_path(),
-                    &json!({"profile":next}),
+                    &json!({"projectMap":enabled}),
                 )
                 .map_err(|error| error.to_string())?;
             }
             let cfg = config();
             let cached = LocalEmbedder::from_env().is_cached();
             output_json(
-                &json!({"mode":cfg.mode,"profile":cfg.profile,"assistant":cfg.is_assistant(),"database":echoes_domain::db_path(),"memoryDir":echoes_domain::memory_dir(),"embeddings":{"enabled":cfg.embeddings.enabled,"model":cfg.embeddings.model,"cached":cached}}),
+                &json!({"mode":cfg.mode,"projectMap":cfg.project_map,"database":echoes_domain::db_path(),"memoryDir":echoes_domain::memory_dir(),"embeddings":{"enabled":cfg.embeddings.enabled,"model":cfg.embeddings.model,"cached":cached}}),
             )
         }
         "mode" => {

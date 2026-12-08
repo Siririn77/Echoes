@@ -1,18 +1,29 @@
 # Changelog
 
-## Unreleased — assistant profile, tiers, Russian retrieval
+## Unreleased — tiers, single memory model, Russian retrieval
 
 ### Added
 
-- `profile: coding | assistant`. The assistant profile has one memory pool, no project
-  map, no project attribute and no scope filter; `echoes setup --profile assistant`.
 - `tier` column (schema 10): tier 1 is the standing prompt layer, tier 2 is the recall
   pool. Pinned rows are promoted once; `echoes add --tier`, `echoes tier <id> 1|2` and
   `tier` in the MCP `add`/`update` payloads.
-- Assistant standing context: tier 1 in full (no gist substitution, no eviction by
-  `coreMaxChars`), tier 2 as id + kind + gist under `<secondary_memories>`.
+- Tier 1 is injected in full (no gist substitution, no eviction); tier 2 appears as a
+  ≤150-character gist under `<secondary_memories>` and expands on demand.
+- The full block is delivered at `SessionStart` and once after compaction, not on every
+  prompt: `PreCompact` writes a marker and the next `UserPromptSubmit` consumes it.
+  Ordinary prompts carry only `relevant-to-request` hits.
+- `projectMap: on|off` (`echoes setup --project-map on|off`) controls whether the map is
+  injected; scope stays a per-entry axis.
+- Hard limits: 100 tier 1 entries, 200 tier 2 entries, body ≤400 characters for both
+  tiers (map/handoff/profile slots exempt), tier 2 gist ≤150 characters; writes past a
+  limit are rejected. Search can return the whole tier 2 pool on demand.
 - Semantic candidates: with a query vector, nearest neighbours from the whole embedding
   table seed the candidate set. A Russian question can now reach an English memory.
+
+### Removed
+
+- The `coding | assistant` profile switch and its two context pipelines. One memory
+  model remains: `scope` and `tier` are per-entry axes, not modes.
 - Two-pass search in the CLI and MCP: lexical first, embeddings only when fewer than
   three hits came back.
 

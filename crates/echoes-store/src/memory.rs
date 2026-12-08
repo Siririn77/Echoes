@@ -1,11 +1,47 @@
 use crate::{Result, StoreError, apply_schema};
 use echoes_domain::{
-    Memory, MemoryKind, Visibility, content_hash, derive_gist, detect_suspicious, new_memory_id,
-    normalize_title, now_iso, redact_secrets, resolve_scope,
+    Memory, MemoryKind, TIER1_BODY_MAX_CHARS, TIER1_LIMIT, TIER2_BODY_MAX_CHARS,
+    TIER2_GIST_MAX_CHARS, TIER2_LIMIT, Visibility, content_hash, derive_gist, detect_suspicious,
+    new_memory_id, normalize_title, now_iso, redact_secrets, resolve_scope,
 };
 use rusqlite::{Connection, OptionalExtension, Row, named_params, params};
 use std::path::Path;
 
+fn truncate_chars(text: &str, limit: usize) -> String {
+    if text.chars().count() <= limit {
+        return text.to_string();
+    }
+    let cut = text
+        .chars()
+        .take(limit.saturating_sub(1))
+        .collect::<String>();
+    format!("{}…", cut.trim_end())
+}
+fn tier_count(conn: &Connection, tier: u8) -> Result<i64> {
+    Ok(conn.query_row(
+        "SELECT COUNT(*) FROM memories WHERE status='active' AND tier=?1 \
+         AND (slot_key IS NULL OR (slot_key NOT IN ('project.map','session.handoff') \
+         AND slot_key NOT LIKE 'session.handoff.%'))",
+        [tier],
+        |row| row.get(0),
+    )?)
+}
+fn ensure_tier_capacity(conn: &Connection, tier: u8) -> Result<()> {
+    let limit = if tier == 1 { TIER1_LIMIT } else { TIER2_LIMIT };
+    if tier_count(conn, tier)? >= limit as i64 {
+        return Err(StoreError::Domain(format!(
+            "tier {tier} is at its limit of {limit} memories; move or delete one first"
+        )));
+    }
+    Ok(())
+}
+fn gist_for(tier: u8, gist: Option<String>) -> Option<String> {
+    if tier == 2 {
+        gist.map(|value| truncate_chars(&value, TIER2_GIST_MAX_CHARS))
+    } else {
+        gist
+    }
+}
 #[derive(Debug)]
 pub struct Database {
     conn: Connection,
@@ -167,28 +203,43 @@ impl Database {
             let body = redact_secrets(input.body.trim());
             if body.is_empty() { return Err(StoreError::Domain("memory body cannot be empty".into())); }
             let title = normalize_title(&redact_secrets(if input.title.trim().is_empty() { &body } else { &input.title }),200);
+            let tier = if input.pinned { 1 } else { input.tier.clamp(1, 2) };
+            let body_limit = if tier == 1 { TIER1_BODY_MAX_CHARS } else { TIER2_BODY_MAX_CHARS };
+            if input.slot_key.is_none() && body.chars().count() > body_limit {
+                return Err(StoreError::Domain(format!(
+                    "tier {tier} body is limited to {body_limit} characters; shorten it or split it"
+                )));
+            }
             let hash = content_hash(&title,&body);
             if let Some(key) = &input.slot_key {
                 if let Some(existing) = db.conn.query_row("SELECT * FROM memories WHERE scope=?1 AND slot_key=?2 AND status='active' LIMIT 1",params![scope.scope,key],map_memory).optional()? {
-                    if existing.content_hash == hash { return Ok(existing); }
+                    if existing.content_hash == hash {
+                        if existing.tier != tier || existing.pinned != input.pinned {
+                            let now = now_iso();
+                            db.conn.execute("UPDATE memories SET tier=?1,pinned=?2,updated_at=?3 WHERE id=?4",params![tier,input.pinned,now,existing.id])?;
+                            return Ok(db.get_memory(&existing.id)?.unwrap());
+                        }
+                        return Ok(existing);
+                    }
                     let now = now_iso();
-                    let gist = input.gist.clone().or_else(|| derive_gist(&body,None));
-                    db.conn.execute("UPDATE memories SET title=?1,body=?2,gist=?3,kind=?4,importance=?5,confidence=?6,tags=?7,pinned=?8,protected=?9,content_hash=?10,suspicious=?11,updated_at=?12 WHERE id=?13",params![title,body,gist,input.kind.as_str(),input.importance,input.confidence,serde_json::to_string(&input.tags)?,input.pinned,input.protected.unwrap_or(existing.protected),hash,detect_suspicious(&format!("{title}\n{body}")),now,existing.id])?;
+                    let gist = gist_for(tier, input.gist.clone().or_else(|| derive_gist(&body,None)));
+                    db.conn.execute("UPDATE memories SET title=?1,body=?2,gist=?3,kind=?4,importance=?5,confidence=?6,tags=?7,pinned=?8,tier=?9,protected=?10,content_hash=?11,suspicious=?12,updated_at=?13 WHERE id=?14",params![title,body,gist,input.kind.as_str(),input.importance,input.confidence,serde_json::to_string(&input.tags)?,input.pinned,tier,input.protected.unwrap_or(existing.protected),hash,detect_suspicious(&format!("{title}\n{body}")),now,existing.id])?;
                     let memory = db.get_memory(&existing.id)?.unwrap();
                     db.log_event(&existing.id,"update",Some(&existing),Some(&memory),&input.actor)?;
                     return Ok(memory);
                 }
             }
             if let Some(existing) = db.conn.query_row("SELECT * FROM memories WHERE content_hash=?1 AND scope=?2 AND status='active' LIMIT 1",params![hash,scope.scope],map_memory).optional()? { return Ok(existing); }
+            ensure_tier_capacity(&db.conn, tier)?;
             let now = now_iso();
-            let gist = input.gist.clone().or_else(|| derive_gist(&body,None));
+            let gist = gist_for(tier, input.gist.clone().or_else(|| derive_gist(&body,None)));
             let suspicious = detect_suspicious(&format!("{}\n{}",input.title,body)) || input.suspicious;
             let memory = Memory {
                 id: new_memory_id(), scope: scope.scope, project_id: scope.project_id, session_id: scope.session_id,
                 kind: input.kind, title, body, gist,
                 owner: input.owner.clone(), team_id: input.team_id.clone(), visibility: input.visibility,
                 importance: input.importance.clamp(0.0,1.0), confidence: input.confidence.clamp(0.0,1.0),
-                status: "active".into(), pinned: input.pinned, tier: input.tier.clamp(1, 2), tags: input.tags.clone(), meta: input.meta.clone(),
+                status: "active".into(), pinned: input.pinned, tier, tags: input.tags.clone(), meta: input.meta.clone(),
                 content_hash: hash, valid_from: Some(input.valid_from.clone().unwrap_or_else(|| now.clone())),
                 valid_to: input.valid_to.clone(), created_at: now.clone(), updated_at: now, last_used_at: None,
                 use_count: 0, source_session: input.source_session.clone(), source_turn: input.source_turn.clone(),
@@ -215,6 +266,9 @@ impl Database {
             let before = db
                 .get_memory(id)?
                 .ok_or_else(|| StoreError::Domain(format!("memory not found: {id}")))?;
+            if tier != before.tier {
+                ensure_tier_capacity(&db.conn, tier)?;
+            }
             db.conn.execute(
                 "UPDATE memories SET tier=?1,updated_at=?2 WHERE id=?3",
                 params![tier, now_iso(), id],
@@ -235,7 +289,14 @@ impl Database {
             let next_title = normalize_title(&redact_secrets(title.unwrap_or(&before.title)),200);
             let next_body = redact_secrets(body.unwrap_or(&before.body).trim());
             if next_body.is_empty() { return Err(StoreError::Domain("memory body cannot be empty".into())); }
-            let gist = derive_gist(&next_body,None);
+            let body_limit = if before.tier == 1 { TIER1_BODY_MAX_CHARS } else { TIER2_BODY_MAX_CHARS };
+            if before.slot_key.is_none() && next_body.chars().count() > body_limit {
+                return Err(StoreError::Domain(format!(
+                    "tier {} body is limited to {body_limit} characters; shorten it or split it",
+                    before.tier
+                )));
+            }
+            let gist = gist_for(before.tier, derive_gist(&next_body,None));
             let hash = content_hash(&next_title,&next_body);
             db.conn.execute("UPDATE memories SET title=?1,body=?2,gist=?3,content_hash=?4,suspicious=?5,updated_at=?6 WHERE id=?7",params![next_title,next_body,gist,hash,detect_suspicious(&format!("{next_title}\n{next_body}")),now_iso(),id])?;
             let memory = db.get_memory(id)?.unwrap();

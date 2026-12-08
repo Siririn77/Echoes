@@ -29,7 +29,7 @@ pub struct SearchQuery {
     pub query_vector: Option<Vec<f32>>,
     pub embedding_model: Option<String>,
     pub min_similarity: f64,
-    /// Assistant profiles keep one memory pool: project scoping is off.
+    /// When false, scope is ignored and the whole store is searched.
     pub scope_filter: bool,
 }
 impl Default for SearchQuery {
@@ -293,7 +293,8 @@ fn bucket(value: f64, band: f64) -> i64 {
 }
 
 pub fn compare_match(left: &SearchMatch, right: &SearchMatch) -> std::cmp::Ordering {
-    bucket(right.score, SCORE_TIE_BAND).cmp(&bucket(left.score, SCORE_TIE_BAND))
+    bucket(right.score, SCORE_TIE_BAND)
+        .cmp(&bucket(left.score, SCORE_TIE_BAND))
         .then_with(|| tier(right).cmp(&tier(left)))
         .then_with(|| (right.cosine > 0.0).cmp(&(left.cosine > 0.0)))
         .then_with(|| {
@@ -322,7 +323,7 @@ pub fn search_memories(
     if normalized.is_empty() {
         return Ok(vec![]);
     }
-    let limit = query.limit.clamp(1, 100);
+    let limit = query.limit.clamp(1, echoes_domain::TIER2_LIMIT);
     let candidates = candidates(db, &query)?;
     let mut by_id: HashMap<String, Memory> = candidates
         .iter()

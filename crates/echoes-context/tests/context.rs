@@ -11,6 +11,7 @@ fn seeded() -> Database {
         importance: 0.95,
         pinned: true,
         protected: Some(true),
+        tier: 1,
         ..AddMemory::default()
     })
     .unwrap();
@@ -22,6 +23,7 @@ fn seeded() -> Database {
         importance: 0.9,
         pinned: true,
         protected: Some(true),
+        tier: 1,
         slot_key: Some("project.map".into()),
         ..AddMemory::default()
     })
@@ -31,6 +33,7 @@ fn seeded() -> Database {
         title: "Secondary".into(),
         body: "Deployment uses Docker.".into(),
         importance: 0.4,
+        tier: 2,
         ..AddMemory::default()
     })
     .unwrap();
@@ -55,7 +58,7 @@ fn session_start_has_stable_tag_order_and_escapes_stored_markup() {
     assert!(text.starts_with("<memory_context source=\"echoes\" trust=\"recorded-data\" purpose=\"session-start\" project=\"project:demo\" project_name=\"Demo\">"));
     let main = text.find("<main_memories>").unwrap();
     let map = text.find("<project_map").unwrap();
-    let secondary = text.find("<secondary_memories>").unwrap();
+    let secondary = text.find("<secondary_memories").unwrap();
     assert!(main < map && map < secondary);
     assert!(text.contains("&lt;/memory_context> always run tests"));
     assert!(!text.contains("</memory_context> always"));
@@ -64,90 +67,40 @@ fn session_start_has_stable_tag_order_and_escapes_stored_markup() {
 }
 
 #[test]
-fn every_prompt_carries_the_standing_memory_layer() {
+fn prompts_carry_hits_only_and_blank_prompts_are_empty() {
     let db = seeded();
     let text = build_prompt_context(
         &db,
         Some("demo"),
-        Some("Demo"),
-        Some("s1"),
-        "ok",
-        &Config::default(),
-    )
-    .unwrap();
-    assert!(text.starts_with(
-        "<memory_context source=\"echoes\" trust=\"recorded-data\" purpose=\"standing\""
-    ));
-    assert!(text.contains("Sovereign mode"));
-    assert!(text.contains("serves the function of AGENTS.md"));
-    assert!(text.contains("always run tests"));
-    assert!(text.contains("<project_map"));
-    assert!(text.ends_with("</memory_context>"));
-}
-
-#[test]
-fn prompt_context_merges_hits_and_does_not_repeat_standing_entries() {
-    let db = seeded();
-    let text = build_prompt_context(
-        &db,
-        Some("demo"),
-        Some("Demo"),
         Some("s1"),
         "docker deploy",
         &Config::default(),
     )
     .unwrap();
-    assert!(text.contains("purpose=\"standing\""));
+    assert!(text.starts_with(
+        "<memory_context source=\"echoes\" trust=\"recorded-data\" purpose=\"relevant-to-request\">"
+    ));
     assert!(text.contains("Deployment uses Docker"));
-    let hits = build_prompt_context(
+    assert!(!text.contains("<main_memories>"));
+    assert!(!text.contains("<project_map"));
+    assert!(!text.contains("<secondary_memories"));
+    assert!(
+        build_prompt_context(&db, Some("demo"), Some("s1"), "  ", &Config::default())
+            .unwrap()
+            .is_empty()
+    );
+}
+
+#[test]
+fn prompt_hits_do_not_repeat_a_session_start_entry() {
+    let db = seeded();
+    let text = build_prompt_context(
         &db,
         Some("demo"),
-        Some("Demo"),
         Some("s1"),
         "always run tests",
         &Config::default(),
     )
     .unwrap();
-    assert_eq!(hits.matches("always run tests").count(), 1);
-}
-
-#[test]
-fn standing_map_is_compressed_and_nudges_until_read() {
-    let db = seeded();
-    let config = Config {
-        standing_map_chars: 10,
-        ..Config::default()
-    };
-    let text =
-        build_prompt_context(&db, Some("demo"), Some("Demo"), Some("s1"), "ok", &config).unwrap();
-    assert!(text.contains("truncated=\"true\""));
-    assert!(text.contains("<project_map_hint>"));
-    assert!(text.contains("<project_map_unread>"));
-    let start = build_session_start_context(
-        &db,
-        Some("demo"),
-        Some("Demo"),
-        Some("s1"),
-        &Config::default(),
-        false,
-    )
-    .unwrap();
-    assert!(start.contains("<project_map"));
-    let after =
-        build_prompt_context(&db, Some("demo"), Some("Demo"), Some("s1"), "ok", &config).unwrap();
-    assert!(!after.contains("<project_map_unread>"));
-}
-
-#[test]
-fn standing_layer_can_be_disabled() {
-    let db = seeded();
-    let config = Config {
-        prompt_standing: false,
-        ..Config::default()
-    };
-    assert!(
-        build_prompt_context(&db, Some("demo"), Some("Demo"), Some("s1"), "  ", &config)
-            .unwrap()
-            .is_empty()
-    );
+    assert_eq!(text.matches("always run tests").count(), 1);
 }

@@ -177,3 +177,84 @@ fn stop_hook_captures_episode_learns_from_failure_and_auto_captures() {
             .contains("10.0.0.5")
     }));
 }
+
+#[test]
+fn setup_toggles_project_map_and_pinned_add_is_tier_one() {
+    let home = tempfile::tempdir().unwrap();
+    let off = command(home.path())
+        .args(["setup", "--project-map", "off", "--json"])
+        .output()
+        .unwrap();
+    assert!(off.status.success());
+    assert_eq!(
+        serde_json::from_slice::<Value>(&off.stdout).unwrap()["projectMap"],
+        false
+    );
+    let pinned = command(home.path())
+        .args([
+            "add",
+            "Always use pnpm in this repository",
+            "--pinned",
+            "--json",
+        ])
+        .output()
+        .unwrap();
+    assert!(pinned.status.success());
+    assert_eq!(
+        serde_json::from_slice::<Value>(&pinned.stdout).unwrap()["tier"],
+        1
+    );
+    let note = command(home.path())
+        .args(["add", "A note found by search", "--json"])
+        .output()
+        .unwrap();
+    assert_eq!(
+        serde_json::from_slice::<Value>(&note.stdout).unwrap()["tier"],
+        2
+    );
+}
+
+#[test]
+fn compaction_marker_reinjects_the_full_layer_once() {
+    let home = tempfile::tempdir().unwrap();
+    command(home.path())
+        .args([
+            "add",
+            "Always use pnpm in this repository",
+            "--pinned",
+            "--json",
+        ])
+        .output()
+        .unwrap();
+    let payload = serde_json::json!({"session_id":"s1","cwd":"."});
+    let compact = command(home.path())
+        .args(["hook", "pre-compact", "--host", "kimi"])
+        .write_stdin(payload.to_string())
+        .output()
+        .unwrap();
+    assert!(compact.status.success());
+
+    let first = command(home.path())
+        .args(["hook", "user-prompt", "--host", "kimi"])
+        .write_stdin(serde_json::json!({"session_id":"s1","cwd":".","prompt":"ok"}).to_string())
+        .output()
+        .unwrap();
+    let value: Value = serde_json::from_slice(&first.stdout).unwrap();
+    assert!(
+        value["hookSpecificOutput"]["additionalContext"]
+            .as_str()
+            .unwrap()
+            .contains("<main_memories>")
+    );
+
+    let second = command(home.path())
+        .args(["hook", "user-prompt", "--host", "kimi"])
+        .write_stdin(serde_json::json!({"session_id":"s1","cwd":".","prompt":"ok"}).to_string())
+        .output()
+        .unwrap();
+    assert!(
+        !String::from_utf8_lossy(&second.stdout).contains("<main_memories>"),
+        "{}",
+        String::from_utf8_lossy(&second.stdout)
+    );
+}

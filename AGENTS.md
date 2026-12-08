@@ -8,10 +8,10 @@ Echoes is private memory for one person: a Kimi Code plugin and a standalone MCP
 ## Map
 
 - `crates/echoes-domain/` — memory types, config with deep merge, paths and project identity, text normalization, Russian stemming, CJK grams, Dice, gist, redaction, delimiters, IDs, ISO time; tests: `cargo test -p echoes-domain`
-- `crates/echoes-store/` — SQLite schema v8, migrations, FTS5 and trigram tables, CRUD, typed slots, audit events, links, episodes, injections, consolidation, expiry; test: `cargo test -p echoes-store --test sqlite`
+- `crates/echoes-store/` — SQLite schema v10, migrations, FTS5 and trigram tables, CRUD, typed slots, tiers, audit events, links, episodes, injections, consolidation, expiry; test: `cargo test -p echoes-store --test sqlite`
 - `crates/echoes-search/` — hybrid ranking: BM25, trigram/CJK, Dice fallback, identifiers, RRF, cosine arm; test: `cargo test -p echoes-search`
 - `crates/echoes-embed/` — FastEmbed `multilingual-e5-small`, E5 prefixes, base64 vectors, chunking, backfill, best-effort write embedding; test: `cargo test -p echoes-embed`
-- `crates/echoes-context/` — session-start and prompt context blocks, gist injection, escaping, stable block order; test: `cargo test -p echoes-context`
+- `crates/echoes-context/` — session-start block (tier 1 full, map, tier 2 gists, handoff) and prompt hits: escaping, stable order; test: `cargo test -p echoes-context`
 - `crates/echoes-hosts/` — host registry, payload normalization and envelopes for Kimi/Claude/Codex/Gemini/Cursor/OpenCode, plus config render/merge/write/uninstall under `adapters/`; test: `cargo test -p echoes-hosts`
 - `crates/echoes-mcp/` — newline-delimited JSON-RPC, one `memory` tool; exercised by `cargo test -p echoes-cli --test cli`
 - `crates/echoes-cli/` — `echoes` and `memoryctl` binaries, every subcommand, MCP transport, hooks, lifecycle; test: `cargo test -p echoes-cli --test cli`
@@ -25,12 +25,15 @@ Echoes is private memory for one person: a Kimi Code plugin and a standalone MCP
 - Rust workspace, edition 2024 — one static binary, no Node runtime.
 - `rusqlite` with bundled SQLite — no system library and identical behavior on every host.
 - Single-user only; team/workspace API removed — the owner chose personal memory, and visibility columns stay only for schema compatibility.
+- One memory model: `scope` (global/project/session) and `tier` (1 session, 2 recall) are per-entry axes, never modes; `projectMap` toggles map injection. No profile switch, no parallel context pipeline.
+- Tier 1 is injected in full and never evicted; tier 2 is a gist of at most 150 characters plus search/expand — importance ranks but never promotes.
+- Hard limits: 100 tier 1 entries, 200 tier 2 entries, body at most 400 characters for both tiers (map/handoff/profile slots exempt), tier 2 gist at most 150; writes past a limit are rejected with a clear error.
 - Local embeddings are the default provider and enabled by default — no API key, no network at query time; MCP writes embed only when the model is cached; CLI writes are backfilled explicitly.
 - `local:intfloat/multilingual-e5-small:v1` as the model id — 384 dimensions, multilingual, small enough to run on CPU.
 - Search is hybrid with RRF — FTS5/BM25 for precision, trigram and Dice for CJK and inflection, cosine as a tie-breaking signal.
 - Hooks fail open and record every injected block — a broken hook must never block the host.
-- Sovereign mode re-injects a standing memory block on every user prompt — memory must not depend on the agent remembering to call a tool; the block serves the function of AGENTS.md and is not duplicated into it.
-- The standing block carries only the head of the project map (`standingMapChars`, 1200) plus a `map_get` nudge until the full map is read in that session or the map is updated — the full map costs ~4 KB per turn.
+- The full memory block is injected at `SessionStart` and once after a compaction, never on every prompt — the `PreCompact` hook writes a marker and the next `UserPromptSubmit` consumes it; ordinary prompts carry only relevant hits.
+- The full block serves the function of AGENTS.md and is not duplicated into it; `projectMap` controls the map, which is injected in full up to `projectMapMaxChars`.
 - Host adapters merge configs idempotently and uninstall only Echoes entries — re-running `init --write` must not duplicate hooks or touch another tool's settings.
 - Secrets are redacted and delimiters escaped before storage and injection — stored text cannot forge context tags.
 - Typed slots replace in place, one active value per `(scope, key)` — partial unique index in SQLite.

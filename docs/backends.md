@@ -13,7 +13,7 @@ PostgreSQL is the planned next adapter; the other remote backends are out of sco
 
 ## What "implemented" means here
 
-- Schema v8 is created on open, and a legacy v2 database migrates in place.
+- Schema v10 is created on open, and a legacy v2 database migrates in place.
 - FTS5 and contentless trigram indexes are built and maintained by triggers.
 - `:memory:` works for tests; a file database is the default.
 - `VACUUM` runs through `echoes vacuum`.

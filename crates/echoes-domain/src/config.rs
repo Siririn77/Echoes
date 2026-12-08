@@ -183,23 +183,14 @@ impl Default for LinkConfig {
 #[serde(rename_all = "camelCase", default)]
 pub struct Config {
     pub mode: String,
-    /// "coding" keeps project scope, map and hooks; "assistant" is a single
-    /// personal memory with two tiers and no project map.
-    pub profile: String,
     pub workspace_mode: WorkspaceMode,
     pub workspace_configured: bool,
     pub user_name: String,
     pub team_name: String,
     pub user_role: WorkspaceRole,
-    pub core_min_importance: f64,
-    pub core_max_chars: usize,
-    pub gist_injection: bool,
-    pub secondary_limit: usize,
-    pub secondary_max_chars: usize,
     pub prompt_top_k: usize,
     pub prompt_max_chars: usize,
     pub prompt_summary_chars: usize,
-    pub prompt_standing: bool,
     pub prompt_detail_count: usize,
     pub prompt_min_score: f64,
     pub graph_boost: bool,
@@ -217,9 +208,9 @@ pub struct Config {
     pub profile_nudge: bool,
     pub handoff_ttl_days: i64,
     pub handoff_stale_days: i64,
+    pub project_map: bool,
     pub project_map_nudge: bool,
     pub project_map_max_chars: usize,
-    pub standing_map_chars: usize,
     pub project_map_stale_days: i64,
     pub distill_nudge_threshold: usize,
     pub distill_batch_limit: usize,
@@ -239,21 +230,14 @@ impl Default for Config {
     fn default() -> Self {
         Self {
             mode: "sovereign".into(),
-            profile: "coding".into(),
             workspace_mode: WorkspaceMode::Single,
             workspace_configured: false,
             user_name: "local".into(),
             team_name: String::new(),
             user_role: WorkspaceRole::Admin,
-            core_min_importance: 0.8,
-            core_max_chars: 3000,
-            gist_injection: true,
-            secondary_limit: 200,
-            secondary_max_chars: 12000,
             prompt_top_k: 5,
             prompt_max_chars: 1200,
             prompt_summary_chars: 160,
-            prompt_standing: true,
             prompt_detail_count: 1,
             prompt_min_score: 0.35,
             graph_boost: true,
@@ -271,9 +255,9 @@ impl Default for Config {
             profile_nudge: true,
             handoff_ttl_days: 14,
             handoff_stale_days: 3,
+            project_map: true,
             project_map_nudge: true,
             project_map_max_chars: 6000,
-            standing_map_chars: 1200,
             project_map_stale_days: 30,
             distill_nudge_threshold: 20,
             distill_batch_limit: 50,
@@ -364,13 +348,4 @@ pub fn write_config_patch(file: &Path, patch: &Value) -> std::io::Result<()> {
         std::fs::set_permissions(file, std::fs::Permissions::from_mode(0o600))?;
     }
     Ok(())
-}
-
-impl Config {
-    /// Two products share this core. A coding agent lives inside a repository and needs
-    /// project scope, a map and hooks; a personal assistant has one pool of memory, split
-    /// by how urgently it must be in front of the model, not by directory.
-    pub fn is_assistant(&self) -> bool {
-        self.profile.eq_ignore_ascii_case("assistant")
-    }
 }
