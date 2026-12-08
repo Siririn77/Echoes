@@ -2,9 +2,17 @@
 
 Hermes keeps one store per profile: the provider binds ``hermes_home`` at
 initialize() and every call goes to ``<hermes_home>/echoes/memory.db``. The
-heavy lifting stays in the Node CLI; this file only translates the provider
+heavy lifting stays in the Echoes CLI; this file only translates the provider
 interface into CLI calls, so there is one implementation of search, scoring
 and the graph instead of two.
+
+Works with both CLIs: the Node one (a ``.mjs`` file, needs ``node``) and the
+Rust binary (executed directly). Differences the Rust CLI forced:
+
+* ``context --json`` prints the prompt block itself, not JSON;
+* ``context`` ignores ``--query``, so per-prompt recall goes through ``search``;
+* a provider tool named ``memory`` is rejected by Hermes as a core-tool
+  shadow, so the tool is called ``echoes``.
 """
 
 from __future__ import annotations
@@ -36,14 +44,15 @@ TOOL_SCHEMA = {
     "name": "echoes",
     "description": (
         "Long-term memory. search finds earlier facts and decisions; add records one; "
-        "context returns the session-start block; links lists graph edges and the review queue."
+        "update and delete change or remove one by id; context returns the session-start "
+        "block; links lists graph edges and the review queue."
     ),
     "parameters": {
         "type": "object",
         "properties": {
             "action": {
                 "type": "string",
-                "enum": ["search", "add", "context", "list", "get", "links", "link_accept", "link_reject"],
+                "enum": ["search", "add", "update", "delete", "context", "list", "get", "links", "link_accept", "link_reject"],
             },
             "query": {"type": "string"},
             "content": {"type": "string"},
@@ -67,6 +76,7 @@ class EchoesProvider(MemoryProvider):
         self._home: Optional[Path] = None
         self._session = ""
         self._workspace = "/"
+        self._context_sent = False
 
     @property
     def name(self) -> str:
@@ -86,12 +96,21 @@ class EchoesProvider(MemoryProvider):
         return SYSTEM_BLOCK
 
     def prefetch(self, query: str, *, session_id: str = "") -> str:
-        text = (query or "").strip()
-        if not text or self._home is None:
+        """Session-start block once, then only query hits.
+
+        Pinned memories live in the core section of the context block, not inside
+        <recalled>; returning the recalled excerpt alone would drop every standing rule.
+        """
+        if self._home is None:
             return ""
-        # The Rust CLI prints the same session-start block for every `context` call and
-        # ignores --query, so per-prompt recall goes through `search` and is wrapped in
-        # the block shape the agent expects.
+        text = (query or "").strip()
+        first_turn = not self._context_sent
+        if not text and not first_turn:
+            return ""
+        if first_turn:
+            out = self._call("context", "--json")
+            self._context_sent = True
+            return ((out or {}).get("text") or "").strip()
         hits = self._call("search", text[:400], "--limit", "5", "--json")
         if not isinstance(hits, list) or not hits:
             return ""
@@ -143,6 +162,23 @@ class EchoesProvider(MemoryProvider):
             if args.get("kind"):
                 extra += ["--kind", str(args["kind"])]
             return self._json(["add", content, *extra, "--json"])
+        if action == "update":
+            target = str(args.get("id") or "").strip()
+            if not target:
+                return json.dumps({"error": "id is required"})
+            extra = []
+            if args.get("content"):
+                extra += ["--content", str(args["content"])]
+            if args.get("title"):
+                extra += ["--title", str(args["title"])]
+            if not extra:
+                return json.dumps({"error": "content or title is required"})
+            return self._json(["edit", target, *extra, "--json"])
+        if action == "delete":
+            target = str(args.get("id") or "").strip()
+            if not target:
+                return json.dumps({"error": "id is required"})
+            return self._json(["delete", target])
         if action == "context":
             return self._json(["context", "--json"])
         if action == "list":
@@ -184,7 +220,7 @@ class EchoesProvider(MemoryProvider):
             return json.loads(proc.stdout)
         except json.JSONDecodeError:
             # `echoes context` prints the prompt block itself, not JSON. Wrap it so the
-            # provider contract (always a dict) holds for both the Node and Rust CLIs.
+            # provider contract (always a dict) holds for both CLIs.
             text = (proc.stdout or "").strip()
             return {"text": text} if text else None
 
