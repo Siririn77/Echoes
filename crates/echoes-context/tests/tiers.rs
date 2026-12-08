@@ -83,3 +83,22 @@ fn project_map_can_be_disabled() {
     assert!(!text.contains("<project_map"));
     assert!(!text.contains("project_map_required"));
 }
+
+#[test]
+fn no_map_means_no_map_tags_or_nudges() {
+    let db = Database::open(":memory:").unwrap();
+    tier_one(&db);
+    let text = build_session_start_context(
+        &db,
+        Some("demo"),
+        Some("Demo"),
+        Some("s1"),
+        &Config::default(),
+        false,
+    )
+    .unwrap();
+    assert!(!text.contains("<project_map"));
+    assert!(!text.contains("project_map_required"));
+    assert!(!text.contains("map_save"));
+    assert!(!text.contains("map_get"));
+}

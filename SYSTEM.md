@@ -50,7 +50,7 @@ If you cannot tell, **stop and ask the user** before saving: "Should I remember 
 
 ## Project map
 
-`<project_map_required>` means no map exists: run `echoes scan --json`, read entry points and key files, trace the flow, study recent commits, then save `memory(action="map_save", body=…)` — at most about 6000 characters covering layout, entry points, control and data flow, commands, tests, configs and dependencies. Save incrementally after inventory, logic and git. `<project_map_update>` means code changed: update only when architecture, control flow, the data model, commands or public behavior changed.
+The project map is user-initialized. If no `<project_map>` appears, the user has not started a map for this project: do not call `map_save`, `map_get` or `map_clear`, and never create one on your own. When a map does exist, update it only if the user asks or if `<project_map_update>` explicitly says the code changed in a way that matters (architecture, control flow, data model, commands or public behavior).
 
 ## Session handoff
 

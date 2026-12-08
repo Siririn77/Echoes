@@ -174,11 +174,6 @@ pub fn build_session_start_context(
             memory.body.len(),
             None,
         );
-    } else if config.project_map && config.project_map_nudge && project_id.is_some() {
-        parts.push("<project_map_required>".into());
-        parts.push("No project map is stored. Save one with memory(action=\"map_save\"), or set projectMap to false.".into());
-        parts.push("</project_map_required>".into());
-        parts.push(String::new());
     }
     if recall > 0 {
         push_recall_pool(&mut parts, db, project_id, session_id, config)?;

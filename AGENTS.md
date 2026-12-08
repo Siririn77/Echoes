@@ -33,7 +33,7 @@ Echoes is private memory for one person: a Kimi Code plugin and a standalone MCP
 - Search is hybrid with RRF — FTS5/BM25 for precision, trigram and Dice for CJK and inflection, cosine as a tie-breaking signal.
 - Hooks fail open and record every injected block — a broken hook must never block the host.
 - The full memory block is injected at `SessionStart` and once after a compaction, never on every prompt — the `PreCompact` hook writes a marker and the next `UserPromptSubmit` consumes it; ordinary prompts carry only relevant hits.
-- The full block serves the function of AGENTS.md and is not duplicated into it; `projectMap` controls the map, which is injected in full up to `projectMapMaxChars`.
+- The full block serves the function of AGENTS.md and is not duplicated into it; `projectMap` controls the map, which is injected in full up to `projectMapMaxChars` and only when the project already has one — no map means no tags and no nudge, and the agent never creates one on its own.
 - Host adapters merge configs idempotently and uninstall only Echoes entries — re-running `init --write` must not duplicate hooks or touch another tool's settings.
 - Secrets are redacted and delimiters escaped before storage and injection — stored text cannot forge context tags.
 - Typed slots replace in place, one active value per `(scope, key)` — partial unique index in SQLite.

@@ -13,7 +13,8 @@
   prompt: `PreCompact` writes a marker and the next `UserPromptSubmit` consumes it.
   Ordinary prompts carry only `relevant-to-request` hits.
 - `projectMap: on|off` (`echoes setup --project-map on|off`) controls whether the map is
-  injected; scope stays a per-entry axis.
+  injected; scope stays a per-entry axis. A project without a map gets no map tags and no
+  `project_map_required` nudge — the agent never creates a map on its own.
 - Hard limits: 100 tier 1 entries, 200 tier 2 entries, body ≤400 characters for both
   tiers (map/handoff/profile slots exempt), tier 2 gist ≤150 characters; writes past a
   limit are rejected. Search can return the whole tier 2 pool on demand.
