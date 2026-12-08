@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.28.1 — Map only when initialized
+
+### Changed
+
+- A project without a `project.map` slot gets no map tags and no `project_map_required`
+  nudge; the agent never creates a map on its own. `projectMap: off` still hides an
+  existing map.
+
 ## 0.28.0 — Tiers and session memory
 
 ### Added
