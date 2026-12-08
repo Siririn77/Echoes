@@ -161,7 +161,11 @@ class EchoesProvider(MemoryProvider):
             extra = []
             if args.get("kind"):
                 extra += ["--kind", str(args["kind"])]
-            return self._json(["add", content, *extra, "--json"])
+            added = self._json(["add", content, *extra, "--json"])
+            # `add` writes the row but no vector, and a memory without a vector never
+            # reaches semantic search. Embed the pending rows right away.
+            self._call("embed", "--json")
+            return added
         if action == "update":
             target = str(args.get("id") or "").strip()
             if not target:
