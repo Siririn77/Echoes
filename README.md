@@ -61,6 +61,11 @@ echoes maintain                       # expiry and housekeeping
 echoes consolidate                    # dry run; add --apply to archive duplicates
 ```
 
+<p align="center">
+  <img src="assets/terminal.gif" alt="Terminal demo: add a decision, search for it, promote it to tier 1, and see it inside the session context." width="100%">
+</p>
+<p align="center"><sub>The same flow from a shell: add → search → tier 1 → context.</sub></p>
+
 `memoryctl` is a silent alias for `echoes`.
 
 ## Local embeddings
